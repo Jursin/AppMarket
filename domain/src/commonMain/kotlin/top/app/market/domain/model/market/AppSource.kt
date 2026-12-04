@@ -9,8 +9,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = true,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = true,
-            supportsTodayFeed = true,
-            todayFullCoverOverlay = true,
             supportsUpdates = true,
             supportsSearchAdsFilter = true,
             supportsQuickAppFilter = true,
@@ -25,8 +23,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = true,
-            supportsTodayFeed = true,
-            todayFullCoverOverlay = false,
             supportsUpdates = true,
             supportsSearchAdsFilter = true,
         ),
@@ -38,8 +34,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = true,
-            supportsTodayFeed = false,
-            todayFullCoverOverlay = false,
             // 豌豆荚无原生更新元数据协议，更新下载与手动更新均回退小米，不提供独立更新来源
             supportsUpdates = false,
         ),
@@ -51,8 +45,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = true,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = true,
-            supportsTodayFeed = true,
-            todayFullCoverOverlay = false,
             supportsUpdates = true,
             supportsSearchAdsFilter = true,
         ),
@@ -64,8 +56,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
-            supportsTodayFeed = false,
-            todayFullCoverOverlay = false,
             supportsUpdates = true,
         ),
     ),
@@ -76,8 +66,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = true,
-            supportsTodayFeed = false,
-            todayFullCoverOverlay = false,
             supportsUpdates = true,
             supportsSearchAdsFilter = true,
         ),
@@ -89,8 +77,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = true,
-            supportsTodayFeed = false,
-            todayFullCoverOverlay = false,
             supportsUpdates = true,
             supportsSearchAdsFilter = true,
         ),
@@ -103,8 +89,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
             supportsDeltaUpdates = true,
-            supportsTodayFeed = true,
-            todayFullCoverOverlay = false,
             supportsUpdates = true,
         ),
     ),
@@ -115,8 +99,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = false,
-            supportsTodayFeed = false,
-            todayFullCoverOverlay = false,
             supportsUpdates = false,
         ),
     ),
@@ -127,8 +109,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = false,
-            supportsTodayFeed = false,
-            todayFullCoverOverlay = false,
             supportsUpdates = false,
         ),
     ),
@@ -139,8 +119,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = false,
-            supportsTodayFeed = false,
-            todayFullCoverOverlay = false,
             supportsUpdates = true,
         ),
     ),
@@ -151,17 +129,12 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = false,
-            supportsTodayFeed = false,
-            todayFullCoverOverlay = false,
             supportsUpdates = true,
         ),
     );
 
     companion object {
         val Default: Set<AppSource> = setOf(WANDOUJIA)
-
-        /** 今日页内容来源默认值；须为声明了 [SourceCapabilities.supportsTodayFeed] 的源。 */
-        val DefaultTodaySource: AppSource = XIAOMI
 
         /** 游戏 / 应用分区的内容来源默认值；其余来源无原生分区接口，会回退小米。 */
         val DefaultCategorySource: AppSource = XIAOMI

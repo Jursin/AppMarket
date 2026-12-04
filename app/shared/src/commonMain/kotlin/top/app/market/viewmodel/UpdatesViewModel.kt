@@ -68,7 +68,6 @@ class UpdatesViewModel(
     // Separate flow (not in [uiState]) so the pager can read the seeded value synchronously.
     val homePage: StateFlow<HomePage> = prefs.homePage
     val searchSources: StateFlow<Set<AppSource>> = prefs.searchSources
-    val todaySource: StateFlow<AppSource> = prefs.todaySource
     val categorySource: StateFlow<AppSource> = prefs.categorySource
     val updateSource: StateFlow<AppSource> = prefs.updateSource
     val fdroidMirror: StateFlow<top.app.market.domain.model.preference.FDroidMirror> = prefs.fdroidMirror
@@ -150,7 +149,6 @@ class UpdatesViewModel(
     fun setStripAppNameSubtitle(value: Boolean) = persist { prefs.setStripAppNameSubtitle(value) }
     fun setHomePage(value: HomePage) = persist { prefs.setHomePage(value) }
     fun setSearchSource(value: AppSource) = persist { prefs.setSearchSources(setOf(value)) }
-    fun setTodaySource(value: AppSource) = persist { prefs.setTodaySource(value) }
     fun setCategorySource(value: AppSource) = persist { prefs.setCategorySource(value) }
     fun setUpdateSource(value: AppSource) = persist { prefs.setUpdateSource(value) }
     fun setFDroidMirror(value: top.app.market.domain.model.preference.FDroidMirror) = persist { prefs.setFDroidMirror(value) }

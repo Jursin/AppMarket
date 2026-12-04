@@ -67,7 +67,10 @@ internal class RootBinderBridge(
                 error,
             )
         } finally {
-            runCatching { context.unregisterReceiver(receiver) }
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -110,7 +113,7 @@ internal class RootBinderHandle(
     fun wrap(target: IBinder): IBinder = RootBinderProxy(manager, target)
 
     override fun close() {
-        runCatching {
+        try {
             val data = Parcel.obtain()
             try {
                 data.writeInterfaceToken(ROOT_BRIDGE_DESCRIPTOR)
@@ -118,9 +121,16 @@ internal class RootBinderHandle(
             } finally {
                 data.recycle()
             }
+        } catch (_: Throwable) {
         }
-        runCatching { process.outputStream.close() }
-        runCatching { process.destroy() }
+        try {
+            process.outputStream.close()
+        } catch (_: Throwable) {
+        }
+        try {
+            process.destroy()
+        } catch (_: Throwable) {
+        }
     }
 }
 

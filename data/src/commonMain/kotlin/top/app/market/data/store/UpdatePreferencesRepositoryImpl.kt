@@ -59,12 +59,10 @@ internal class UpdatePreferencesRepositoryImpl(
     private val _stripAppNameSubtitle = MutableStateFlow(false)
     override val stripAppNameSubtitle: StateFlow<Boolean> = _stripAppNameSubtitle.asStateFlow()
 
-    private val _homePage = MutableStateFlow(HomePage.TODAY)
+    private val _homePage = MutableStateFlow(HomePage.UPDATES)
     override val homePage: StateFlow<HomePage> = _homePage.asStateFlow()
     private val _searchSources = MutableStateFlow(AppSource.Default)
     override val searchSources: StateFlow<Set<AppSource>> = _searchSources.asStateFlow()
-    private val _todaySource = MutableStateFlow(AppSource.DefaultTodaySource)
-    override val todaySource: StateFlow<AppSource> = _todaySource.asStateFlow()
     private val _categorySource = MutableStateFlow(AppSource.DefaultCategorySource)
     override val categorySource: StateFlow<AppSource> = _categorySource.asStateFlow()
     private val _updateSource = MutableStateFlow(AppSource.DefaultUpdateSource)
@@ -98,9 +96,6 @@ internal class UpdatePreferencesRepositoryImpl(
             observe("homePage", preferences.observe(UpdatePreferenceKeys.HomePage)) { _homePage.value = HomePage.fromToken(it) },
             observe("searchSources", preferences.observe(UpdatePreferenceKeys.SearchSources)) {
                 _searchSources.value = AppSource.parse(it)
-            },
-            observe("todaySource", preferences.observe(UpdatePreferenceKeys.TodaySource)) {
-                _todaySource.value = AppSource.fromToken(it).todayOrDefault()
             },
             observe("categorySource", preferences.observe(UpdatePreferenceKeys.CategorySource)) {
                 _categorySource.value = AppSource.fromToken(it).categoryOrDefault()
@@ -179,9 +174,6 @@ internal class UpdatePreferencesRepositoryImpl(
 
     override suspend fun setSearchSources(value: Set<AppSource>) =
         preferences.put(UpdatePreferenceKeys.SearchSources, AppSource.serialize(value.ifEmpty { AppSource.Default }))
-
-    override suspend fun setTodaySource(value: AppSource) =
-        preferences.put(UpdatePreferenceKeys.TodaySource, value.todayOrDefault().token)
 
     override suspend fun setCategorySource(value: AppSource) =
         preferences.put(UpdatePreferenceKeys.CategorySource, value.categoryOrDefault().token)
@@ -369,9 +361,6 @@ internal class UpdatePreferencesRepositoryImpl(
         return state.value
     }
 }
-
-private fun AppSource?.todayOrDefault(): AppSource =
-    this?.takeIf { it.capabilities.supportsTodayFeed } ?: AppSource.DefaultTodaySource
 
 private fun AppSource?.categoryOrDefault(): AppSource =
     this?.takeIf { it in AppSource.CategorySources } ?: AppSource.DefaultCategorySource

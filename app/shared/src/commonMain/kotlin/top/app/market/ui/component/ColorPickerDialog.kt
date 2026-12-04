@@ -35,20 +35,22 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import top.app.market.resources.Res
 import top.app.market.resources.cancel
 import top.app.market.resources.confirm
 import top.app.market.resources.theme_accent_default
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private val PRESET_COLORS = listOf(
     0xFF5B7CFF, 0xFF32ADE6, 0xFF00C8BE, 0xFF34C759, 0xFF7ED321, 0xFFF7B500,
@@ -65,6 +67,7 @@ fun ColorPickerDialog(
     show: Boolean,
     initialColor: Color,
     title: String,
+    backdrop: Backdrop?,
     onDismissRequest: () -> Unit,
     onConfirm: (Color) -> Unit,
     modifier: Modifier = Modifier,
@@ -76,8 +79,9 @@ fun ColorPickerDialog(
     var value by remember(show) { mutableFloatStateOf(initialHsv[2]) }
     val currentColor = hsvToColor(hue, saturation, value)
 
-    WindowDialog(
+    GlassDialog(
         show = show,
+        backdrop = backdrop,
         title = title,
         onDismissRequest = onDismissRequest,
         insideMargin = DpSize(0.dp, 24.dp),
@@ -125,25 +129,31 @@ fun ColorPickerDialog(
         Spacer(Modifier.height(16.dp))
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
             if (onResetRequest != null) {
-                AppTextButton(
+                GlassDialogButton(
                     modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.theme_accent_default),
                     onClick = onResetRequest,
-                )
+                ) {
+                    Text(
+                        text = stringResource(Res.string.theme_accent_default),
+                        style = MiuixTheme.textStyles.button,
+                    )
+                }
                 Spacer(Modifier.width(16.dp))
             }
-            AppTextButton(
+            GlassDialogButton(
                 modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.cancel),
                 onClick = onDismissRequest,
-            )
+            ) {
+                Text(text = stringResource(Res.string.cancel), style = MiuixTheme.textStyles.button)
+            }
             Spacer(Modifier.width(16.dp))
-            AppTextButton(
+            GlassDialogButton(
                 modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.confirm),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                role = GlassDialogButtonRole.Primary,
                 onClick = { onConfirm(currentColor) },
-            )
+            ) {
+                Text(text = stringResource(Res.string.confirm), style = MiuixTheme.textStyles.button)
+            }
         }
     }
 }

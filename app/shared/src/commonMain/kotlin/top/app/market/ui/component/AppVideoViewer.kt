@@ -42,6 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import io.github.kdroidfilter.composemediaplayer.VideoPlayerSurface
+import io.github.kdroidfilter.composemediaplayer.rememberVideoPlayerState
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import top.app.market.domain.model.market.AppVideo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.resources.Res
@@ -52,21 +56,18 @@ import top.app.market.resources.video_pause
 import top.app.market.resources.video_play
 import top.app.market.resources.video_unmute
 import top.app.market.ui.util.animatedRect
-import io.github.kdroidfilter.composemediaplayer.VideoPlayerSurface
-import io.github.kdroidfilter.composemediaplayer.rememberVideoPlayerState
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Pause
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.VolumeOff
-import top.yukonga.miuix.kmp.icon.extended.VolumeUp
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Pause
+import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.VolumeOff
+import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
@@ -158,6 +159,11 @@ private fun VideoPlaybackLayer(
     playerState: io.github.kdroidfilter.composemediaplayer.VideoPlayerState,
     onClose: () -> Unit,
 ) {
+    val closeIcon = remember { MiuixIcons.Symbol.Close1.toImageVector() }
+    val pauseIcon = remember { MiuixIcons.Symbol.Pause.toImageVector() }
+    val playIcon = remember { MiuixIcons.Symbol.Play.toImageVector() }
+    val volumeOffIcon = remember { MiuixIcons.Symbol.VolumeOff.toImageVector() }
+    val volumeUpIcon = remember { MiuixIcons.Symbol.VolumeUp.toImageVector() }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -196,7 +202,7 @@ private fun VideoPlaybackLayer(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Icon(
-                imageVector = MiuixIcons.Close,
+                imageVector = closeIcon,
                 contentDescription = stringResource(Res.string.video_close),
                 tint = Color.White,
             )
@@ -215,7 +221,7 @@ private fun VideoPlaybackLayer(
             val playing = playerState.isPlaying
             IconButton(onClick = { if (playing) playerState.pause() else playerState.play() }) {
                 Icon(
-                    imageVector = if (playing) MiuixIcons.Pause else MiuixIcons.Play,
+                    imageVector = if (playing) pauseIcon else playIcon,
                     contentDescription = stringResource(
                         if (playing) Res.string.video_pause else Res.string.video_play
                     ),
@@ -253,7 +259,7 @@ private fun VideoPlaybackLayer(
                 },
             ) {
                 Icon(
-                    imageVector = if (muted) MiuixIcons.VolumeOff else MiuixIcons.VolumeUp,
+                    imageVector = if (muted) volumeOffIcon else volumeUpIcon,
                     contentDescription = stringResource(
                         if (muted) Res.string.video_unmute else Res.string.video_mute
                     ),

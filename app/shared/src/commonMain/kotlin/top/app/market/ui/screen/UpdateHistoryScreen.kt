@@ -35,6 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.number
+import org.jetbrains.compose.resources.stringResource
 import top.app.market.domain.model.update.UpdateHistoryEntry
 import top.app.market.resources.Res
 import top.app.market.resources.cancel
@@ -50,31 +55,28 @@ import top.app.market.resources.update_history_clear
 import top.app.market.resources.update_history_clear_confirm
 import top.app.market.resources.update_history_first_install
 import top.app.market.ui.component.AppIcon
-import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.SectionTitle
+import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.util.appDisplayName
 import top.app.market.ui.util.currentLocalDate
 import top.app.market.ui.util.formatTimeHm
 import top.app.market.ui.util.localDateOf
 import top.app.market.viewmodel.UpdateHistoryViewModel
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.minus
-import kotlinx.datetime.number
-import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 同一天的历史记录分组（[entries] 保持新→旧）。 */
 private data class HistoryDayGroup(val date: LocalDate, val entries: List<UpdateHistoryEntry>)
@@ -86,11 +88,13 @@ fun UpdateHistoryScreen(
     onBack: () -> Unit,
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
+    val backdrop = rememberBlurBackdrop()
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
 
     MarketScaffold(
         title = stringResource(Res.string.update_history),
         onBack = onBack,
+        backdrop = backdrop,
         actions = {
             if (entries.isNotEmpty()) {
                 IconButton(
@@ -98,7 +102,7 @@ fun UpdateHistoryScreen(
                     holdDownState = showClearDialog,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Delete,
+                        imageVector = remember { MiuixIcons.Symbol.Delete.toImageVector() },
                         contentDescription = stringResource(Res.string.update_history_clear),
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
@@ -108,7 +112,7 @@ fun UpdateHistoryScreen(
     ) { innerPadding, backdropModifier, scrollBehavior ->
         val groups = remember(entries) {
             entries.groupBy { localDateOf(it.installedAt) }
-                .map { (date, items) -> HistoryDayGroup(date, items) }
+                .map { [date, items] -> HistoryDayGroup(date, items) }
         }
         val layoutDirection = LocalLayoutDirection.current
         LazyColumn(
@@ -162,28 +166,31 @@ fun UpdateHistoryScreen(
         }
     }
 
-    WindowDialog(
+    GlassDialog(
         show = showClearDialog,
         title = stringResource(Res.string.update_history_clear),
         summary = stringResource(Res.string.update_history_clear_confirm),
+        backdrop = backdrop,
         onDismissRequest = { showClearDialog = false },
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
-            AppTextButton(
+            GlassDialogButton(
                 modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.cancel),
                 onClick = { showClearDialog = false },
-            )
+            ) {
+                Text(text = stringResource(Res.string.cancel), style = MiuixTheme.textStyles.button)
+            }
             Spacer(Modifier.width(16.dp))
-            AppTextButton(
+            GlassDialogButton(
                 modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.confirm),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                role = GlassDialogButtonRole.Primary,
                 onClick = {
                     viewModel.clear()
                     showClearDialog = false
                 },
-            )
+            ) {
+                Text(text = stringResource(Res.string.confirm), style = MiuixTheme.textStyles.button)
+            }
         }
     }
 }

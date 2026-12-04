@@ -2,9 +2,7 @@ package top.app.market.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -21,19 +19,24 @@ import top.app.market.resources.update_download_mirror
 import top.app.market.resources.update_download_official
 import top.app.market.resources.update_later
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun AppUpdateDialog(
     releaseInfo: AppReleaseInfo?,
+    backdrop: Backdrop?,
     onDownload: (url: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     if (releaseInfo == null) return
 
-    WindowDialog(
+    GlassDialog(
         show = true,
+        backdrop = backdrop,
         title = stringResource(Res.string.update_dialog_title, releaseInfo.versionName),
         onDismissRequest = onDismiss,
     ) {
@@ -53,31 +56,42 @@ fun AppUpdateDialog(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            AppButton(
+            GlassDialogButton(
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.update_download_mirror),
                 onClick = {
                     onDownload(releaseInfo.mirrorDownloadUrl)
                     onDismiss()
                 },
-            )
+            ) {
+                Text(
+                    text = stringResource(Res.string.update_download_mirror),
+                    style = MiuixTheme.textStyles.button,
+                )
+            }
 
-            AppButton(
+            GlassDialogButton(
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.update_download_official),
+                role = GlassDialogButtonRole.Primary,
                 onClick = {
                     onDownload(releaseInfo.downloadUrl)
                     onDismiss()
                 },
-            )
+            ) {
+                Text(
+                    text = stringResource(Res.string.update_download_official),
+                    style = MiuixTheme.textStyles.button,
+                )
+            }
 
-            AppTextButton(
+            GlassDialogButton(
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.update_later),
                 onClick = onDismiss,
-            )
+            ) {
+                Text(
+                    text = stringResource(Res.string.update_later),
+                    style = MiuixTheme.textStyles.button,
+                )
+            }
         }
     }
 }

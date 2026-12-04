@@ -26,13 +26,14 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
 class MarketApplication : Application(), KoinComponent {
     companion object {
         private fun setEnableOnBackInvokedCallback(appInfo: ApplicationInfo, enabled: Boolean) {
-            runCatching {
+            try {
                 val method = ApplicationInfo::class.java.getDeclaredMethod(
                     "setEnableOnBackInvokedCallback",
                     Boolean::class.javaPrimitiveType,
                 )
                 method.isAccessible = true
                 method.invoke(appInfo, enabled)
+            } catch (_: Throwable) {
             }
         }
     }

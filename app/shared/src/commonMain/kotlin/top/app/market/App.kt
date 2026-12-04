@@ -2,9 +2,12 @@ package top.app.market
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
@@ -26,6 +29,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import top.app.market.domain.model.install.InstallUserAction
 import top.app.market.domain.model.market.MarketLink
 import top.app.market.domain.model.theme.ThemeColorMode
@@ -48,29 +55,27 @@ import top.app.market.resources.install_permission_message
 import top.app.market.resources.install_permission_settings_unavailable
 import top.app.market.resources.install_permission_title
 import top.app.market.resources.installer_delta_fallback_toast
-import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.component.AppUpdateDialog
+import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.navigation.AppNavigation
 import top.app.market.ui.theme.LocalEnableBlur
-import top.app.market.ui.theme.LocalEnableFloatingBottomBar
-import top.app.market.ui.theme.LocalEnableFloatingBottomBarBlur
 import top.app.market.ui.theme.LocalEnableNavigationBadge
 import top.app.market.ui.util.AppLocaleProvider
 import top.app.market.ui.util.LocalStripAppNameSubtitle
 import top.app.market.viewmodel.AppUpdateViewModel
-import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec as MiuixColorSpec
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle as MiuixPaletteStyle
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun App(
@@ -95,8 +100,6 @@ fun App(
     val themeColorSpec by themePrefs.colorSpec.collectAsStateWithLifecycle()
     val amoledDark by themePrefs.amoledDark.collectAsStateWithLifecycle()
     val enableBlur by themePrefs.enableBlur.collectAsStateWithLifecycle()
-    val enableFloatingBottomBar by themePrefs.enableFloatingBottomBar.collectAsStateWithLifecycle()
-    val enableFloatingBottomBarBlur by themePrefs.enableFloatingBottomBarBlur.collectAsStateWithLifecycle()
     val enableNavigationBadge by themePrefs.enableNavigationBadge.collectAsStateWithLifecycle()
     val enablePredictiveBack by themePrefs.enablePredictiveBack.collectAsStateWithLifecycle()
     val pageScale by themePrefs.pageScale.collectAsStateWithLifecycle()
@@ -125,7 +128,12 @@ fun App(
             )
         }
     }
-    LaunchedEffect(Unit) { runCatching { profileStore.syncFromServerIfDue() } }
+    LaunchedEffect(Unit) {
+        try {
+            profileStore.syncFromServerIfDue()
+        } catch (_: Throwable) {
+        }
+    }
     val controller = remember(themeColorMode, themeColorSource, themeSeedColor, themePaletteStyle, themeColorSpec) {
         val darkMode = when (themeColorMode) {
             ThemeColorMode.SYSTEM -> ColorSchemeMode.System
@@ -197,39 +205,53 @@ fun App(
                 LocalStripAppNameSubtitle provides stripAppNameSubtitle,
                 LocalDensity provides scaledDensity,
                 LocalEnableBlur provides enableBlur,
-                LocalEnableFloatingBottomBar provides enableFloatingBottomBar,
-                LocalEnableFloatingBottomBarBlur provides enableFloatingBottomBarBlur,
                 LocalEnableNavigationBadge provides enableNavigationBadge,
             ) {
-                AppNavigation(
-                    externalDetailLink = externalDetailLink,
-                    externalDetailQuery = externalDetailQuery,
-                    onExternalDetailConsumed = onExternalDetailConsumed,
-                    externalSearchKeyword = externalSearchKeyword,
-                    onExternalSearchConsumed = onExternalSearchConsumed,
-                    externalOpenDownloads = externalOpenDownloads,
-                    onExternalDownloadsConsumed = onExternalDownloadsConsumed,
-                )
-                InstallFailureDialog(
-                    show = failureMessage != null,
-                    message = failureMessage ?: retainedFailureMessage,
-                    onDismiss = downloads::consumePendingUserAction,
-                )
-                UnknownSourcesPermissionDialog(
-                    show = pendingUserAction == InstallUserAction.GrantUnknownSourcesPermission,
-                    onDismiss = downloads::consumePendingUserAction,
-                    onOpenSettings = {
-                        downloads.consumePendingUserAction()
-                        if (!uiPlatform.openUnknownSourcesSettings()) {
-                            uiPlatform.showToast(settingsUnavailableMessage)
-                        }
-                    },
-                )
-                AppUpdateDialog(
-                    releaseInfo = newRelease,
-                    onDownload = { uriHandler.openUri(it) },
-                    onDismiss = appUpdateViewModel::dismissUpdate,
-                )
+                val appBackdrop = rememberBlurBackdrop()
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    contentWindowInsets = WindowInsets(0),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (appBackdrop != null) Modifier.layerBackdrop(appBackdrop) else Modifier),
+                    ) {
+                        AppNavigation(
+                            externalDetailLink = externalDetailLink,
+                            externalDetailQuery = externalDetailQuery,
+                            onExternalDetailConsumed = onExternalDetailConsumed,
+                            externalSearchKeyword = externalSearchKeyword,
+                            onExternalSearchConsumed = onExternalSearchConsumed,
+                            externalOpenDownloads = externalOpenDownloads,
+                            onExternalDownloadsConsumed = onExternalDownloadsConsumed,
+                            backdrop = appBackdrop,
+                        )
+                    }
+                    InstallFailureDialog(
+                        show = failureMessage != null,
+                        message = failureMessage ?: retainedFailureMessage,
+                        backdrop = appBackdrop,
+                        onDismiss = downloads::consumePendingUserAction,
+                    )
+                    UnknownSourcesPermissionDialog(
+                        show = pendingUserAction == InstallUserAction.GrantUnknownSourcesPermission,
+                        backdrop = appBackdrop,
+                        onDismiss = downloads::consumePendingUserAction,
+                        onOpenSettings = {
+                            downloads.consumePendingUserAction()
+                            if (!uiPlatform.openUnknownSourcesSettings()) {
+                                uiPlatform.showToast(settingsUnavailableMessage)
+                            }
+                        },
+                    )
+                    AppUpdateDialog(
+                        releaseInfo = newRelease,
+                        backdrop = appBackdrop,
+                        onDownload = { uriHandler.openUri(it) },
+                        onDismiss = appUpdateViewModel::dismissUpdate,
+                    )
+                }
             }
         }
     }
@@ -239,10 +261,12 @@ fun App(
 private fun InstallFailureDialog(
     show: Boolean,
     message: String,
+    backdrop: Backdrop?,
     onDismiss: () -> Unit,
 ) {
-    WindowDialog(
+    GlassDialog(
         show = show,
+        backdrop = backdrop,
         title = stringResource(Res.string.install_failed_title),
         onDismissRequest = onDismiss,
     ) {
@@ -260,12 +284,13 @@ private fun InstallFailureDialog(
                     color = MiuixTheme.colorScheme.onSurface,
                 )
             }
-            AppTextButton(
+            GlassDialogButton(
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.confirm),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                role = GlassDialogButtonRole.Primary,
                 onClick = onDismiss,
-            )
+            ) {
+                Text(text = stringResource(Res.string.confirm), style = MiuixTheme.textStyles.button)
+            }
         }
     }
 }
@@ -273,11 +298,13 @@ private fun InstallFailureDialog(
 @Composable
 private fun UnknownSourcesPermissionDialog(
     show: Boolean,
+    backdrop: Backdrop?,
     onDismiss: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    WindowDialog(
+    GlassDialog(
         show = show,
+        backdrop = backdrop,
         title = stringResource(Res.string.install_permission_title),
         onDismissRequest = onDismiss,
     ) {
@@ -287,18 +314,20 @@ private fun UnknownSourcesPermissionDialog(
                 color = MiuixTheme.colorScheme.onSurface,
             )
             Row(modifier = Modifier.fillMaxWidth()) {
-                AppTextButton(
+                GlassDialogButton(
                     modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.cancel),
                     onClick = onDismiss,
-                )
+                ) {
+                    Text(text = stringResource(Res.string.cancel), style = MiuixTheme.textStyles.button)
+                }
                 Spacer(Modifier.width(16.dp))
-                AppTextButton(
+                GlassDialogButton(
                     modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.go_to_settings),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    role = GlassDialogButtonRole.Primary,
                     onClick = onOpenSettings,
-                )
+                ) {
+                    Text(text = stringResource(Res.string.go_to_settings), style = MiuixTheme.textStyles.button)
+                }
             }
         }
     }

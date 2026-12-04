@@ -144,7 +144,10 @@ class AndroidUiPlatform(
                         values.put(MediaStore.Images.Media.IS_PENDING, 0)
                         resolver.update(uri, values, null, null)
                     } catch (error: Throwable) {
-                        runCatching { resolver.delete(uri, null, null) }
+                        try {
+                            resolver.delete(uri, null, null)
+                        } catch (_: Throwable) {
+                        }
                         throw error
                     }
                 } else {

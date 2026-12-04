@@ -18,12 +18,10 @@ import kotlinx.coroutines.launch
 @Immutable
 data class ThemeSettingsUiState(
     val enableBlur: Boolean = false,
-    val enableFloatingBottomBar: Boolean = false,
-    val enableFloatingBottomBarBlur: Boolean = false,
     val enableNavigationBadge: Boolean = true,
     val enablePredictiveBack: Boolean = false,
     val pageScale: Float = 1f,
-    val enabledTabs: Set<String> = setOf("today", "updates", "search"),
+    val enabledTabs: Set<String> = setOf("updates", "search"),
     val colorMode: ThemeColorMode = ThemeColorMode.SYSTEM,
     val colorSource: ThemeColorSource = ThemeColorSource.DEFAULT,
     val seedColor: Long? = null,
@@ -35,11 +33,7 @@ data class ThemeSettingsUiState(
 class ThemeSettingsViewModel(
     private val preferences: ThemePreferencesRepository,
 ) : ViewModel() {
-    private val appearance = combine(
-        preferences.enableBlur,
-        preferences.enableFloatingBottomBar,
-        preferences.enableFloatingBottomBarBlur,
-    ) { blur, floating, glass -> Triple(blur, floating, glass) }
+    private val appearance = preferences.enableBlur
 
     private val baseState: Flow<ThemeSettingsUiState> = combine(
         appearance,
@@ -47,11 +41,9 @@ class ThemeSettingsViewModel(
         preferences.enablePredictiveBack,
         preferences.pageScale,
         preferences.enabledTabs,
-    ) { (blur, floating, glass), badge, predictiveBack, scale, tabs ->
+    ) { blur, badge, predictiveBack, scale, tabs ->
         ThemeSettingsUiState(
             enableBlur = blur,
-            enableFloatingBottomBar = floating,
-            enableFloatingBottomBarBlur = glass,
             enableNavigationBadge = badge,
             enablePredictiveBack = predictiveBack,
             pageScale = scale,
@@ -91,8 +83,6 @@ class ThemeSettingsViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeSettingsUiState())
 
     fun setEnableBlur(value: Boolean) = persist { preferences.setEnableBlur(value) }
-    fun setEnableFloatingBottomBar(value: Boolean) = persist { preferences.setEnableFloatingBottomBar(value) }
-    fun setEnableFloatingBottomBarBlur(value: Boolean) = persist { preferences.setEnableFloatingBottomBarBlur(value) }
     fun setEnableNavigationBadge(value: Boolean) = persist { preferences.setEnableNavigationBadge(value) }
     fun setEnablePredictiveBack(value: Boolean) = persist { preferences.setEnablePredictiveBack(value) }
     fun setPageScale(value: Float) = persist { preferences.setPageScale(value) }

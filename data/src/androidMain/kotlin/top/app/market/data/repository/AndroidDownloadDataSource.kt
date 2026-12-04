@@ -349,7 +349,12 @@ internal class AndroidDownloadDataSource(
         }
         completed.forEach { record ->
             if (!record.request.saveToDownloads) {
-                record.savedPackageId?.let { savedId -> runCatching { packageStore.delete(savedId) } }
+                record.savedPackageId?.let { savedId ->
+                    try {
+                        packageStore.delete(savedId)
+                    } catch (_: Throwable) {
+                    }
+                }
             }
             tasks.remove(record.id)
             staging.clear(record.id)
@@ -599,7 +604,12 @@ internal class AndroidDownloadDataSource(
                 installedVersion != null && installedVersion >= original.request.versionCode
             ) {
                 if (original.externalInstallerPackage != null && !original.request.saveToDownloads) {
-                    original.savedPackageId?.let { savedId -> runCatching { packageStore.delete(savedId) } }
+                    original.savedPackageId?.let { savedId ->
+                        try {
+                            packageStore.delete(savedId)
+                        } catch (_: Throwable) {
+                        }
+                    }
                 }
                 tasks.remove(original.id)
                 return@forEach

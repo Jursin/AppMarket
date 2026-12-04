@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import top.app.market.platform.UiPlatform
@@ -63,36 +65,34 @@ import top.app.market.resources.check_for_updates_summary
 import top.app.market.resources.check_update_failed
 import top.app.market.resources.checking_for_updates
 import top.app.market.resources.ic_launcher
-import top.app.market.viewmodel.AppUpdateEvent
-import top.app.market.viewmodel.AppUpdateViewModel
 import top.app.market.ui.component.SectionTitle
-import top.app.market.ui.component.blur.BlurredBar
 import top.app.market.ui.component.blur.ColorBlendToken
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.component.blur.rememberBlurEnabled
 import top.app.market.ui.component.effect.BgEffectBackground
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
+import top.app.market.viewmodel.AppUpdateEvent
+import top.app.market.viewmodel.AppUpdateViewModel
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -120,36 +120,34 @@ fun AboutScreen(
             }
         }
     }
-    val collapsed by remember { derivedStateOf { scrollProgress.value == 1f } }
 
     val backdrop = rememberBlurBackdrop()
-    val blurActive = backdrop != null && collapsed
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop = backdrop, blurActive = blurActive) {
-                SmallTopAppBar(
-                    title = stringResource(Res.string.about_title),
-                    scrollBehavior = scrollBehavior,
-                    color = if (blurActive || !collapsed) Color.Transparent else colorScheme.surface,
-                    titleColor = colorScheme.onSurface.copy(
-                        alpha = ((scrollProgress.value - 0.35f) / 0.65f).coerceIn(0f, 1f)
-                    ),
-                    navigationIcon = {
-                        val layoutDirection = LocalLayoutDirection.current
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = stringResource(Res.string.back),
-                                tint = colorScheme.onSurface,
-                                modifier = Modifier.graphicsLayer {
-                                    scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                                },
-                            )
-                        }
-                    },
-                )
-            }
+            GlassTopAppBar(
+                title = stringResource(Res.string.about_title),
+                expandable = false,
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+                progressiveBlur = true,
+                titleAlpha = { ((scrollProgress.value - 0.35f) / 0.65f).coerceIn(0f, 1f) },
+                navigationIcon = {
+                    val layoutDirection = LocalLayoutDirection.current
+                    GlassIconButton(
+                        onClick = onBack,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                        },
+                    ) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
+                            contentDescription = stringResource(Res.string.back),
+                            tint = colorScheme.onSurface,
+                        )
+                    }
+                },
+            )
         },
         contentWindowInsets = WindowInsets.systemBars
             .add(WindowInsets.displayCutout)

@@ -3,16 +3,13 @@ package top.app.market.ui.navigation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -26,6 +23,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,9 +33,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +46,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import top.app.market.domain.model.market.AppCategory
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.preference.HomePage
 import top.app.market.domain.repository.ThemePreferencesRepository
@@ -54,57 +62,40 @@ import top.app.market.resources.nav_apps
 import top.app.market.resources.nav_games
 import top.app.market.resources.nav_search
 import top.app.market.resources.nav_settings
-import top.app.market.resources.nav_today
 import top.app.market.resources.nav_updates
-import top.app.market.ui.component.FloatingBottomBar
-import top.app.market.ui.component.FloatingBottomBarItem
-import top.app.market.ui.component.blur.BlurredBar
 import top.app.market.ui.component.blur.rememberBlurBackdrop
-import top.app.market.domain.model.market.AppCategory
 import top.app.market.ui.screen.CategoryTab
 import top.app.market.ui.screen.SearchTab
 import top.app.market.ui.screen.SettingsTab
-import top.app.market.ui.screen.TodayTab
 import top.app.market.ui.screen.UpdatesTab
-import top.app.market.ui.theme.LocalEnableFloatingBottomBar
-import top.app.market.ui.theme.LocalEnableFloatingBottomBarBlur
 import top.app.market.ui.theme.LocalEnableNavigationBadge
 import top.app.market.ui.util.rememberIsWideScreen
+import top.app.market.viewmodel.CategoryViewModel
 import top.app.market.viewmodel.InstallerSettingsViewModel
 import top.app.market.viewmodel.SearchViewModel
-import top.app.market.viewmodel.CategoryViewModel
-import top.app.market.viewmodel.TodayViewModel
 import top.app.market.viewmodel.UpdatesViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.Badge
-import top.yukonga.miuix.kmp.basic.BadgedBox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
-import top.yukonga.miuix.kmp.basic.NavigationRail
-import top.yukonga.miuix.kmp.basic.NavigationRailItem
-import top.yukonga.miuix.kmp.basic.NavigationRailValue
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassNavigationRail
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
+import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Create
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Update
+import top.yukonga.miuix.kmp.icon.symbol.GameConsole
+import top.yukonga.miuix.kmp.icon.symbol.OuterScreenApps
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // 主页签集合按平台能力裁剪：桌面端（无法扫描已装应用 / 安装）不含「更新」。
-private enum class MainTab { Today, Games, Apps, Updates, Search, Settings }
+private enum class MainTab { Games, Apps, Updates, Search, Settings }
 
 @Composable
 fun MainPage(
@@ -112,7 +103,6 @@ fun MainPage(
     updatesViewModel: UpdatesViewModel,
     searchViewModel: SearchViewModel,
     installerSettingsViewModel: InstallerSettingsViewModel,
-    todayViewModel: TodayViewModel,
     categoryViewModel: CategoryViewModel,
     pendingSearchKeyword: String? = null,
     onPendingSearchConsumed: () -> Unit = {},
@@ -120,21 +110,18 @@ fun MainPage(
     val uiPlatform = koinInject<UiPlatform>()
     val themePreferences = koinInject<ThemePreferencesRepository>()
     val preferencesInitialized by themePreferences.initialized.collectAsStateWithLifecycle()
-    val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
-    val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
     val updatesState by updatesViewModel.uiState.collectAsStateWithLifecycle()
     val enabledTabs by themePreferences.enabledTabs.collectAsStateWithLifecycle()
     val appManagementSupported = uiPlatform.packageInstallationSupported
     val tabs = remember(appManagementSupported, enabledTabs) {
         buildList {
-            if ("today" in enabledTabs) add(MainTab.Today)
             if ("games" in enabledTabs) add(MainTab.Games)
             if ("apps" in enabledTabs) add(MainTab.Apps)
             if (appManagementSupported && "updates" in enabledTabs) add(MainTab.Updates)
             if ("search" in enabledTabs) add(MainTab.Search)
             add(MainTab.Settings)
         }.ifEmpty {
-            listOf(MainTab.Today, MainTab.Settings)
+            listOf(MainTab.Settings)
         }
     }
     val searchPage = tabs.indexOf(MainTab.Search)
@@ -144,7 +131,7 @@ fun MainPage(
     // Initial page reads the seeded value once (no launch jump); reactive for the Back target.
     val homePage by updatesViewModel.homePage.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(
-        initialPage = homeIndexOf(updatesViewModel.homePage.value),
+        initialPage = homeIndexOf(updatesViewModel.homePage.collectAsState().value),
         pageCount = { tabs.size },
     )
     val mainPagerState = rememberMainPagerState(pagerState)
@@ -225,16 +212,6 @@ fun MainPage(
             key = { tabs.getOrNull(it) ?: it },
         ) { page ->
             when (tabs.getOrElse(page) { MainTab.Settings }) {
-                MainTab.Today -> TodayTab(
-                    viewModel = todayViewModel,
-                    updatesViewModel = updatesViewModel.takeIf { appManagementSupported },
-                    bottomPadding = bottomPadding,
-                    onClickViewUpdates = { tabs.indexOf(MainTab.Updates).takeIf { it >= 0 }?.let(mainPagerState::animateToPage) },
-                    onClickArticle = { article ->
-                        navigator.push(Route.TodayArticle(article.rId))
-                    },
-                )
-
                 MainTab.Games -> CategoryTab(
                     category = AppCategory.GAMES,
                     viewModel = categoryViewModel,
@@ -273,9 +250,7 @@ fun MainPage(
                     onNavigateDeviceProfile = { navigator.push(Route.DeviceProfile) },
                     onNavigateInstaller = { navigator.push(Route.InstallerSettings) },
                     onNavigateIgnored = { navigator.push(Route.IgnoredApps) },
-                    onNavigateManualUpdate = { navigator.push(Route.ManualUpdate) },
                     onNavigateUpdateHistory = { navigator.push(Route.UpdateHistory) },
-                    onNavigateSavedPackages = { navigator.push(Route.SavedPackages) },
                     onNavigateDownloadingApps = { navigator.push(Route.DownloadingApps) },
                     onNavigateAbout = { navigator.push(Route.About) },
                     onNavigateTheme = { navigator.push(Route.ThemeSettings) },
@@ -285,123 +260,88 @@ fun MainPage(
     }
 
     if (isWideScreen) {
+        val blurBackdrop = rememberBlurBackdrop()
         Scaffold(modifier = Modifier.fillMaxSize()) { _ ->
-            Row(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize()) {
                 if (preferencesInitialized) {
-                    val railState = rememberNavigationRailState(
-                        initialValue = if (themePreferences.navRailExpanded.value) {
-                            NavigationRailValue.Expanded
-                        } else {
-                            NavigationRailValue.Collapsed
-                        },
+                    val railState = rememberGlassNavigationRailState(
+                        initialExpanded = themePreferences.navRailExpanded.collectAsState().value,
                     )
-                    LaunchedEffect(railState.currentValue) {
-                        themePreferences.setNavRailExpanded(railState.isExpanded)
+                    LaunchedEffect(railState.expanded) {
+                        themePreferences.setNavRailExpanded(railState.expanded)
                     }
-                    NavigationRail(state = railState) {
-                        tabs.forEachIndexed { index, tab ->
-                            NavigationRailItem(
-                                selected = selectedPage == index,
-                                onClick = { onTabClick(index, tab) },
-                                icon = tab.icon,
-                                label = stringResource(tab.labelRes),
+                    val density = LocalDensity.current
+                    pagerContent(
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier)
+                            // 按 morph progress 预留起始空间，避免展开面板遮挡内容；
+                            // rail 是覆盖层，自身处理安全区。
+                            .layout { measurable, constraints ->
+                                val inset = with(density) {
+                                    ((GlassNavigationRailDefaults.Margin + GlassNavigationRailDefaults.ExpandedWidth).toPx() * railState.progress)
+                                }.roundToInt()
+                                val maxChildWidth = (constraints.maxWidth - inset).coerceAtLeast(0)
+                                val placeable = measurable.measure(
+                                    Constraints(
+                                        minWidth = constraints.minWidth.coerceAtMost(maxChildWidth),
+                                        maxWidth = maxChildWidth,
+                                        minHeight = constraints.minHeight,
+                                        maxHeight = constraints.maxHeight,
+                                    ),
+                                )
+                                layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(inset, 0) }
+                            }
+                            // The rail already absorbed the start-side cutout/nav-bar insets; the end
+                            // side has no rail, so pad it here (and mark it consumed for descendants).
+                            .consumeWindowInsets(
+                                WindowInsets.displayCutout.union(WindowInsets.navigationBars)
+                                    .only(WindowInsetsSides.Start),
                             )
-                        }
-                    }
+                            .windowInsetsPadding(
+                                WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                                    .only(WindowInsetsSides.End),
+                            ),
+                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    )
+                    GlassNavigationRail(
+                        items = tabs.map { tab ->
+                            GlassNavigationItem(
+                                icon = tabIconVector(tab),
+                                label = stringResource(tab.labelRes),
+                                badge = navigationBadge(tab, updatesState.updates.size),
+                            )
+                        },
+                        selectedIndex = mainPagerState.selectedPage.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
+                        onSelect = { index -> onTabClick(index, tabs[index]) },
+                        backdrop = blurBackdrop,
+                        state = railState,
+                    )
+                } else {
+                    pagerContent(
+                        Modifier.fillMaxSize(),
+                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    )
                 }
-                pagerContent(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        // The rail already absorbed the start-side cutout/nav-bar insets; the end
-                        // side has no rail, so pad it here (and mark it consumed for descendants).
-                        .consumeWindowInsets(
-                            WindowInsets.displayCutout.union(WindowInsets.navigationBars)
-                                .only(WindowInsetsSides.Start),
-                        )
-                        .windowInsetsPadding(
-                            WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                                .only(WindowInsetsSides.End),
-                        ),
-                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                )
             }
         }
     } else {
         val blurBackdrop = rememberBlurBackdrop()
-        val blurActive = blurBackdrop != null
-        val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
-        val surfaceColor = MiuixTheme.colorScheme.surface
-        val glassBackdrop = rememberLayerBackdrop {
-            drawRect(surfaceColor)
-            drawContent()
-        }
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             bottomBar = {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                    if (!enableFloatingBottomBar) {
-                        BlurredBar(backdrop = blurBackdrop, blurActive = blurActive) {
-                            NavigationBar(color = barColor) {
-                                tabs.forEachIndexed { index, tab ->
-                                    NavigationBarItem(
-                                        modifier = Modifier.weight(1f),
-                                        selected = selectedPage == index,
-                                        onClick = { onTabClick(index, tab) },
-                                        icon = tab.icon,
-                                        label = stringResource(tab.labelRes),
-                                        badge = navigationBadge(tab, updatesState.updates.size),
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        FloatingBottomBar(
-                            modifier = Modifier
-                                .padding(
-                                    bottom = 12.dp + WindowInsets.navigationBars.asPaddingValues()
-                                        .calculateBottomPadding(),
-                                ),
-                            selectedIndex = mainPagerState.selectedPage.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
-                            onSelected = { index -> onTabClick(index, tabs[index]) },
-                            backdrop = glassBackdrop,
-                            tabsCount = tabs.size,
-                            isBlurEnabled = enableFloatingBottomBarBlur,
-                        ) {
-                            tabs.forEachIndexed { index, tab ->
-                                val label = stringResource(tab.labelRes)
-                                FloatingBottomBarItem(
-                                    modifier = Modifier.defaultMinSize(minWidth = if (tabs.size > 4) 56.dp else 76.dp),
-                                    selected = mainPagerState.selectedPage == index,
-                                    onClick = { onTabClick(index, tab) },
-                                ) {
-                                    val badge = navigationBadge(tab, updatesState.updates.size)
-                                    val icon: @Composable () -> Unit = {
-                                        Icon(
-                                            modifier = Modifier.size(22.dp),
-                                            imageVector = tab.icon,
-                                            contentDescription = null,
-                                        )
-                                    }
-                                    if (badge != null) {
-                                        BadgedBox(badge = { badge() }) { icon() }
-                                    } else {
-                                        icon()
-                                    }
-                                    Text(
-                                        text = label,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        fontWeight = FontWeight.Normal,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                GlassNavigationBar(
+                    items = tabs.map { tab ->
+                        GlassNavigationItem(
+                            icon = tabIconVector(tab),
+                            label = stringResource(tab.labelRes),
+                            badge = navigationBadge(tab, updatesState.updates.size),
+                        )
+                    },
+                    selectedIndex = mainPagerState.selectedPage.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
+                    onSelect = { index -> onTabClick(index, tabs[index]) },
+                    backdrop = blurBackdrop,
+                )
             },
         ) { padding ->
             Box(
@@ -410,15 +350,7 @@ fun MainPage(
                     .then(if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier),
             ) {
                 pagerContent(
-                    Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (enableFloatingBottomBar && enableFloatingBottomBarBlur) {
-                                Modifier.layerBackdrop(glassBackdrop)
-                            } else {
-                                Modifier
-                            },
-                        ),
+                    Modifier.fillMaxSize(),
                     padding.calculateBottomPadding(),
                 )
             }
@@ -427,24 +359,23 @@ fun MainPage(
 }
 
 private fun HomePage.toTab(): MainTab = when (this) {
-    HomePage.TODAY -> MainTab.Today
     HomePage.UPDATES -> MainTab.Updates
     HomePage.SEARCH -> MainTab.Search
 }
 
-private val MainTab.icon
-    get() = when (this) {
-        MainTab.Today -> MiuixIcons.Create
-        MainTab.Games -> MiuixIcons.Play
-        MainTab.Apps -> MiuixIcons.Create
-        MainTab.Updates -> MiuixIcons.Update
-        MainTab.Search -> MiuixIcons.Search
-        MainTab.Settings -> MiuixIcons.Settings
+@Composable
+private fun tabIconVector(tab: MainTab): ImageVector = remember(tab) {
+    when (tab) {
+        MainTab.Games -> MiuixIcons.Symbol.GameConsole.toImageVector()
+        MainTab.Apps -> MiuixIcons.Symbol.OuterScreenApps.toImageVector()
+        MainTab.Updates -> MiuixIcons.Symbol.Update.toImageVector()
+        MainTab.Search -> MiuixIcons.Symbol.Search.toImageVector()
+        MainTab.Settings -> MiuixIcons.Symbol.Settings.toImageVector()
     }
+}
 
 private val MainTab.labelRes
     get() = when (this) {
-        MainTab.Today -> Res.string.nav_today
         MainTab.Games -> Res.string.nav_games
         MainTab.Apps -> Res.string.nav_apps
         MainTab.Updates -> Res.string.nav_updates

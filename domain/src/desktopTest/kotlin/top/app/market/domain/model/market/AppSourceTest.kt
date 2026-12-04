@@ -37,16 +37,6 @@ class AppSourceTest {
         assertTrue(AppSource.XIAOMI.capabilities.reportsDeltaSize)
         assertTrue(AppSource.HUAWEI.capabilities.reportsDeltaSize)
 
-        // 豌豆荚 / 三星 / 华为 / 荣耀没有独立今日页内容
-        assertFalse(AppSource.WANDOUJIA.capabilities.supportsTodayFeed)
-        assertFalse(AppSource.SAMSUNG.capabilities.supportsTodayFeed)
-        assertFalse(AppSource.HUAWEI.capabilities.supportsTodayFeed)
-        assertFalse(AppSource.HONOR.capabilities.supportsTodayFeed)
-        assertTrue(AppSource.XIAOMI.capabilities.supportsTodayFeed)
-        assertTrue(AppSource.VIVO.capabilities.supportsTodayFeed)
-        assertTrue(AppSource.OPPO.capabilities.supportsTodayFeed)
-        assertTrue(AppSource.DefaultTodaySource.capabilities.supportsTodayFeed)
-
         // 搜索过滤 / 详情优惠目前只有对应源会声明
         assertTrue(AppSource.XIAOMI.capabilities.supportsSearchAdsFilter)
         assertTrue(AppSource.XIAOMI.capabilities.supportsQuickAppFilter)

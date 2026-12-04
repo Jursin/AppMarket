@@ -232,7 +232,6 @@ private class SearchPreferences : UpdatePreferencesRepository {
     override val stripAppNameSubtitle = MutableStateFlow(false)
     override val homePage = MutableStateFlow(HomePage.SEARCH)
     override val searchSources = MutableStateFlow(setOf(AppSource.HONOR))
-    override val todaySource = MutableStateFlow(AppSource.HONOR)
     override val categorySource = MutableStateFlow(AppSource.XIAOMI)
     override val updateSource = MutableStateFlow(AppSource.HONOR)
     override val fdroidMirror = MutableStateFlow(top.app.market.domain.model.preference.FDroidMirror.Default)
@@ -293,10 +292,6 @@ private class SearchPreferences : UpdatePreferencesRepository {
 
     override suspend fun setCategorySource(value: AppSource) {
         categorySource.value = value
-    }
-
-    override suspend fun setTodaySource(value: AppSource) {
-        todaySource.value = value
     }
 
     override suspend fun setUpdateSource(value: AppSource) {

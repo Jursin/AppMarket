@@ -16,6 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,12 +27,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.AppSource.OPPO
 import top.app.market.domain.model.market.AppSource.SAMSUNG
@@ -56,24 +61,25 @@ import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
+import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.component.deferredTopPadding
 import top.app.market.ui.util.appSourceLabel
 import top.app.market.viewmodel.DeviceProfileViewModel
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 private val TabRowBottomPadding = 6.dp
 
@@ -122,6 +128,8 @@ fun DeviceProfileScreen(
         return
     }
 
+    val backdrop = rememberBlurBackdrop()
+
     // 页面切换后旧页仍组合在 pager 里，焦点会留在它的输入框上；切页时统一清掉。
     LaunchedEffect(pagerState.currentPage) {
         focusManager.clearFocus()
@@ -130,6 +138,7 @@ fun DeviceProfileScreen(
     MarketScaffold(
         title = stringResource(Res.string.device_profile),
         onBack = onBack,
+        backdrop = backdrop,
         bottomContent = { scrollBehavior ->
             // Top bar expanded: extra breathing room above the tabs; collapsed: flush with the bar.
             val dynamicTopPadding = remember(scrollBehavior) {
@@ -141,10 +150,10 @@ fun DeviceProfileScreen(
                     .padding(bottom = TabRowBottomPadding)
                     .deferredTopPadding(dynamicTopPadding),
             ) {
-                TabRow(
+                GlassTabRow(
                     tabs = tabs,
-                    selectedTabIndex = pagerState.currentPage,
-                    onTabSelected = { index ->
+                    selectedIndex = pagerState.currentPage,
+                    onSelect = { index ->
                         coroutineScope.launch {
                             pagerState.animateScrollToPage(
                                 page = index,
@@ -152,10 +161,9 @@ fun DeviceProfileScreen(
                             )
                         }
                     },
-                    colors = TabRowDefaults.tabRowColors(backgroundColor = Color.Transparent),
-                    minWidth = 92.dp,
-                    maxWidth = 116.dp,
-                    height = 40.dp,
+                    backdrop = backdrop,
+                    colors = GlassTabRowDefaults.primaryColors(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
@@ -188,6 +196,7 @@ fun DeviceProfileScreen(
                 modifier = backdropModifier,
                 innerPadding = innerPadding,
                 scrollBehavior = scrollBehavior,
+                backdrop = backdrop,
                 onSave = {
                     viewModel.save(appSource)
                     uiPlatform.showToast(savedMsg)
@@ -201,6 +210,7 @@ fun DeviceProfileScreen(
     SaveTemplateDialog(
         show = showSaveTemplateDialog != null,
         defaultName = viewModel.defaultTemplateName(),
+        backdrop = backdrop,
         onDismiss = { viewModel.setShowSaveTemplateDialog(null) },
         onSave = { name ->
             showSaveTemplateDialog?.let { viewModel.saveTemplate(name, it) }
@@ -211,6 +221,7 @@ fun DeviceProfileScreen(
     DeleteTemplateDialog(
         show = deleteTemplateSource != null && deleteTemplateName != null,
         templateName = deleteTemplateName.orEmpty(),
+        backdrop = backdrop,
         onDismiss = { deleteTemplateSource = null },
         onDelete = { name ->
             viewModel.deleteTemplate(name)
@@ -238,6 +249,7 @@ private fun DeviceProfileSourcePage(
     modifier: Modifier,
     innerPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
+    backdrop: Backdrop?,
     onSave: () -> Unit,
     onSaveTemplate: () -> Unit,
     onRequestDeleteTemplate: () -> Unit,
@@ -276,7 +288,8 @@ private fun DeviceProfileSourcePage(
                     source == ProfileSource.DEVICE && canUseDevice -> sourceItems.lastIndex
                     else -> 1
                 }
-                WindowDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = backdrop,
                     title = stringResource(Res.string.profile_source),
                     items = sourceItems,
                     selectedIndex = selectedIndex,
@@ -296,32 +309,41 @@ private fun DeviceProfileSourcePage(
         }
         if (appSource == OPPO) {
             items(oppoRequestValues, key = { "oppo-header-${it.first}" }) { (name, value) ->
-                TextField(
-                    value = value,
-                    onValueChange = { viewModel.updateOppoRequestContext(name, it) },
+                val textState = rememberTextFieldState(initialText = value)
+                LaunchedEffect(textState.text) {
+                    viewModel.updateOppoRequestContext(name, textState.text.toString())
+                }
+                GlassTextField(
+                    state = textState,
                     label = name,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
         if (appSource == SAMSUNG) {
             items(samsungRequestValues, key = { "samsung-header-${it.first}" }) { (name, value) ->
-                TextField(
-                    value = value,
-                    onValueChange = { viewModel.updateSamsungRequestContext(name, it) },
+                val textState = rememberTextFieldState(initialText = value)
+                LaunchedEffect(textState.text) {
+                    viewModel.updateSamsungRequestContext(name, textState.text.toString())
+                }
+                GlassTextField(
+                    state = textState,
                     label = name,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
         items(DeviceProfileViewModel.fieldsFor(appSource), key = { it }) { name ->
-            TextField(
-                value = DeviceProfileViewModel.valueOf(profile, name),
-                onValueChange = { viewModel.update(appSource, name, it) },
+            val textState = rememberTextFieldState(initialText = DeviceProfileViewModel.valueOf(profile, name))
+            LaunchedEffect(textState.text) {
+                viewModel.update(appSource, name, textState.text.toString())
+            }
+            GlassTextField(
+                state = textState,
                 label = name,
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -366,12 +388,17 @@ private fun deviceLabel(appSource: AppSource): String = stringResource(
 private fun SaveTemplateDialog(
     show: Boolean,
     defaultName: String,
+    backdrop: Backdrop?,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var name by remember(show, defaultName) { mutableStateOf(defaultName) }
-    WindowDialog(
+    val nameState = rememberTextFieldState()
+    LaunchedEffect(show, defaultName) {
+        if (show) nameState.setTextAndPlaceCursorAtEnd(defaultName)
+    }
+    GlassDialog(
         show = show,
+        backdrop = backdrop,
         title = stringResource(Res.string.profile_save_template),
         onDismissRequest = onDismiss,
     ) {
@@ -379,27 +406,28 @@ private fun SaveTemplateDialog(
             modifier = Modifier.heightIn(max = 260.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TextField(
-                value = name,
-                onValueChange = { name = it },
+            GlassTextField(
+                state = nameState,
                 label = stringResource(Res.string.profile_template_name),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(modifier = Modifier.fillMaxWidth()) {
-                AppTextButton(
-                    text = stringResource(Res.string.cancel),
+                GlassDialogButton(
+                    modifier = Modifier.weight(1f),
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                )
+                ) {
+                    Text(text = stringResource(Res.string.cancel), style = MiuixTheme.textStyles.button)
+                }
                 Spacer(Modifier.width(12.dp))
-                AppTextButton(
-                    text = stringResource(Res.string.save),
-                    enabled = name.isNotBlank(),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = { onSave(name) },
+                GlassDialogButton(
                     modifier = Modifier.weight(1f),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                    enabled = nameState.text.toString().isNotBlank(),
+                    onClick = { onSave(nameState.text.toString()) },
+                ) {
+                    Text(text = stringResource(Res.string.save), style = MiuixTheme.textStyles.button)
+                }
             }
         }
     }
@@ -409,11 +437,13 @@ private fun SaveTemplateDialog(
 private fun DeleteTemplateDialog(
     show: Boolean,
     templateName: String,
+    backdrop: Backdrop?,
     onDismiss: () -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    WindowDialog(
+    GlassDialog(
         show = show,
+        backdrop = backdrop,
         title = stringResource(Res.string.delete),
         onDismissRequest = onDismiss,
     ) {
@@ -423,18 +453,20 @@ private fun DeleteTemplateDialog(
                 color = MiuixTheme.colorScheme.onSurface,
             )
             Row(modifier = Modifier.fillMaxWidth()) {
-                AppTextButton(
-                    text = stringResource(Res.string.cancel),
+                GlassDialogButton(
+                    modifier = Modifier.weight(1f),
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                )
+                ) {
+                    Text(text = stringResource(Res.string.cancel), style = MiuixTheme.textStyles.button)
+                }
                 Spacer(Modifier.width(12.dp))
-                AppTextButton(
-                    text = stringResource(Res.string.delete),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = { onDelete(templateName) },
+                GlassDialogButton(
                     modifier = Modifier.weight(1f),
-                )
+                    role = GlassDialogButtonRole.Destructive,
+                    onClick = { onDelete(templateName) },
+                ) {
+                    Text(text = stringResource(Res.string.delete), style = MiuixTheme.textStyles.button)
+                }
             }
         }
     }

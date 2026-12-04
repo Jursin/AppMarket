@@ -277,7 +277,8 @@ private fun <T> SelectionChips(
                 modifier = Modifier
                     .squircleSurface(
                         color = if (isSelected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainer,
-                        cornerRadius = 14.dp,
+                        // Demo 的 Tab 行标签为胶囊形（圆角 = 高的一半）
+                        cornerRadius = 18.dp,
                     )
                     .clickable { onSelect(item) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),

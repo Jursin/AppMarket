@@ -26,22 +26,13 @@ sealed interface Route : NavKey {
     ) : Route
 
     @Serializable
-    data class TodayArticle(val rId: String) : Route
-
-    @Serializable
     data object DeviceProfile : Route
 
     @Serializable
     data object IgnoredApps : Route
 
     @Serializable
-    data object ManualUpdate : Route
-
-    @Serializable
     data object UpdateHistory : Route
-
-    @Serializable
-    data object SavedPackages : Route
 
     @Serializable
     data object DownloadingApps : Route

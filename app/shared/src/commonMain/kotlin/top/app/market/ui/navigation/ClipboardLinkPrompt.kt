@@ -33,19 +33,20 @@ import top.app.market.resources.clipboard_link_generic_source
 import top.app.market.resources.clipboard_link_message
 import top.app.market.resources.clipboard_link_title
 import top.app.market.resources.open
-import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.util.appSourceLabel
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 窗口获得焦点时读取剪贴板（Android 10 起只有获得焦点的窗口才能读），
  * 识别到商店链接且之前没问过就弹窗询问是否打开。
  */
 @Composable
-internal fun ClipboardLinkPrompt(onOpen: (MarketLink) -> Unit) {
+internal fun ClipboardLinkPrompt(backdrop: Backdrop?, onOpen: (MarketLink) -> Unit) {
     val uiPlatform = koinInject<UiPlatform>()
     val prefs = koinInject<UpdatePreferencesRepository>()
     val resolver = koinInject<MarketLinkResolver>()
@@ -65,12 +66,13 @@ internal fun ClipboardLinkPrompt(onOpen: (MarketLink) -> Unit) {
     }
 
     val link = pending
-    WindowDialog(
+    GlassDialog(
         show = link != null,
+        backdrop = backdrop,
         title = stringResource(Res.string.clipboard_link_title),
         onDismissRequest = { pending = null },
     ) {
-        if (link == null) return@WindowDialog
+        if (link == null) return@GlassDialog
         val sourceName = link.source?.let { appSourceLabel(it) }
             ?: stringResource(Res.string.clipboard_link_generic_source)
         val target = link.packageName.ifBlank { "#${link.storeAppId}" }
@@ -84,21 +86,23 @@ internal fun ClipboardLinkPrompt(onOpen: (MarketLink) -> Unit) {
                 color = MiuixTheme.colorScheme.onSurface,
             )
             Row(modifier = Modifier.fillMaxWidth()) {
-                AppTextButton(
+                GlassDialogButton(
                     modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.cancel),
                     onClick = { pending = null },
-                )
+                ) {
+                    Text(text = stringResource(Res.string.cancel), style = MiuixTheme.textStyles.button)
+                }
                 Spacer(Modifier.width(16.dp))
-                AppTextButton(
+                GlassDialogButton(
                     modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.open),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    role = GlassDialogButtonRole.Primary,
                     onClick = {
                         pending = null
                         onOpen(link)
                     },
-                )
+                ) {
+                    Text(text = stringResource(Res.string.open), style = MiuixTheme.textStyles.button)
+                }
             }
         }
     }

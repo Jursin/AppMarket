@@ -28,7 +28,12 @@ internal class MediaStorePackageStore(
             }
             PendingSavedPackage(request, targets, context, index)
         } catch (error: Throwable) {
-            targets.forEach { runCatching { deleteUri(it.uri) } }
+            targets.forEach {
+                try {
+                    deleteUri(it.uri)
+                } catch (_: Throwable) {
+                }
+            }
             throw error
         }
     }
@@ -61,9 +66,15 @@ internal class MediaStorePackageStore(
      */
     suspend fun sweepOrphans() = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            runCatching { sweepPendingEntries() }
+            try {
+                sweepPendingEntries()
+            } catch (_: Throwable) {
+            }
         } else {
-            runCatching { sweepLegacyOrphans() }
+            try {
+                sweepLegacyOrphans()
+            } catch (_: Throwable) {
+            }
         }
         Unit
     }
@@ -78,7 +89,10 @@ internal class MediaStorePackageStore(
             null,
         )?.use { cursor ->
             while (cursor.moveToNext()) {
-                runCatching { deleteUri(ContentUris.withAppendedId(collection, cursor.getLong(0))) }
+                try {
+                    deleteUri(ContentUris.withAppendedId(collection, cursor.getLong(0)))
+                } catch (_: Throwable) {
+                }
             }
         }
     }

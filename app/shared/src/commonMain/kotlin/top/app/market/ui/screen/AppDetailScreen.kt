@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.screen
+package top.app.market.ui.screen
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -11,6 +11,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -90,6 +91,16 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.number
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.AppComment
 import top.app.market.domain.model.market.AppDetail
@@ -97,8 +108,8 @@ import top.app.market.domain.model.market.AppPromotion
 import top.app.market.domain.model.market.AppScreenshot
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.AppVideo
-import top.app.market.domain.model.market.MarketLink
 import top.app.market.domain.model.market.MarketAppInfo
+import top.app.market.domain.model.market.MarketLink
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.isDownloadBlocked
 import top.app.market.domain.model.market.isReservation
@@ -126,9 +137,6 @@ import top.app.market.resources.image_save_unsupported
 import top.app.market.resources.image_saved
 import top.app.market.resources.introduction
 import top.app.market.resources.more_options
-import top.app.market.resources.share
-import top.app.market.resources.share_failed
-import top.app.market.resources.share_link_copied
 import top.app.market.resources.no_other_app_store
 import top.app.market.resources.num_comments
 import top.app.market.resources.open
@@ -142,6 +150,9 @@ import top.app.market.resources.reinstall
 import top.app.market.resources.reserve
 import top.app.market.resources.same_developer
 import top.app.market.resources.save_image
+import top.app.market.resources.share
+import top.app.market.resources.share_failed
+import top.app.market.resources.share_link_copied
 import top.app.market.resources.tap_to_open
 import top.app.market.resources.update
 import top.app.market.resources.video_play
@@ -153,7 +164,9 @@ import top.app.market.ui.component.AppButton
 import top.app.market.ui.component.AppIcon
 import top.app.market.ui.component.AppVideoViewer
 import top.app.market.ui.component.CollapsibleMarketScaffold
+import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.component.LoadingBox
+import top.app.market.ui.component.LocalGlassBackdrop
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.RelatedAppsCard
 import top.app.market.ui.model.AppActionKind
@@ -169,35 +182,29 @@ import top.app.market.ui.util.localDateOf
 import top.app.market.ui.util.splitAppDisplayName
 import top.app.market.ui.util.topRegionLuminance
 import top.app.market.viewmodel.AppDetailViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.datetime.number
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -294,6 +301,7 @@ fun AppDetailScreen(
     val shareCopiedText = stringResource(Res.string.share_link_copied)
     val shareFailedText = stringResource(Res.string.share_failed)
     val shareApp: () -> Unit = {
+
         current?.app?.let { app ->
             // 仅 TapTap 需要站内 id 才能还原，其余来源只带包名与来源
             val link = MarketLink(app.packageName, app.source, app.appId.takeIf { app.source == AppSource.TAPTAP } ?: 0L)
@@ -343,11 +351,19 @@ fun AppDetailScreen(
     var playingVideo by remember(appId) { mutableStateOf<AppVideo?>(null) }
     val videoCardBounds = remember { mutableStateMapOf<String, Rect>() }
 
+    val backdrop = rememberBlurBackdrop()
+    // ⋮ 菜单：锚点在顶栏 / 展开头部，弹窗提升到页面根 Box（与 Demo 的 GlassPageHost 一致）
+    val topBarMoreAnchor = rememberGlassPopupAnchor()
+    var topBarMoreMenu by remember { mutableStateOf(false) }
+    val headingMoreAnchor = rememberGlassPopupAnchor()
+    var headingMoreMenu by remember { mutableStateOf(false) }
+
     SelectionContainer(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             CollapsibleMarketScaffold(
                 title = collapsedTitle,
                 onBack = onBack,
+                backdrop = backdrop,
                 actions = {
                     if (current != null && actionKind != null) {
                         DetailActionButton(
@@ -376,14 +392,10 @@ fun AppDetailScreen(
                         )
                     }
                     if (current != null) {
-                        DetailMoreMenu(
-                            canOpenOtherAppStore = canOpenOtherAppStore,
-                            canRedownload = canRedownload,
-                            canCancelDownload = canCancelDownload,
-                            onShare = shareApp,
-                            onOpenOtherAppStore = { openInOtherAppStore(current.app.packageName) },
-                            onRedownload = { viewModel.redownload(current.app) },
-                            onClearDownload = { viewModel.clearDownload(current.app.packageName) },
+                        DetailMoreMenuButton(
+                            anchor = topBarMoreAnchor,
+                            showMenu = topBarMoreMenu,
+                            onShowMenuChange = { topBarMoreMenu = it },
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
@@ -396,13 +408,6 @@ fun AppDetailScreen(
                                 actionText = actionText,
                                 actionKind = actionKind,
                                 downloadStateProvider = currentDownloadState,
-                                canOpenOtherAppStore = canOpenOtherAppStore,
-                                canRedownload = canRedownload,
-                                canCancelDownload = canCancelDownload,
-                                onShare = shareApp,
-                                onOpenOtherAppStore = { openInOtherAppStore(current.app.packageName) },
-                                onRedownload = { viewModel.redownload(current.app) },
-                                onClearDownload = { viewModel.clearDownload(current.app.packageName) },
                                 onAction = {
                                     when (actionKind) {
                                         AppActionKind.OPEN -> viewModel.openApp(current.app)
@@ -426,6 +431,9 @@ fun AppDetailScreen(
                                 onInstallDownloaded = viewModel::installDownloaded,
                                 onCancel = viewModel::cancelDownload,
                                 onSaveImage = saveImage,
+                                moreAnchor = headingMoreAnchor,
+                                moreMenuShow = headingMoreMenu,
+                                onMoreMenuChange = { headingMoreMenu = it },
                             )
                         }
                     }
@@ -511,6 +519,40 @@ fun AppDetailScreen(
                     onClosed = { playingVideo = null },
                 )
             }
+
+        }
+        // ⋮ 菜单弹窗提升到根级 Box 宿主（GlassTransformPopup 需 BoxScope）
+        Box {
+            DetailMoreMenuPopup(
+                show = topBarMoreMenu,
+                onDismissRequest = { topBarMoreMenu = false },
+                anchor = topBarMoreAnchor,
+                backdrop = backdrop,
+                canOpenOtherAppStore = canOpenOtherAppStore,
+                canRedownload = canRedownload,
+                canCancelDownload = canCancelDownload,
+                onShare = shareApp,
+                onOpenOtherAppStore = {
+                    current?.app?.packageName?.let { openInOtherAppStore(it) }
+                },
+                onRedownload = { current?.app?.let { viewModel.redownload(it) } },
+                onClearDownload = { current?.app?.packageName?.let { viewModel.clearDownload(it) } },
+            )
+            DetailMoreMenuPopup(
+                show = headingMoreMenu,
+                onDismissRequest = { headingMoreMenu = false },
+                anchor = headingMoreAnchor,
+                backdrop = backdrop,
+                canOpenOtherAppStore = canOpenOtherAppStore,
+                canRedownload = canRedownload,
+                canCancelDownload = canCancelDownload,
+                onShare = shareApp,
+                onOpenOtherAppStore = {
+                    current?.app?.packageName?.let { openInOtherAppStore(it) }
+                },
+                onRedownload = { current?.app?.let { viewModel.redownload(it) } },
+                onClearDownload = { current?.app?.packageName?.let { viewModel.clearDownload(it) } },
+            )
         }
     }
 }
@@ -572,6 +614,7 @@ private fun AppDetailContent(
     var showPromotionSheet by rememberSaveable(current.app.appId) { mutableStateOf(false) }
     var promotionSheetIndex by rememberSaveable(current.app.appId) { mutableIntStateOf(0) }
     val sheetPromotion = current.promotions.getOrNull(promotionSheetIndex)
+    val glassBackdrop = LocalGlassBackdrop.current
 
     LazyColumn(
         modifier = Modifier
@@ -766,15 +809,17 @@ private fun AppDetailContent(
         }
     }
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = showCommentsSheet,
         title = commentsTitle,
+        backdrop = glassBackdrop,
         onDismissRequest = { showCommentsSheet = false },
         enableNestedScroll = true,
-    ) {
+    ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .padding(innerPadding),
             contentPadding = PaddingValues(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -802,27 +847,30 @@ private fun AppDetailContent(
     }
 
     var promotionHandleColor by remember(sheetPromotion?.expandedImageUrl) { mutableStateOf(Color.White) }
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = showPromotionSheet && sheetPromotion != null,
         dragHandleColor = promotionHandleColor,
         sheetMaxWidth = PROMOTION_SHEET_MAX_WIDTH,
         insideMargin = DpSize(0.dp, 0.dp),
+        backdrop = glassBackdrop,
         onDismissRequest = { showPromotionSheet = false },
         allowDismiss = true,
         enableNestedScroll = true,
-    ) {
+    ) { innerPadding ->
         val openLinkFailedText = stringResource(Res.string.open_link_failed)
-        sheetPromotion?.let { promotion ->
-            PromotionDetails(
-                promotion = promotion,
-                onOpenOffer = promotion.jumpUrl.takeIf(String::isNotBlank)?.let { jumpUrl ->
-                    {
-                        runCatching { uriHandler.openUri(jumpUrl) }
-                            .onFailure { uiPlatform.showToast(openLinkFailedText) }
-                    }
-                },
-                onHandleColor = { promotionHandleColor = it },
-            )
+        Box(modifier = Modifier.padding(innerPadding)) {
+            sheetPromotion?.let { promotion ->
+                PromotionDetails(
+                    promotion = promotion,
+                    onOpenOffer = promotion.jumpUrl.takeIf(String::isNotBlank)?.let { jumpUrl ->
+                        {
+                            runCatching { uriHandler.openUri(jumpUrl) }
+                                .onFailure { uiPlatform.showToast(openLinkFailedText) }
+                        }
+                    },
+                    onHandleColor = { promotionHandleColor = it },
+                )
+            }
         }
     }
 }
@@ -1100,7 +1148,7 @@ private fun VideoPreviewCard(
         ) {
             Icon(
                 modifier = Modifier.padding(start = 2.dp),
-                imageVector = MiuixIcons.Play,
+                imageVector = remember { MiuixIcons.Symbol.Play.toImageVector() },
                 contentDescription = stringResource(Res.string.video_play),
                 tint = Color.White,
             )
@@ -1380,18 +1428,14 @@ private fun AppDetailHeading(
     actionText: String,
     actionKind: AppActionKind,
     downloadStateProvider: State<DownloadState?>,
-    canOpenOtherAppStore: Boolean,
-    canRedownload: Boolean,
-    canCancelDownload: Boolean,
-    onShare: () -> Unit,
-    onOpenOtherAppStore: () -> Unit,
     onAction: () -> Unit,
     onResumeDownload: () -> Unit,
     onInstallDownloaded: (String) -> Unit,
     onCancel: (String) -> Unit,
-    onRedownload: () -> Unit,
-    onClearDownload: () -> Unit,
     onSaveImage: (String, String) -> Unit,
+    moreAnchor: GlassPopupAnchor,
+    moreMenuShow: Boolean,
+    onMoreMenuChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -1451,23 +1495,51 @@ private fun AppDetailHeading(
                     onCancel = onCancel,
                     minHeight = 32.dp,
                 )
-                DetailMoreMenu(
-                    canOpenOtherAppStore = canOpenOtherAppStore,
-                    canRedownload = canRedownload,
-                    canCancelDownload = canCancelDownload,
-                    onShare = onShare,
-                    onOpenOtherAppStore = onOpenOtherAppStore,
-                    onRedownload = onRedownload,
-                    onClearDownload = onClearDownload,
+                DetailMoreMenuButton(
+                    anchor = moreAnchor,
+                    showMenu = moreMenuShow,
+                    onShowMenuChange = onMoreMenuChange,
                 )
             }
         }
     }
 }
 
-/** 顶栏与展开头部共用的 ⋮ 菜单按钮，弹窗锚定在按钮处。 */
+/** 顶栏与展开头部共用的 ⋮ 菜单按钮（弹窗提升到页面根 Box）。 */
 @Composable
-private fun DetailMoreMenu(
+private fun DetailMoreMenuButton(
+    anchor: GlassPopupAnchor,
+    showMenu: Boolean,
+    onShowMenuChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(
+        onClick = { onShowMenuChange(true) },
+        holdDownState = showMenu,
+        backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
+        cornerRadius = 100.dp,
+        minHeight = 32.dp,
+        minWidth = 32.dp,
+        modifier = modifier.glassPopupAnchor(anchor, cornerRadius = 100.dp),
+    ) {
+        Icon(
+            imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
+            contentDescription = stringResource(Res.string.more_options),
+            tint = MiuixTheme.colorScheme.onSecondaryVariant,
+            modifier = Modifier
+                .size(20.dp)
+                .glassPopupAnchorContent(anchor),
+        )
+    }
+}
+
+/** ⋮ 菜单内容，在页面根 Box 宿主上渲染（锚定到对应按钮的窗口坐标）。 */
+@Composable
+private fun BoxScope.DetailMoreMenuPopup(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchor: GlassPopupAnchor,
+    backdrop: Backdrop?,
     canOpenOtherAppStore: Boolean,
     canRedownload: Boolean,
     canCancelDownload: Boolean,
@@ -1475,84 +1547,54 @@ private fun DetailMoreMenu(
     onOpenOtherAppStore: () -> Unit,
     onRedownload: () -> Unit,
     onClearDownload: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    var showMenu by remember { mutableStateOf(false) }
-    Box(modifier) {
-        IconButton(
-            onClick = { showMenu = true },
-            holdDownState = showMenu,
-            backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
-            cornerRadius = 100.dp,
-            minHeight = 32.dp,
-            minWidth = 32.dp,
-        ) {
+    GlassTransformPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchor = anchor,
+        backdrop = backdrop,
+        anchorContent = {
             Icon(
-                imageVector = MiuixIcons.More,
-                contentDescription = stringResource(Res.string.more_options),
+                imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
+                contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSecondaryVariant,
                 modifier = Modifier.size(20.dp),
             )
+        },
+    ) {
+        GlassPopupItem(
+            text = stringResource(Res.string.share),
+            onClick = {
+                onDismissRequest()
+                onShare()
+            },
+        )
+        if (canOpenOtherAppStore) {
+            GlassPopupItem(
+                text = stringResource(Res.string.open_in_other_app_store),
+                onClick = {
+                    onDismissRequest()
+                    onOpenOtherAppStore()
+                },
+            )
         }
-        OverlayListPopup(
-            show = showMenu,
-            alignment = PopupPositionProvider.Align.End,
-            onDismissRequest = { showMenu = false },
-        ) {
-            ListPopupColumn {
-                val optionSize =
-                    1 +
-                            (if (canOpenOtherAppStore) 1 else 0) +
-                            (if (canRedownload) 1 else 0) +
-                            (if (canCancelDownload) 1 else 0)
-                var optionIndex = 0
-                DropdownImpl(
-                    text = stringResource(Res.string.share),
-                    optionSize = optionSize,
-                    isSelected = false,
-                    index = optionIndex++,
-                    onSelectedIndexChange = {
-                        showMenu = false
-                        onShare()
-                    },
-                )
-                if (canOpenOtherAppStore) {
-                    DropdownImpl(
-                        text = stringResource(Res.string.open_in_other_app_store),
-                        optionSize = optionSize,
-                        isSelected = false,
-                        index = optionIndex++,
-                        onSelectedIndexChange = {
-                            showMenu = false
-                            onOpenOtherAppStore()
-                        },
-                    )
-                }
-                if (canRedownload) {
-                    DropdownImpl(
-                        text = stringResource(Res.string.reinstall),
-                        optionSize = optionSize,
-                        isSelected = false,
-                        index = optionIndex++,
-                        onSelectedIndexChange = {
-                            showMenu = false
-                            onRedownload()
-                        },
-                    )
-                }
-                if (canCancelDownload) {
-                    DropdownImpl(
-                        text = stringResource(Res.string.cancel_download),
-                        optionSize = optionSize,
-                        isSelected = false,
-                        index = optionIndex,
-                        onSelectedIndexChange = {
-                            showMenu = false
-                            onClearDownload()
-                        },
-                    )
-                }
-            }
+        if (canRedownload) {
+            GlassPopupItem(
+                text = stringResource(Res.string.reinstall),
+                onClick = {
+                    onDismissRequest()
+                    onRedownload()
+                },
+            )
+        }
+        if (canCancelDownload) {
+            GlassPopupItem(
+                text = stringResource(Res.string.cancel_download),
+                onClick = {
+                    onDismissRequest()
+                    onClearDownload()
+                },
+            )
         }
     }
 }
@@ -1630,32 +1672,34 @@ private fun SaveableImageBox(
     content: @Composable () -> Unit,
 ) {
     var showMenu by remember(url, fileName) { mutableStateOf(false) }
+    val menuAnchor = rememberGlassPopupAnchor()
+    val glassBackdrop = LocalGlassBackdrop.current
     Box(
-        modifier = Modifier.saveImageOnLongPress(
-            url = url,
-            fileName = fileName,
-            onClick = onClick,
-            onSave = { _, _ -> showMenu = true },
-        ),
+        modifier = Modifier
+            .glassPopupAnchor(menuAnchor, cornerRadius = 16.dp)
+            .saveImageOnLongPress(
+                url = url,
+                fileName = fileName,
+                onClick = onClick,
+                onSave = { _, _ -> showMenu = true },
+            ),
     ) {
         content()
-        OverlayListPopup(
+        GlassTransformPopup(
             show = showMenu,
-            alignment = PopupPositionProvider.Align.End,
             onDismissRequest = { showMenu = false },
+            anchor = menuAnchor,
+            backdrop = glassBackdrop,
+            simplified = true,
+            anchorContent = {},
         ) {
-            ListPopupColumn {
-                DropdownImpl(
-                    text = stringResource(Res.string.save_image),
-                    optionSize = 1,
-                    isSelected = false,
-                    index = 0,
-                    onSelectedIndexChange = {
-                        showMenu = false
-                        onSaveImage(url, fileName)
-                    },
-                )
-            }
+            GlassPopupItem(
+                text = stringResource(Res.string.save_image),
+                onClick = {
+                    showMenu = false
+                    onSaveImage(url, fileName)
+                },
+            )
         }
     }
 }
@@ -1793,7 +1837,7 @@ private fun offscreenCardRect(
     containerWidth: Float,
     viewerOrigin: Offset,
 ): Rect? {
-    val known = screenshots.withIndex().mapNotNull { (index, shot) ->
+    val known = screenshots.withIndex().mapNotNull { [index, shot] ->
         cardBounds[shot.url]?.let { index to it.translate(-viewerOrigin) }
     }
     val nearest = known.minByOrNull { abs(it.first - targetIndex) } ?: return null

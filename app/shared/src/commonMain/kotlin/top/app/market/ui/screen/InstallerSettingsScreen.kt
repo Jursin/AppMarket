@@ -3,28 +3,30 @@ package top.app.market.ui.screen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.stringResource
 import top.app.market.domain.model.installer.InstallerAttributionMode
 import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.resources.Res
@@ -40,6 +42,8 @@ import top.app.market.resources.installer_attribution_google_play
 import top.app.market.resources.installer_attribution_google_play_summary
 import top.app.market.resources.installer_attribution_none
 import top.app.market.resources.installer_attribution_none_summary
+import top.app.market.resources.installer_auto_launch_confirm
+import top.app.market.resources.installer_auto_launch_confirm_summary
 import top.app.market.resources.installer_delete_after_install
 import top.app.market.resources.installer_delete_after_install_summary
 import top.app.market.resources.installer_mode_default
@@ -50,8 +54,6 @@ import top.app.market.resources.installer_mode_shizuku
 import top.app.market.resources.installer_mode_shizuku_summary
 import top.app.market.resources.installer_mode_third_party
 import top.app.market.resources.installer_mode_third_party_summary
-import top.app.market.resources.installer_auto_launch_confirm
-import top.app.market.resources.installer_auto_launch_confirm_summary
 import top.app.market.resources.installer_no_user_action
 import top.app.market.resources.installer_no_user_action_summary
 import top.app.market.resources.installer_none
@@ -60,24 +62,24 @@ import top.app.market.resources.installer_save_to_downloads
 import top.app.market.resources.installer_save_to_downloads_summary
 import top.app.market.resources.installer_section
 import top.app.market.resources.save
-import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
+import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.viewmodel.InstallerSettingsViewModel
-import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonLocation
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun InstallerSettingsScreen(
@@ -85,10 +87,12 @@ fun InstallerSettingsScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val backdrop = rememberBlurBackdrop()
 
     MarketScaffold(
         title = stringResource(Res.string.installer_section),
-        onBack = onBack
+        onBack = onBack,
+        backdrop = backdrop,
     ) { innerPadding, backdropModifier, scrollBehavior ->
         val layoutDirection = LocalLayoutDirection.current
         LazyColumn(
@@ -172,7 +176,8 @@ fun InstallerSettingsScreen(
                             InstallerAttributionMode.NONE ->
                                 stringResource(Res.string.installer_attribution_none_summary)
                         }
-                        OverlayDropdownPreference(
+                        GlassDropdownPreference(
+                            backdrop = backdrop,
                             title = stringResource(Res.string.installer_attribution),
                             summary = attributionSummary,
                             items = attributionItems,
@@ -242,9 +247,10 @@ fun InstallerSettingsScreen(
         }
     }
 
-    WindowDialog(
+    GlassDialog(
         show = state.showInstallerPicker,
         title = stringResource(Res.string.installer_pick),
+        backdrop = backdrop,
         onDismissRequest = viewModel::dismissThirdPartyInstallerPicker,
         insideMargin = DpSize(0.dp, 24.dp),
     ) {
@@ -277,48 +283,54 @@ fun InstallerSettingsScreen(
                     }
                 }
             }
-            AppTextButton(
-                text = stringResource(Res.string.cancel),
+            GlassDialogButton(
                 onClick = viewModel::dismissThirdPartyInstallerPicker,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            )
+            ) {
+                Text(text = stringResource(Res.string.cancel), style = MiuixTheme.textStyles.button)
+            }
         }
     }
 
     if (state.showCustomAttributionDialog) {
-        var customInput by remember(state.showCustomAttributionDialog, state.attributionCustomPackage) {
-            mutableStateOf(state.attributionCustomPackage)
+        val customState = rememberTextFieldState(initialText = state.attributionCustomPackage)
+        LaunchedEffect(state.showCustomAttributionDialog, state.attributionCustomPackage) {
+            if (state.showCustomAttributionDialog) {
+                customState.setTextAndPlaceCursorAtEnd(state.attributionCustomPackage)
+            }
         }
-        WindowDialog(
+        GlassDialog(
             show = state.showCustomAttributionDialog,
             title = stringResource(Res.string.installer_attribution_custom_title),
+            backdrop = backdrop,
             onDismissRequest = viewModel::dismissCustomAttributionDialog,
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TextField(
-                    value = customInput,
-                    onValueChange = { customInput = it },
+                GlassTextField(
+                    state = customState,
                     label = stringResource(Res.string.installer_attribution_custom_title),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    AppTextButton(
-                        text = stringResource(Res.string.cancel),
+                    GlassDialogButton(
                         onClick = viewModel::dismissCustomAttributionDialog,
                         modifier = Modifier.weight(1f),
-                    )
+                    ) {
+                        Text(text = stringResource(Res.string.cancel), style = MiuixTheme.textStyles.button)
+                    }
                     Spacer(Modifier.width(12.dp))
-                    AppTextButton(
-                        text = stringResource(Res.string.save),
-                        enabled = customInput.isNotBlank(),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                        onClick = { viewModel.setAttributionCustomPackage(customInput) },
+                    GlassDialogButton(
+                        onClick = { viewModel.setAttributionCustomPackage(customState.text.toString()) },
+                        enabled = customState.text.toString().isNotBlank(),
+                        role = GlassDialogButtonRole.Primary,
                         modifier = Modifier.weight(1f),
-                    )
+                    ) {
+                        Text(text = stringResource(Res.string.save), style = MiuixTheme.textStyles.button)
+                    }
                 }
             }
         }

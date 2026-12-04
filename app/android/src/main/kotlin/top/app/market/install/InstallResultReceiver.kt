@@ -33,7 +33,10 @@ class InstallResultReceiver : BroadcastReceiver(), KoinComponent {
             try {
                 withTimeoutOrNull(BROADCAST_TIMEOUT_MS.milliseconds) {
                     if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                        runCatching { handler.onPendingUserAction(taskId) }
+                        try {
+                            handler.onPendingUserAction(taskId)
+                        } catch (_: Throwable) {
+                        }
                         val confirmIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                         } else {
@@ -44,8 +47,9 @@ class InstallResultReceiver : BroadcastReceiver(), KoinComponent {
                         val launched = notifications.handleUserConfirmation(packageName, displayName, confirmIntent)
                         if (!launched && confirmIntent == null) {
                             val message = "System installer did not provide a confirmation intent"
-                            runCatching {
+                            try {
                                 handler.onResult(taskId, PackageInstaller.STATUS_FAILURE_BLOCKED, message)
+                            } catch (_: Throwable) {
                             }
                         }
                     } else {
@@ -54,7 +58,10 @@ class InstallResultReceiver : BroadcastReceiver(), KoinComponent {
                             notifications.onUserAborted(packageName)
                         }
                         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                        runCatching { handler.onResult(taskId, status, message) }
+                        try {
+                            handler.onResult(taskId, status, message)
+                        } catch (_: Throwable) {
+                        }
                     }
                 }
             } finally {

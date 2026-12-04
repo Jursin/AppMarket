@@ -22,7 +22,6 @@ interface UpdatePreferencesRepository {
     val stripAppNameSubtitle: StateFlow<Boolean>
     val homePage: StateFlow<HomePage>
     val searchSources: StateFlow<Set<AppSource>>
-    val todaySource: StateFlow<AppSource>
     val categorySource: StateFlow<AppSource>
     val updateSource: StateFlow<AppSource>
     val fdroidMirror: StateFlow<top.app.market.domain.model.preference.FDroidMirror>
@@ -43,7 +42,6 @@ interface UpdatePreferencesRepository {
     suspend fun setStripAppNameSubtitle(value: Boolean)
     suspend fun setHomePage(value: HomePage)
     suspend fun setSearchSources(value: Set<AppSource>)
-    suspend fun setTodaySource(value: AppSource)
     suspend fun setCategorySource(value: AppSource)
     suspend fun setUpdateSource(value: AppSource)
     suspend fun setFDroidMirror(value: top.app.market.domain.model.preference.FDroidMirror)

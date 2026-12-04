@@ -3,6 +3,14 @@
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
@@ -18,14 +26,6 @@ import top.app.market.platform.UiPlatform
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.SearchResultItem
 import top.app.market.ui.model.resolveActionKind
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /** 每个来源独立翻页，各自的结尾位置可能不同。 */
 @Immutable
@@ -158,6 +158,23 @@ class SearchViewModel(
         val keyword = _uiState.value.keyword.trim()
         if (keyword.isBlank() || _uiState.value.loading) return
         executeSearch(keyword, recordHistory = true, keepResults = keyword == _uiState.value.activeKeyword)
+    }
+
+    // 覆盖层实时搜索：输入防抖后调用，取消在途的旧请求，不写历史（历史在关闭覆盖层时补写）
+    fun searchLive(keyword: String) {
+        if (keyword.isBlank()) return
+        _uiState.update { it.copy(keyword = keyword) }
+        executeSearch(keyword.trim(), recordHistory = false, keepResults = false)
+    }
+
+    // 覆盖层关闭时把当前关键词写入搜索历史
+    fun commitSearchHistory() {
+        val keyword = _uiState.value.keyword.trim()
+        if (keyword.isBlank()) return
+        viewModelScope.launch {
+            historyStore.add(keyword)
+            reloadHistory()
+        }
     }
 
     private fun rerunActiveSearch() {

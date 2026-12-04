@@ -1,20 +1,16 @@
 ﻿package top.app.market.ui.screen
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -30,6 +26,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import top.app.market.domain.model.theme.ThemeColorMode
 import top.app.market.domain.model.theme.ThemeColorSource
 import top.app.market.domain.model.theme.ThemeColorSpec
@@ -41,35 +40,25 @@ import top.app.market.resources.Res
 import top.app.market.resources.nav_apps
 import top.app.market.resources.nav_games
 import top.app.market.resources.nav_search
-import top.app.market.resources.nav_today
 import top.app.market.resources.nav_updates
 import top.app.market.resources.theme
-import top.app.market.resources.theme_color_source
-import top.app.market.resources.theme_color_source_custom
-import top.app.market.resources.theme_color_source_custom_summary
-import top.app.market.resources.theme_color_source_default
-import top.app.market.resources.theme_color_source_default_summary
-import top.app.market.resources.theme_color_source_monet
-import top.app.market.resources.theme_color_source_monet_summary
-import top.app.market.resources.theme_custom_color
-import top.app.market.resources.theme_amoled
 import top.app.market.resources.theme_accent_color
 import top.app.market.resources.theme_accent_default
+import top.app.market.resources.theme_amoled
+import top.app.market.resources.theme_color_source_custom_summary
+import top.app.market.resources.theme_color_source_default_summary
+import top.app.market.resources.theme_color_source_monet_summary
 import top.app.market.resources.theme_color_spec
 import top.app.market.resources.theme_color_spec_2021
 import top.app.market.resources.theme_color_spec_2025
 import top.app.market.resources.theme_color_spec_unsupported
+import top.app.market.resources.theme_custom_color
 import top.app.market.resources.theme_dark_mode
 import top.app.market.resources.theme_dark_mode_dark
 import top.app.market.resources.theme_dark_mode_light
 import top.app.market.resources.theme_dark_mode_system
-import top.app.market.resources.theme_use_monet
 import top.app.market.resources.theme_enable_blur
 import top.app.market.resources.theme_enable_blur_summary
-import top.app.market.resources.theme_enable_glass
-import top.app.market.resources.theme_enable_glass_summary
-import top.app.market.resources.theme_floating_bottom_bar
-import top.app.market.resources.theme_floating_bottom_bar_summary
 import top.app.market.resources.theme_navigation_badge
 import top.app.market.resources.theme_navigation_badge_summary
 import top.app.market.resources.theme_page_scale
@@ -89,29 +78,26 @@ import top.app.market.resources.theme_predictive_back_summary
 import top.app.market.resources.theme_section_appearance
 import top.app.market.resources.theme_section_interaction
 import top.app.market.resources.theme_section_navigation
-import top.app.market.resources.theme_tab_today_summary
-import top.app.market.resources.theme_tab_games_summary
 import top.app.market.resources.theme_tab_apps_summary
-import top.app.market.resources.theme_tab_updates_summary
+import top.app.market.resources.theme_tab_games_summary
 import top.app.market.resources.theme_tab_search_summary
+import top.app.market.resources.theme_tab_updates_summary
+import top.app.market.resources.theme_use_monet
 import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.ColorPickerDialog
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.ScaleDialog
 import top.app.market.ui.component.SectionTitle
+import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.viewmodel.ThemeSettingsUiState
 import top.app.market.viewmodel.ThemeSettingsViewModel
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -136,8 +122,6 @@ fun ThemeSettingsScreen(
         state = state,
         onBack = onBack,
         onEnableBlur = viewModel::setEnableBlur,
-        onEnableFloatingBottomBar = viewModel::setEnableFloatingBottomBar,
-        onEnableFloatingBottomBarBlur = viewModel::setEnableFloatingBottomBarBlur,
         onEnableNavigationBadge = viewModel::setEnableNavigationBadge,
         onEnablePredictiveBack = viewModel::setEnablePredictiveBack,
         onPageScale = viewModel::setPageScale,
@@ -160,8 +144,6 @@ private fun ThemeSettingsContent(
     state: ThemeSettingsUiState,
     onBack: () -> Unit,
     onEnableBlur: (Boolean) -> Unit,
-    onEnableFloatingBottomBar: (Boolean) -> Unit,
-    onEnableFloatingBottomBarBlur: (Boolean) -> Unit,
     onEnableNavigationBadge: (Boolean) -> Unit,
     onEnablePredictiveBack: (Boolean) -> Unit,
     onPageScale: (Float) -> Unit,
@@ -178,13 +160,13 @@ private fun ThemeSettingsContent(
     modifier: Modifier = Modifier,
 ) {
     val layoutDirection = LocalLayoutDirection.current
+    val backdrop = rememberBlurBackdrop()
     var sliderValue by remember(state.pageScale) { mutableFloatStateOf(state.pageScale) }
     var showScaleDialog by rememberSaveable { mutableStateOf(false) }
     var showColorPicker by rememberSaveable { mutableStateOf(false) }
 
     val tabOptions = remember(appManagementSupported) {
         buildList {
-            add(NavigationTabOption("today", Res.string.nav_today, Res.string.theme_tab_today_summary))
             add(NavigationTabOption("games", Res.string.nav_games, Res.string.theme_tab_games_summary))
             add(NavigationTabOption("apps", Res.string.nav_apps, Res.string.theme_tab_apps_summary))
             if (appManagementSupported) {
@@ -198,6 +180,7 @@ private fun ThemeSettingsContent(
         title = stringResource(Res.string.theme),
         onBack = onBack,
         modifier = modifier,
+        backdrop = backdrop,
     ) { innerPadding, backdropModifier, scrollBehavior ->
         LazyColumn(
             modifier = Modifier
@@ -222,7 +205,8 @@ private fun ThemeSettingsContent(
             val monetEnabled = state.colorSource != ThemeColorSource.DEFAULT
             item(key = "dark-mode") {
                 CardSegmentContainer(isFirst = true, isLast = false) {
-                    OverlayDropdownPreference(
+                    GlassDropdownPreference(
+                        backdrop = backdrop,
                         items = listOf(
                             stringResource(Res.string.theme_dark_mode_system),
                             stringResource(Res.string.theme_dark_mode_light),
@@ -265,7 +249,8 @@ private fun ThemeSettingsContent(
             if (monetEnabled) {
                 item(key = "palette-style") {
                     CardSegmentContainer(isFirst = false, isLast = false) {
-                        OverlayDropdownPreference(
+                        GlassDropdownPreference(
+                            backdrop = backdrop,
                             items = ThemePaletteStyle.entries.map { stringResource(paletteStyleRes(it)) },
                             selectedIndex = ThemePaletteStyle.entries.indexOf(state.paletteStyle),
                             title = stringResource(Res.string.theme_palette_style),
@@ -278,7 +263,8 @@ private fun ThemeSettingsContent(
                 }
                 item(key = "color-spec") {
                     CardSegmentContainer(isFirst = false, isLast = false) {
-                        OverlayDropdownPreference(
+                        GlassDropdownPreference(
+                            backdrop = backdrop,
                             items = listOf(
                                 stringResource(Res.string.theme_color_spec_2021),
                                 stringResource(Res.string.theme_color_spec_2025),
@@ -323,40 +309,6 @@ private fun ThemeSettingsContent(
                             checked = state.enableBlur,
                             onCheckedChange = onEnableBlur,
                         )
-                    }
-                }
-            }
-            item(key = "floating-bottom-bar") {
-                CardSegmentContainer(
-                    isFirst = false,
-                    isLast = false,
-                ) {
-                    SwitchPreference(
-                        title = stringResource(Res.string.theme_floating_bottom_bar),
-                        summary = stringResource(Res.string.theme_floating_bottom_bar_summary),
-                        checked = state.enableFloatingBottomBar,
-                        onCheckedChange = onEnableFloatingBottomBar,
-                    )
-                }
-            }
-            if (blurSupported) {
-                item(key = "floating-bottom-bar-glass") {
-                    AnimatedVisibility(
-                        visible = state.enableFloatingBottomBar,
-                        enter = expandVertically(),
-                        exit = shrinkVertically(),
-                    ) {
-                        CardSegmentContainer(
-                            isFirst = false,
-                            isLast = false,
-                        ) {
-                            SwitchPreference(
-                                title = stringResource(Res.string.theme_enable_glass),
-                                summary = stringResource(Res.string.theme_enable_glass_summary),
-                                checked = state.enableFloatingBottomBarBlur,
-                                onCheckedChange = onEnableFloatingBottomBarBlur,
-                            )
-                        }
                     }
                 }
             }
@@ -448,6 +400,7 @@ private fun ThemeSettingsContent(
         }
         ScaleDialog(
             show = showScaleDialog,
+            backdrop = backdrop,
             onDismissRequest = { showScaleDialog = false },
             scaleProvider = { state.pageScale },
             onScaleChange = onPageScale,
@@ -456,6 +409,7 @@ private fun ThemeSettingsContent(
             show = showColorPicker,
             initialColor = Color(state.seedColor ?: DEFAULT_SEED_COLOR),
             title = stringResource(Res.string.theme_custom_color),
+            backdrop = backdrop,
             onDismissRequest = { showColorPicker = false },
             onConfirm = { color ->
                 showColorPicker = false

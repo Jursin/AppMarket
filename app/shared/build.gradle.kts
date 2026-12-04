@@ -11,6 +11,11 @@ val generatedSrcDir = layout.buildDirectory.dir("generated/projectConfig")
 kotlin {
     jvmToolchain(ProjectConfig.JVM_VERSION)
 
+    compilerOptions {
+        // expect/actual 在 Kotlin 2.5 仍为 Beta，显式声明支持以消除编译器提示
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     android {
         androidResources.enable = true
         compileSdk {
@@ -33,10 +38,12 @@ kotlin {
             implementation(projects.domain)
             api(libs.miuix.ui)
             implementation(libs.miuix.blur)
-            implementation(libs.miuix.icons)
+            implementation(libs.miuix.icons.symbol)
             implementation(libs.miuix.preference)
             implementation(libs.miuix.nav)
             implementation(libs.miuix.squircle)
+            implementation(libs.miuix.glass)
+            implementation(libs.miuix.material)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime)
             implementation(libs.androidx.navigationevent)

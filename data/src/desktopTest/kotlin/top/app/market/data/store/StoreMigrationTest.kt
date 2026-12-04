@@ -119,7 +119,7 @@ class StoreMigrationTest {
         advanceUntilIdle()
 
         assertTrue(prefs.initialized.value)
-        assertEquals(HomePage.TODAY, prefs.homePage.value)
+        assertEquals(HomePage.UPDATES, prefs.homePage.value)
         assertTrue(prefs.showSystemUpdates.value)
         scope.cancel()
     }
@@ -274,7 +274,6 @@ private class ControlledPreferencesDataSource(
         emit(UpdatePreferenceKeys.StripAppNameSubtitle, false)
         // 空串代表未配置过，回退默认源
         emit(UpdatePreferenceKeys.SearchSources, "")
-        emit(UpdatePreferenceKeys.TodaySource, "")
         emit(UpdatePreferenceKeys.CategorySource, "")
         emit(UpdatePreferenceKeys.UpdateSource, "")
         emit(UpdatePreferenceKeys.FDroidMirror, "")

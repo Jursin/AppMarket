@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.navigation
+package top.app.market.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.LayoutDirection
+import org.koin.compose.viewmodel.koinViewModel
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketLink
 import top.app.market.domain.model.update.IgnoredUpdate
@@ -20,26 +21,20 @@ import top.app.market.ui.screen.DownloadingAppsScreen
 import top.app.market.ui.screen.HistoricalVersionsScreen
 import top.app.market.ui.screen.IgnoredAppsScreen
 import top.app.market.ui.screen.InstallerSettingsScreen
-import top.app.market.ui.screen.ManualUpdateScreen
-import top.app.market.ui.screen.SavedPackagesScreen
 import top.app.market.ui.screen.ThemeSettingsScreen
-import top.app.market.ui.screen.TodayArticleScreen
 import top.app.market.ui.screen.UpdateHistoryScreen
 import top.app.market.viewmodel.AppDetailViewModel
+import top.app.market.viewmodel.CategoryViewModel
 import top.app.market.viewmodel.DeviceProfileViewModel
 import top.app.market.viewmodel.DownloadingAppsViewModel
 import top.app.market.viewmodel.HistoricalVersionsViewModel
 import top.app.market.viewmodel.IgnoredAppsViewModel
 import top.app.market.viewmodel.InstallerSettingsViewModel
-import top.app.market.viewmodel.ManualUpdateViewModel
-import top.app.market.viewmodel.SavedPackagesViewModel
 import top.app.market.viewmodel.SearchViewModel
 import top.app.market.viewmodel.ThemeSettingsViewModel
-import top.app.market.viewmodel.CategoryViewModel
-import top.app.market.viewmodel.TodayViewModel
 import top.app.market.viewmodel.UpdateHistoryViewModel
 import top.app.market.viewmodel.UpdatesViewModel
-import org.koin.compose.viewmodel.koinViewModel
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
@@ -55,6 +50,7 @@ fun AppNavigation(
     onExternalSearchConsumed: (String) -> Unit = {},
     externalOpenDownloads: Boolean = false,
     onExternalDownloadsConsumed: () -> Unit = {},
+    backdrop: Backdrop? = null,
 ) {
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
@@ -63,7 +59,6 @@ fun AppNavigation(
     val updatesViewModel = koinViewModel<UpdatesViewModel>()
     val searchViewModel = koinViewModel<SearchViewModel>()
     val installerSettingsViewModel = koinViewModel<InstallerSettingsViewModel>()
-    val todayViewModel = koinViewModel<TodayViewModel>()
     val categoryViewModel = koinViewModel<CategoryViewModel>()
     val swipeBackDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
         NavSwipeDirection.RightToLeft
@@ -94,7 +89,7 @@ fun AppNavigation(
     }
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
-        ClipboardLinkPrompt(onOpen = { navigator.openMarketLink(it) })
+        ClipboardLinkPrompt(backdrop = backdrop, onOpen = { navigator.openMarketLink(it) })
         NavDisplay(
             backStack = backStack,
             onBack = { navigator.pop() },
@@ -110,7 +105,6 @@ fun AppNavigation(
                     updatesViewModel = updatesViewModel,
                     searchViewModel = searchViewModel,
                     installerSettingsViewModel = installerSettingsViewModel,
-                    todayViewModel = todayViewModel,
                     categoryViewModel = categoryViewModel,
                     pendingSearchKeyword = pendingSearchKeyword,
                     onPendingSearchConsumed = { pendingSearchKeyword = null },
@@ -156,23 +150,6 @@ fun AppNavigation(
                     onBack = { navigator.pop() },
                 )
             }
-            entry<Route.TodayArticle>(swipeDismiss = swipeBackDirection) { route ->
-                TodayArticleScreen(
-                    rId = route.rId,
-                    viewModel = todayViewModel,
-                    onOpenApp = {
-                        navigator.push(
-                            Route.AppDetail(
-                                it.appId,
-                                it.packageName,
-                                it.displayName,
-                                source = it.source,
-                            )
-                        )
-                    },
-                    onBack = { navigator.pop() },
-                )
-            }
             entry<Route.DeviceProfile>(swipeDismiss = swipeBackDirection) {
                 val vm = koinViewModel<DeviceProfileViewModel>()
                 DeviceProfileScreen(vm, onBack = { navigator.pop() })
@@ -188,23 +165,6 @@ fun AppNavigation(
                     onBack = { navigator.pop() },
                 )
             }
-            entry<Route.ManualUpdate>(swipeDismiss = swipeBackDirection) {
-                val vm = koinViewModel<ManualUpdateViewModel>()
-                ManualUpdateScreen(
-                    viewModel = vm,
-                    onOpenDetail = {
-                        navigator.push(
-                            Route.AppDetail(
-                                it.appId,
-                                it.packageName,
-                                it.displayName,
-                                source = it.source,
-                            )
-                        )
-                    },
-                    onBack = { navigator.pop() },
-                )
-            }
             entry<Route.UpdateHistory>(swipeDismiss = swipeBackDirection) {
                 val vm = koinViewModel<UpdateHistoryViewModel>()
                 UpdateHistoryScreen(
@@ -215,18 +175,10 @@ fun AppNavigation(
                                 it.appId,
                                 it.packageName,
                                 it.displayName,
-                                source = it.source
-                                    ?: updatesViewModel.updateSource.value,
+                                source = it.source ?: updatesViewModel.updateSource.value,
                             )
                         )
                     },
-                    onBack = { navigator.pop() },
-                )
-            }
-            entry<Route.SavedPackages>(swipeDismiss = swipeBackDirection) {
-                val vm = koinViewModel<SavedPackagesViewModel>()
-                SavedPackagesScreen(
-                    viewModel = vm,
                     onBack = { navigator.pop() },
                 )
             }

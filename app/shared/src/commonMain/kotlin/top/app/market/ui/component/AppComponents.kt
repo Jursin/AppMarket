@@ -49,6 +49,9 @@ import androidx.compose.ui.unit.times
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.isDownloadBlocked
@@ -66,17 +69,15 @@ import top.app.market.ui.util.appDisplayName
 import top.app.market.ui.util.appSourceLabel
 import top.app.market.ui.util.dominantImageColor
 import top.app.market.ui.util.formatSize
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardColors
-import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
@@ -299,6 +300,10 @@ fun AppRow(
 ) {
     val hasMenu = onIgnoreOnce != null && onIgnorePermanent != null
     val showMenu = remember { mutableStateOf(false) }
+    val menuAnchor = rememberGlassPopupAnchor()
+    val glassBackdrop = LocalGlassBackdrop.current
+    val onceText = stringResource(Res.string.ignore_once)
+    val permanentText = stringResource(Res.string.ignore_permanent)
     var menuMounted by remember { mutableStateOf(false) }
     val onRowLongPress = if (hasMenu) {
         {
@@ -322,20 +327,6 @@ fun AppRow(
                 Modifier
             },
         ) {
-            if (hasMenu && menuMounted) {
-                IgnoreUpdateMenu(
-                    show = showMenu.value,
-                    onDismiss = { showMenu.value = false },
-                    onIgnoreOnce = {
-                        showMenu.value = false
-                        onIgnoreOnce.invoke()
-                    },
-                    onIgnorePermanent = {
-                        showMenu.value = false
-                        onIgnorePermanent.invoke()
-                    },
-                )
-            }
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(if (grouped) 8.dp else 16.dp),
@@ -349,7 +340,8 @@ fun AppRow(
                         .padding(
                             start = if (grouped) 0.dp else 3 * spSize,
                             top = if (grouped) 0.dp else 3 * spSize
-                        ),
+                        )
+                        .glassPopupAnchorContent(menuAnchor),
                 )
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -429,28 +421,63 @@ fun AppRow(
             }
         }
     }
-    if (grouped) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .combinedClickable(
-                    onClick = onOpenDetail,
-                    onLongClick = onRowLongPress,
-                )
-                .padding(13.dp),
-        ) {
-            content()
+    Box(modifier = modifier.fillMaxWidth()) {
+        if (grouped) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassPopupAnchor(menuAnchor, cornerRadius = 16.dp)
+                    .combinedClickable(
+                        onClick = onOpenDetail,
+                        onLongClick = onRowLongPress,
+                    )
+                    .padding(13.dp),
+            ) {
+                content()
+            }
+        } else {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassPopupAnchor(menuAnchor, cornerRadius = 16.dp),
+                onClick = onOpenDetail,
+                onLongPress = onRowLongPress,
+                showIndication = true,
+                holdDownState = showMenu.value,
+                insideMargin = PaddingValues(all = 13.dp),
+            ) {
+                content()
+            }
         }
-    } else {
-        Card(
-            modifier = modifier.fillMaxWidth(),
-            onClick = onOpenDetail,
-            onLongPress = onRowLongPress,
-            showIndication = true,
-            holdDownState = showMenu.value,
-            insideMargin = PaddingValues(all = 13.dp),
-        ) {
-            content()
+        if (hasMenu && menuMounted) {
+            GlassTransformPopup(
+                show = showMenu.value,
+                onDismissRequest = { showMenu.value = false },
+                anchor = menuAnchor,
+                backdrop = glassBackdrop,
+                anchorContent = {
+                    AppIcon(
+                        url = app.icon,
+                        contentDescription = null,
+                        size = if (grouped) 48.dp else 52 * spSize,
+                    )
+                },
+            ) {
+                GlassPopupItem(
+                    text = onceText,
+                    onClick = {
+                        showMenu.value = false
+                        onIgnoreOnce()
+                    },
+                )
+                GlassPopupItem(
+                    text = permanentText,
+                    onClick = {
+                        showMenu.value = false
+                        onIgnorePermanent()
+                    },
+                )
+            }
         }
     }
 }
@@ -641,38 +668,5 @@ private fun appVersionSizeText(app: MarketAppInfo) = buildAnnotatedString {
         addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough), start, length)
     } else {
         append(fullSize)
-    }
-}
-
-@Composable
-internal fun IgnoreUpdateMenu(
-    show: Boolean,
-    onDismiss: () -> Unit,
-    onIgnoreOnce: () -> Unit,
-    onIgnorePermanent: () -> Unit,
-) {
-    val onceText = stringResource(Res.string.ignore_once)
-    val permanentText = stringResource(Res.string.ignore_permanent)
-    OverlayListPopup(
-        show = show,
-        alignment = PopupPositionProvider.Align.End,
-        onDismissRequest = onDismiss,
-    ) {
-        ListPopupColumn {
-            DropdownImpl(
-                text = onceText,
-                optionSize = 2,
-                isSelected = false,
-                index = 0,
-                onSelectedIndexChange = { onIgnoreOnce() },
-            )
-            DropdownImpl(
-                text = permanentText,
-                optionSize = 2,
-                isSelected = false,
-                index = 1,
-                onSelectedIndexChange = { onIgnorePermanent() },
-            )
-        }
     }
 }

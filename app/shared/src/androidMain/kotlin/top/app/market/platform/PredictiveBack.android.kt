@@ -33,13 +33,14 @@ actual fun ApplyPredictiveBackPreference(enabled: Boolean) {
 }
 
 private fun setEnableOnBackInvokedCallback(applicationInfo: ApplicationInfo, enabled: Boolean) {
-    runCatching {
+    try {
         val method = ApplicationInfo::class.java.getDeclaredMethod(
             "setEnableOnBackInvokedCallback",
             Boolean::class.javaPrimitiveType,
         )
         method.isAccessible = true
         method.invoke(applicationInfo, enabled)
+    } catch (_: Throwable) {
     }
 }
 

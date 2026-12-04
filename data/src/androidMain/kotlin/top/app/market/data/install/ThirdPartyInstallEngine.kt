@@ -81,7 +81,12 @@ internal class ThirdPartyInstallEngine(
             )
         } finally {
             if (!published) {
-                withContext(NonCancellable) { runCatching { pendingPackage?.rollback() } }
+                withContext(NonCancellable) {
+                    try {
+                        pendingPackage?.rollback()
+                    } catch (_: Throwable) {
+                    }
+                }
             }
         }
     }.catch { error ->

@@ -17,7 +17,6 @@ object UpdatePreferenceKeys {
     val LastClipboardLink = StringPreferenceKey(NS, "last_clipboard_link")
     val HomePage = StringPreferenceKey(NS, "home_page")
     val SearchSources = StringPreferenceKey(NS, "search_sources")
-    val TodaySource = StringPreferenceKey(NS, "today_source")
     val CategorySource = StringPreferenceKey(NS, "category_source")
     val UpdateSource = StringPreferenceKey(NS, "update_source")
     val FDroidMirror = StringPreferenceKey(NS, "fdroid_mirror")
