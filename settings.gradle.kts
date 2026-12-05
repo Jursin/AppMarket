@@ -2,8 +2,6 @@
 
 rootProject.name = "AppMarket"
 
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-
 pluginManagement {
     repositories {
         google {
@@ -38,8 +36,4 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-include(":domain")
-include(":data")
-include(":app:shared")
-include(":app:android")
-include(":app:desktop")
+include(":app")

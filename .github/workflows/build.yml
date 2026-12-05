@@ -11,6 +11,10 @@ on:
       - "doc/*"
       - ".github/workflows/build.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-android:
     name: Build Android
@@ -41,20 +45,19 @@ jobs:
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
         shell: bash
         run: |
-          VERSION=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2)
+          VERSION=$(sed -n 's/^val appVersionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)
           if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match APP_VERSION_NAME=$VERSION in gradle.properties"
+            echo "Tag $GITHUB_REF_NAME does not match appVersionName=$VERSION in app/build.gradle.kts"
             exit 1
           fi
 
       - name: Build Release APK
         shell: bash
         run: |
-          ./gradlew :app:android:assembleRelease
-          APK_PATH=$(find app/android/build/outputs/apk/release -name '*.apk' | head -n 1)
+          ./gradlew :app:assembleRelease
+          APK_PATH=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
           echo "APK_FILE=$APK_PATH" >> $GITHUB_ENV
         env:
-          COMMIT_ID: ${{ !startsWith(github.ref, 'refs/tags/') && github.sha || '' }}
           KEYSTORE_PATH: ${{ github.workspace }}/keystore.jks
           KEYSTORE_PASS: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ALIAS }}
@@ -90,65 +93,3 @@ jobs:
             gh release create "$TAG" "$APK_FILE" --title "$TAG" --generate-notes
           fi
 
-  build-desktop:
-    name: Build Desktop (${{ matrix.target }})
-    runs-on: ${{ matrix.os }}
-    needs: build-android
-    permissions:
-      contents: write
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: windows-x64
-            os: windows-latest
-            artifact-pattern: app/desktop/build/compose/binaries/main-release/msi/*.msi
-            artifact-name: appmarket-desktop-windows
-
-          - target: linux-x64
-            os: ubuntu-latest
-            artifact-pattern: app/desktop/build/compose/binaries/main-release/deb/*.deb
-            artifact-name: appmarket-desktop-linux
-
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
-        with:
-          distribution: "zulu"
-          java-version: "21"
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build Desktop Package
-        shell: bash
-        run: ./gradlew :app:desktop:packageReleaseDistributionForCurrentOS
-        env:
-          COMMIT_ID: ${{ !startsWith(github.ref, 'refs/tags/') && github.sha || '' }}
-
-      - name: Upload Desktop Artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.artifact-name }}
-          path: ${{ matrix.artifact-pattern }}
-          if-no-files-found: error
-
-      - name: Publish Desktop Asset to Release
-        if: ${{ startsWith(github.ref, 'refs/tags/') }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          for file in ${{ matrix.artifact-pattern }}; do
-            if [ -f "$file" ]; then
-              echo "Uploading $file to release $TAG..."
-              gh release upload "$TAG" "$file" --clobber
-            fi
-          done
