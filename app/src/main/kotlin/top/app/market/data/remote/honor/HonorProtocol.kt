@@ -30,18 +30,17 @@ import top.app.market.domain.model.profile.MarketProfile
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 
 internal class HonorProtocol(
     private val client: HttpClient,
 ) {
-    suspend fun isUsableHttpsUrl(url: String): Boolean {
-        if (!url.startsWith("https://", true)) return false
-        return runCatching {
-            withTimeout(HTTP_PROBE_TIMEOUT_MILLIS) {
+    suspend fun isUsableHttpsUrl(url: String): Boolean =
+        url.startsWith("https://", true) && runCatching {
+            withTimeout(HTTP_PROBE_TIMEOUT_MILLIS.milliseconds) {
                 client.head(url).status.value in 200..399
             }
         }.getOrDefault(false)
-    }
 
     suspend fun post(
         path: String,
@@ -75,7 +74,7 @@ internal class HonorProtocol(
         val traceId = randomHex(32)
         val isSearch = path.startsWith(HONOR_SEARCH_PREFIX)
         val bodyObject = buildJsonObject {
-            payload.forEach { (name, value) -> put(name, value) }
+            payload.forEach { [name, value] -> put(name, value) }
             if (isSearch && "marketId" !in payload) put("marketId", HONOR_MARKET_ID)
             if ("tInfo" !in payload) {
                 put(
@@ -151,7 +150,7 @@ internal class HonorProtocol(
     ): JsonObject {
         val response = client.post(url) {
             contentType(ContentType.Application.Json)
-            headers.forEach { (name, value) -> header(name, value) }
+            headers.forEach { [name, value] -> header(name, value) }
             setBody(payload.toString())
         }
         val text = response.bodyAsText()
@@ -300,7 +299,7 @@ internal class HonorProtocol(
 
 internal object HonorSigner {
     fun sign(path: String, timestamp: Long, traceId: String, body: String): String {
-        val encodedKey = HonorCompatibility.requestKeyBase64
+        val encodedKey = HonorCompatibility.REQUEST_KEY_BASE64
         if (encodedKey.isBlank()) {
             throw MarketException("荣耀协议兼容配置缺失")
         }

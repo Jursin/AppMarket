@@ -22,7 +22,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import top.app.market.data.download.PlatformDownloadDataSource
-import top.app.market.data.install.DeltaFallbackBus
 import top.app.market.data.install.RemotePackageDownloader
 import top.app.market.data.install.platform.InstallResultHandler
 import top.app.market.data.install.platform.InstallTaskLauncher
@@ -40,7 +39,6 @@ import top.app.market.domain.model.download.DownloadPhase
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.download.DownloadTaskKey
 import top.app.market.domain.model.download.taskKey
-import top.app.market.domain.model.install.DeltaFallback
 import top.app.market.domain.model.install.InstallArtifact
 import top.app.market.domain.model.install.InstallEvent
 import top.app.market.domain.model.install.InstallFailureCode
@@ -54,6 +52,7 @@ import top.app.market.domain.repository.PackageRepository
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
 
 internal class AndroidDownloadDataSource(
     private val tasks: InstallTaskStore,
@@ -65,7 +64,7 @@ internal class AndroidDownloadDataSource(
     private val packages: PackageRepository,
     private val launcher: InstallTaskLauncher,
     private val packageChanges: PackageChangeHandler,
-    private val deltaFallbackBus: DeltaFallbackBus,
+    deltaPatchAppliedFlow: MutableSharedFlow<String>,
     private val scope: CoroutineScope,
 ) : PlatformDownloadDataSource, InstallTaskProcessor, InstallResultHandler, SavedPackageInstallLauncher {
     private val mutableStates = MutableStateFlow<Map<String, DownloadState>>(emptyMap())
@@ -75,7 +74,7 @@ internal class AndroidDownloadDataSource(
 
     private val mutableInstalledPackages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     override val installedPackages: SharedFlow<String> = mutableInstalledPackages.asSharedFlow()
-    override val deltaFallbacks: SharedFlow<DeltaFallback> = deltaFallbackBus.events
+    override val deltaPatchApplied: SharedFlow<String> = deltaPatchAppliedFlow.asSharedFlow()
 
     private val mutablePendingUserAction = MutableStateFlow<InstallUserAction?>(null)
     override val pendingUserAction: StateFlow<InstallUserAction?> = mutablePendingUserAction.asStateFlow()
@@ -247,6 +246,7 @@ internal class AndroidDownloadDataSource(
             activeJobs.remove(taskId)
             return
         }
+        var effectiveMode: InstallerMode? = null
         try {
             // 「全部更新」会一次拉起几十个任务，不限并发会切碎带宽并塞满暂存区
             val needsSlot = record.request.artifacts.any { it.source !is InstallSource.Local }
@@ -267,12 +267,15 @@ internal class AndroidDownloadDataSource(
                     downloader.download(record.request)
                 }
                 events.collect { event ->
+                    if (event is InstallEvent.SessionReady && event.installerMode != null) {
+                        effectiveMode = event.installerMode
+                    }
                     handleEvent(taskId, record, event)
                 }
             } finally {
                 if (needsSlot) downloadSlots.release()
             }
-            confirmInstall(taskId)
+            confirmInstall(taskId, effectiveMode)
         } catch (error: CancellationException) {
             withContext(NonCancellable) {
                 updateRecord(taskId) { it.copy(phase = DownloadPhase.PAUSED) }
@@ -366,13 +369,14 @@ internal class AndroidDownloadDataSource(
     }
 
     /** commit 后主动确认：STATUS 回调与 PACKAGE_ADDED 广播都可能被 ROM 压制，丢一次就永远卡 INSTALLING。 */
-    private suspend fun confirmInstall(taskId: String) {
+    private suspend fun confirmInstall(taskId: String, effectiveMode: InstallerMode? = null) {
         val record = tasks.get(taskId) ?: return
         if (record.phase !in PendingResultPhases) return
         val packageName = record.request.packageName
         val expected = record.request.versionCode
-        // 特权模式无需用户交互，很快就该有结果；标准模式要留出系统确认弹窗的时间
-        val timeout = if (preferences.mode() in PrivilegedModes) {
+        // 特权模式无需用户交互，很快就该有结果；标准模式（含自动回退）要留出系统确认弹窗的时间
+        val actualMode = effectiveMode ?: preferences.mode()
+        val timeout = if (actualMode in PrivilegedModes) {
             PRIVILEGED_CONFIRM_TIMEOUT_MS
         } else {
             STANDARD_CONFIRM_TIMEOUT_MS
@@ -387,7 +391,7 @@ internal class AndroidDownloadDataSource(
                 onPackageChanged(packageName)
                 return
             }
-            delay(INSTALL_CONFIRM_INTERVAL_MS)
+            delay(INSTALL_CONFIRM_INTERVAL_MS.milliseconds)
             elapsed += INSTALL_CONFIRM_INTERVAL_MS
         }
         timeOutInstall(taskId, "安装结果未回传，请重试")
@@ -550,11 +554,7 @@ internal class AndroidDownloadDataSource(
                         size = artifact.size,
                     )
                 },
-                saveToDownloads = if (preferences.mode() == InstallerMode.THIRD_PARTY) {
-                    preferences.saveToDownloads()
-                } else {
-                    false
-                },
+saveToDownloads = preferences.mode() == InstallerMode.THIRD_PARTY && preferences.saveToDownloads(),
                 sourceSavedPackageId = savedPackageId,
             )
             InstallTaskRecord(

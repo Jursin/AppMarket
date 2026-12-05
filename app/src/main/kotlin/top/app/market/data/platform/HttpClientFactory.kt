@@ -1,4 +1,5 @@
-﻿package top.app.market.data.platform
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.data.platform
 
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig

@@ -26,10 +26,10 @@ import top.app.market.domain.repository.UpdateHistoryRepository
 
 internal class UpdateHistoryRepositoryImpl(
     private val preferences: PreferencesDataSource,
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
     private val json: Json
 ) : UpdateHistoryRepository {
-    private val MAX_SIZE = 500
+    private val maxSize = 500
 
     private val serialDispatcher = Dispatchers.Default.limitedParallelism(1)
     private val mutex = Mutex()
@@ -52,7 +52,7 @@ internal class UpdateHistoryRepositoryImpl(
         ensureLoaded()
         val pending = read(HistoryPreferenceKeys.PendingUpdates)
         val entry = pending.firstOrNull { it.packageName == packageName } ?: return@serialized
-        val updated = (listOf(entry.copy(installedAt = epochMillis())) + _entries.value).take(MAX_SIZE)
+        val updated = (listOf(entry.copy(installedAt = epochMillis())) + _entries.value).take(maxSize)
         preferences.update(
             HistoryPreferenceKeys.Updates.namespace,
             PreferenceChanges(

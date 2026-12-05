@@ -61,6 +61,7 @@ internal data class HonorAppRecord(
         val app = toApp(installed)
         val screenshots = value.str("shotImg")
             .split(',')
+            .asSequence()
             .map(String::trim)
             .map(::honorImageUrl)
             .filter(String::isNotBlank)
@@ -76,6 +77,7 @@ internal data class HonorAppRecord(
                     expandedUrl = url,
                 )
             }
+            .toList()
         val category = value.arr("classifyInfo")?.objAt(0)?.str("classifyName")
             .orEmpty().ifBlank { app.category }
         return AppDetail(
@@ -118,7 +120,7 @@ internal fun honorImageUrl(value: String): String {
         trimmed.startsWith("http://", ignoreCase = true) -> "https://" + trimmed.substring(7)
         trimmed.startsWith("//") -> "https:$trimmed"
         trimmed.startsWith('/') -> HONOR_IMAGE_BASE + trimmed
-        else -> HONOR_IMAGE_BASE + "/$trimmed"
+        else -> "$HONOR_IMAGE_BASE/$trimmed"
     }
 }
 

@@ -17,10 +17,10 @@ import top.app.market.domain.model.profile.OppoRequestContext
  * and `sg` formulas are reproduced here, without copying an account token from a captured request.
  */
 internal object OppoSigner {
-    const val Accept = "application/x2-protostuff; charset=UTF-8"
-    private const val Oak = "cdb09c43063ea6bb"
-    private const val SecondKey = "09bdc58acb383220be08f4fe8a43775179"
-    private const val ObscureCode =
+    const val ACCEPT = "application/x2-protostuff; charset=UTF-8"
+    private const val OAK = "cdb09c43063ea6bb"
+    private const val SECOND_KEY = "09bdc58acb383220be08f4fe8a43775179"
+    private const val OBSCURE_CODE =
         "STORENEWMIICeAIBADANBgkqhkiG9w0BAQEFAASCAmIwggJeAgEAAoGBANYFY/UJGSzhIhpx6YM5KJ9yRHc7YeURxzb9tDvJvMfENHlnP3DtVkOIjERbpsSd76fjtZnMWY60TpGLGyrNkvuV40L15JQhHAo9yURpPQoI0eg3SLFmTEI/MUiPRCwfwYf2deqKKlsmMSysYYHX9JiGzQuWiYZaawxprSuiqDGvAgMBAAECgYEAtQ0QV00gGABISljNMy5aeDBBTSBWG2OjxJhxLRbndZM81OsMFysgC7dq+bUS6ke1YrDWgsoFhRxxTtx/2gDYciGp/c/h0Td5pGw7T9W6zo2xWI5oh1WyTnn0Xj17O9CmOk4fFDpJ6bapL+fyDy7gkEUChJ9+p66WSAlsfUhJ2TECQQD5sFWMGE2IiEuz4fIPaDrNSTHeFQQr/ZpZ7VzB2tcG7GyZRx5YORbZmX1jR7l3H4F98MgqCGs88w6FKnCpxDK3AkEA225CphAcfyiH0ShlZxEXBgIYt3V8nQuc/g2KJtiV6eeFkxmOMHbVTPGkARvt5VoPYEjwPTg43oqTDJVtlWagyQJBAOvEeJLno9aHNExvznyD4/pR4hec6qqLNgMyIYMfHCl6d3UodVvC1HO1/nMPl+4GvuRnxuoBtxj/PTe7AlUbYPMCQQDOkf4sVv58tqslO+I6JNyHy3F5RCELtuMUR6rG5x46FLqqwGQbO8ORq+m5IZHTV/Uhr4h6GXNwDQRh1EpVW0gBAkAp/v3tPI1riz6UuG0I6uf5er26yl5evPyPrjrD299L4Qy/1EIunayC7JYcSGlR01+EDYYgwUkec+QgrRC/NstV"
 
     data class Headers(
@@ -49,13 +49,13 @@ internal object OppoSigner {
         // OcsTool.Ϳ passes the already calculated `sign` as d()'s second argument. d() then
         // selects one of five fixed tables using an MD5 checksum and chooses MD5/SHA1 for the
         // final digest. This is the exact native flow; no captured request token is involved.
-        val sgInput = (encodedPathQuery + Accept + method.lowercase() + openId + timestamp).lowercase()
+        val sgInput = (encodedPathQuery + ACCEPT + method.lowercase() + openId + timestamp).lowercase()
         val sg = secondarySign(sgInput, sign)
         val values = linkedMapOf(
-            "Accept" to Accept,
-            "Content-Type" to Accept,
+            "ACCEPT" to ACCEPT,
+            "Content-Type" to ACCEPT,
             "User-Agent" to material.userAgent,
-            "oak" to Oak,
+            "oak" to OAK,
             "id" to openId,
             "ocs" to material.ocs,
             "appid" to "${material.brand}#20171#${profile.co}",
@@ -136,11 +136,11 @@ internal object OppoSigner {
 
     internal fun sign(input: String): String = md5Hex(
         key2Bytes() + input.encodeToByteArray() +
-                (input.length + 48).toString().encodeToByteArray() + ObscureCode.encodeToByteArray()
+                (input.length + 48).toString().encodeToByteArray() + OBSCURE_CODE.encodeToByteArray()
     )
 
     internal fun secondarySign(input: String, sign: String): String {
-        val first = input + Oak + sign
+        val first = input + OAK + sign
         val firstWithLength = first + utf8Length(first).toString()
         val firstDigest = md5(firstWithLength.encodeToByteArray())
         val checksum = firstDigest.sumOf { kotlin.math.abs(it.toInt()) % 10 }
@@ -162,14 +162,12 @@ internal object OppoSigner {
     private fun formUrlEncode(value: String): String {
         val out = StringBuilder(value.length)
         value.encodeToByteArray().forEach { byte ->
-            val code = byte.toInt() and 0xff
-            when {
-                code == 0x20 -> out.append('+')
-                code in 'a'.code..'z'.code ||
-                        code in 'A'.code..'Z'.code ||
-                        code in '0'.code..'9'.code ||
-                        code == '-'.code || code == '.'.code ||
-                        code == '*'.code || code == '_'.code -> out.append(code.toChar())
+            when (val code = byte.toInt() and 0xff) {
+                0x20 -> out.append('+')
+                in 'a'.code..'z'.code,
+                in 'A'.code..'Z'.code,
+                in '0'.code..'9'.code,
+                '-'.code, '.'.code, '*'.code, '_'.code -> out.append(code.toChar())
 
                 else -> out.append('%')
                     .append(HEX[code ushr 4])
@@ -182,7 +180,7 @@ internal object OppoSigner {
     private fun utf8Length(value: String): Int = value.encodeToByteArray().size
 
     private fun key2Bytes(): ByteArray =
-        (Oak + SecondKey.substring(18, 34) + SecondKey.substring(2, 18)).encodeToByteArray()
+        (OAK + SECOND_KEY.substring(18, 34) + SECOND_KEY.substring(2, 18)).encodeToByteArray()
 
     private fun md5Hex(bytes: ByteArray): String = hex(md5(bytes))
 

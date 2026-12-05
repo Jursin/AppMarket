@@ -1,4 +1,5 @@
-﻿package top.app.market.data.install.backend
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.data.install.backend
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -77,7 +78,7 @@ internal class PrivilegedPackageInstallerFactory(
     }
 
     private fun asInterface(interfaceName: String, binder: IBinder): IInterface {
-        val stub = Class.forName("$interfaceName\$Stub")
+        val stub = Class.forName($$"$$interfaceName$Stub")
         return stub.getDeclaredMethod("asInterface", IBinder::class.java)
             .invoke(null, binder) as IInterface
     }

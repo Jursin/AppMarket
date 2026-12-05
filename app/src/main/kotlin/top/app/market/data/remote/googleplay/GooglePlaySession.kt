@@ -57,7 +57,7 @@ internal class GooglePlaySessionProvider(
             GooglePlayDevice.properties.forEach { (key, value) -> put(key, value) }
         }.toString()
         val response = client.post(config.dispenserUrl) {
-            header(HttpHeaders.UserAgent, DispenserUserAgent)
+            header(HttpHeaders.UserAgent, DISPENSER_USER_AGENT)
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
             setBody(body)
         }
@@ -85,7 +85,7 @@ internal class GooglePlaySessionProvider(
 
     private companion object {
         val SessionTtl = 6.hours
-        const val DispenserUserAgent = "com.aurora.store-4.8.4-76"
+        const val DISPENSER_USER_AGENT = "com.aurora.store-4.8.4-76"
     }
 }
 

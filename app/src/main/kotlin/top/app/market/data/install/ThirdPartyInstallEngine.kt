@@ -16,6 +16,7 @@ import top.app.market.domain.model.install.InstallFailureCode
 import top.app.market.domain.model.install.InstallRequest
 import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.domain.repository.InstallerPreferencesRepository
+import java.io.File
 
 internal class ThirdPartyInstallEngine(
     private val sourceReader: ArtifactSourceReader,
@@ -24,11 +25,18 @@ internal class ThirdPartyInstallEngine(
     private val launcher: ExternalInstallerLauncher,
     private val preferences: InstallerPreferencesRepository,
 ) {
-    fun install(request: InstallRequest, installerPackageName: String): Flow<InstallEvent> = channelFlow {
+    fun install(
+        request: InstallRequest,
+        installerPackageName: String,
+        preStaged: List<File?>? = null,
+        resetModeOnLaunchFailure: Boolean = true,
+    ): Flow<InstallEvent> = channelFlow {
         var pendingPackage: MediaStorePackageStore.PendingSavedPackage? = null
         var published = false
         try {
-            send(InstallEvent.Preparing)
+            if (preStaged == null) {
+                send(InstallEvent.Preparing)
+            }
             val existingPackage = request.sourceSavedPackageId?.let { packageStore.get(it) }
             if (request.sourceSavedPackageId != null && existingPackage == null) {
                 throw InstallPipelineException(
@@ -37,7 +45,7 @@ internal class ThirdPartyInstallEngine(
                 )
             }
             val savedPackage = existingPackage ?: run {
-                val staged = stagingDownloader.stage(request) { completed, total ->
+                val staged = preStaged ?: stagingDownloader.stage(request) { completed, total ->
                     send(InstallEvent.Progress(completed, total))
                 }
                 val pending = packageStore.createPending(request)
@@ -66,7 +74,9 @@ internal class ThirdPartyInstallEngine(
                     artifactUris = savedPackage.artifacts.map { it.uri },
                 )
             } catch (error: Throwable) {
-                preferences.setMode(InstallerMode.STANDARD)
+                if (resetModeOnLaunchFailure) {
+                    preferences.setMode(InstallerMode.STANDARD)
+                }
                 throw InstallPipelineException(
                     InstallFailureCode.THIRD_PARTY_UNAVAILABLE,
                     error.message ?: "Selected package installer is unavailable",

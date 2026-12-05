@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import androidx.core.graphics.createBitmap
 import coil3.Image
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -14,7 +15,7 @@ internal fun ImageRequest.Builder.allowColorSampling(): ImageRequest.Builder =
 
 internal fun sampleImagePixels(image: Image, size: Int = 24): IntArray = runCatching {
     val source = image.toBitmap(image.width, image.height)
-    val sample = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val sample = createBitmap(size, size, Bitmap.Config.ARGB_8888)
     Canvas(sample).drawBitmap(
         source,
         null,

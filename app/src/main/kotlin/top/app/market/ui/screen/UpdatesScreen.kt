@@ -1,4 +1,5 @@
-﻿package top.app.market.ui.screen
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.ui.screen
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -14,18 +15,22 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,9 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -43,12 +46,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.datetime.number
 import org.koin.compose.koinInject
 import top.app.market.R
+import top.app.market.domain.model.download.DownloadPhase
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.platform.UiPlatform
@@ -57,25 +61,23 @@ import top.app.market.ui.component.AppButton
 import top.app.market.ui.component.AppIcon
 import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.LoadingBox
-import top.app.market.ui.component.CardCornerRadius
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
+import top.app.market.ui.component.UpdateAllProgressButton
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.util.appDisplayName
 import top.app.market.ui.util.formatSize
+import top.app.market.ui.util.localDateOf
 import top.app.market.viewmodel.UpdatesViewModel
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.Prohibit
 import top.yukonga.miuix.kmp.icon.symbol.Waiting
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -132,48 +134,127 @@ fun UpdatesScreen(
             state.checkFailed -> UpdatesContent.Error
             else -> UpdatesContent.Empty
         }
-        // Fade between the full-screen states and the card list; keyed on the state shape so a data
-        // refresh doesn't re-fade the whole tree (cards animate individually via animateItem).
-        Crossfade(
-            targetState = content,
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MiuixTheme.colorScheme.surface)
-                .then(backdropModifier), label = "updates"
-        ) { target ->
-            when (target) {
-                UpdatesContent.Loading -> LoadingBox(Modifier.fillMaxSize().padding(listPadding))
-                UpdatesContent.PermissionRequired -> AppListPermissionRequiredState(
-                    modifier = Modifier.fillMaxSize().padding(listPadding),
-                    uiPlatform = uiPlatform,
-                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Fade between the full-screen states and the card list; keyed on the state shape so a data
+            // refresh doesn't re-fade the whole tree (cards animate individually via animateItem).
+            Crossfade(
+                targetState = content,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MiuixTheme.colorScheme.surface)
+                    .then(backdropModifier), label = "updates"
+            ) { target ->
+                when (target) {
+                    UpdatesContent.Loading -> LoadingBox(Modifier.fillMaxSize().padding(listPadding))
+                    UpdatesContent.PermissionRequired -> AppListPermissionRequiredState(
+                        modifier = Modifier.fillMaxSize().padding(listPadding),
+                        uiPlatform = uiPlatform,
+                    )
 
-                UpdatesContent.Error -> UpdatesHint(
-                    stringResource(R.string.update_check_failed),
-                    listPadding
-                )
+                    UpdatesContent.Error -> UpdatesHint(
+                        stringResource(R.string.update_check_failed),
+                        listPadding
+                    )
 
-                UpdatesContent.Empty -> UpdatesHint(
-                    stringResource(R.string.no_updates),
-                    listPadding
-                )
+                    UpdatesContent.Empty -> UpdatesHint(
+                        stringResource(R.string.no_updates),
+                        listPadding
+                    )
 
-                UpdatesContent.Cards -> UpdatesCardList(
+                    UpdatesContent.Cards -> UpdatesCardList(
+                        updates = state.updates,
+                        downloadStates = downloadStates,
+                        listState = listState,
+                        listPadding = PaddingValues(
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = topPadding + PageVerticalPadding,
+                            bottom = bottomPadding + PageVerticalPadding + 72.dp,
+                        ),
+                        viewModel = viewModel,
+                        onOpenDetail = onOpenDetail,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .scrollEndHaptic()
+                            .overScrollVertical()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    )
+                }
+            }
+            if (state.updates.isNotEmpty()) {
+                UpdateAllFloatingButton(
                     updates = state.updates,
                     downloadStates = downloadStates,
-                    listState = listState,
-                    listPadding = listPadding,
-                    viewModel = viewModel,
-                    onOpenDetail = onOpenDetail,
+                    onUpdateAll = { viewModel.downloadAll(state.updates) },
+                    onPauseAll = { viewModel.pauseAll(state.updates) },
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .scrollEndHaptic()
-                        .overScrollVertical()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection)
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                        .navigationBarsPadding(),
                 )
             }
         }
     }
+}
+
+@Composable
+private fun UpdateAllFloatingButton(
+    updates: List<MarketAppInfo>,
+    downloadStates: State<Map<String, DownloadState>>,
+    onUpdateAll: () -> Unit,
+    onPauseAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val states = updates.mapNotNull { downloadStates.value[it.packageName] }
+    val total = updates.size
+    // 三态：无任何下载状态=空闲；全部暂停=暂停态；其余=更新中。
+    val activeStates = states.filter { it.phase != DownloadPhase.DOWNLOADED && it.phase != DownloadPhase.FAILED }
+    val allPaused = activeStates.isNotEmpty() && activeStates.all { it.phase == DownloadPhase.PAUSED }
+    val updating = activeStates.isNotEmpty() && !allPaused
+    val completed = states.count { it.isComplete || it.phase == DownloadPhase.INSTALLING }
+    val fraction = if (total == 0) {
+        0f
+    } else {
+        states.sumOf { state ->
+            when {
+                state.isComplete || state.phase == DownloadPhase.INSTALLING -> 1.0
+                state.phase in setOf(
+                    DownloadPhase.DOWNLOADING,
+                    DownloadPhase.QUEUED,
+                    DownloadPhase.PAUSED,
+                ) -> (state.progress ?: 0) / 100.0
+                else -> 0.0
+            }
+        }.toFloat() / total
+    }
+    // 暂停阶段 progress 会被下载层清零，这里记住暂停前的进度用于保留填充。
+    val lastFraction = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(updating, fraction) {
+        if (updating) lastFraction.floatValue = fraction
+    }
+    val shownFraction = when {
+        activeStates.isEmpty() -> 0f
+        allPaused -> lastFraction.floatValue
+        else -> fraction
+    }
+    val label = when {
+        activeStates.isEmpty() -> stringResource(R.string.update_all)
+        updating -> stringResource(R.string.updating_progress, completed, total)
+        else -> stringResource(R.string.update_all_progress, completed, total)
+    }
+    UpdateAllProgressButton(
+        label = label,
+        fraction = shownFraction,
+        downloading = activeStates.isNotEmpty(),
+        onClick = {
+            when {
+                activeStates.isEmpty() || allPaused -> onUpdateAll()
+                else -> onPauseAll()
+            }
+        },
+        modifier = modifier,
+        minHeight = 48.dp,
+    )
 }
 
 private enum class UpdatesContent { Loading, PermissionRequired, Error, Empty, Cards }
@@ -190,54 +271,12 @@ private fun UpdatesCardList(
     modifier: Modifier
 ) {
     val updateActionText = stringResource(R.string.update)
-    val totalUpdateSize = remember(updates) {
-        updates.sumOf { app -> app.deltaSize.takeIf { it > 0 } ?: app.apkSize }
-    }
     LazyColumn(
         state = listState,
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(0.dp),
         contentPadding = listPadding,
     ) {
-        item(key = "summary") {
-            Card(
-                modifier = Modifier
-                    .padding(bottom = 20.dp)
-                    .fillMaxWidth(),
-                cornerRadius = CardCornerRadius,
-                insideMargin = PaddingValues(16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column {
-                        Text(
-                            stringResource(R.string.num_updates_pending, updates.size),
-                            color = MiuixTheme.colorScheme.onSurface,
-                            style = MiuixTheme.textStyles.headline1.copy(
-                                fontWeight = FontWeight.Medium,
-                                lineHeight = 22.sp,
-                            ),
-                        )
-                        Text(
-                            formatSize(totalUpdateSize),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
-                        )
-                    }
-                    AppButton(
-                        text = stringResource(R.string.update_all),
-                        onClick = { viewModel.downloadAll(updates) },
-                        cornerRadius = 100.dp,
-                        minHeight = 34.dp,
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.buttonColorsPrimary(),
-                    )
-                }
-            }
-        }
         itemsIndexed(updates, key = { _, app -> app.packageName }) { index, app ->
             val packageName = app.packageName
             val downloadState by remember(packageName) {
@@ -261,46 +300,6 @@ private fun UpdatesCardList(
                     actionText = updateActionText,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun UpdatesHeader(onBack: () -> Unit) {
-    val layoutDirection = LocalLayoutDirection.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, top = 12.dp, end = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        horizontalAlignment = Alignment.Start,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = remember { MiuixIcons.Symbol.ChevronBackward.toImageVector() },
-                contentDescription = stringResource(R.string.back),
-                tint = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                    },
-            )
-        }
-        Box(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.updates_title),
-                color = MiuixTheme.colorScheme.onSurface,
-                style = MiuixTheme.textStyles.title1.copy(lineHeight = 40.sp),
-            )
         }
     }
 }
@@ -342,6 +341,7 @@ private fun UpdateItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -350,7 +350,7 @@ private fun UpdateItemRow(
                     contentDescription = appDisplayName(app.displayName, app.source),
                     size = 48.dp,
                 )
-                Column(Modifier.width(195.dp)) {
+                Column(Modifier.weight(1f)) {
                     Text(
                         text = appDisplayName(app.displayName, app.source),
                         color = MiuixTheme.colorScheme.onSurface,
@@ -388,6 +388,20 @@ private fun UpdateItemRow(
                         style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
+                    if (app.updateTime > 0L) {
+                        val date = localDateOf(app.updateTime)
+                        Text(
+                            text = stringResource(
+                                R.string.date_full,
+                                date.year,
+                                date.month.number,
+                                date.day,
+                            ),
+                            maxLines = 1,
+                            style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
                 }
             }
             AppActionButton(
@@ -399,8 +413,8 @@ private fun UpdateItemRow(
                 onResumeDownload = onAction,
                 onInstallDownloaded = onInstallDownloaded,
                 onCancel = onCancel,
+                modifier = Modifier.widthIn(min = 72.dp),
                 minHeight = 34.dp,
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
             )
         }
         Box(Modifier.fillMaxWidth()) {

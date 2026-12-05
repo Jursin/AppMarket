@@ -1,0 +1,18 @@
+package top.app.market.domain.model.installer
+
+enum class InstallerFallbackMode(val key: String) {
+    NONE("none"),
+    STANDARD("standard"),
+    THIRD_PARTY("third_party");
+
+    companion object {
+        val Default: InstallerFallbackMode = STANDARD
+
+        fun fromKey(key: String?): InstallerFallbackMode = when (key) {
+            NONE.key -> NONE
+            STANDARD.key -> STANDARD
+            THIRD_PARTY.key -> THIRD_PARTY
+            else -> Default
+        }
+    }
+}

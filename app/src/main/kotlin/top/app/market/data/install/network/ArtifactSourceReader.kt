@@ -10,8 +10,9 @@ import io.ktor.http.URLProtocol
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import top.app.market.data.install.DeltaFallbackBus
+import kotlinx.coroutines.flow.MutableSharedFlow
 import top.app.market.data.install.InstallPipelineException
 import top.app.market.data.install.patch.DeltaPatchEngine
 import top.app.market.data.install.storage.MediaStorePackageStore
@@ -24,7 +25,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.security.MessageDigest
-import kotlin.coroutines.coroutineContext
 
 /** 暂存数据与远端不一致（Range 被拒 / 校验失败），需要清空重下。 */
 private class StaleStagingException : Exception()
@@ -32,7 +32,7 @@ private class StaleStagingException : Exception()
 internal class ArtifactSourceReader(
     private val http: InstallHttpClient,
     private val packageStore: MediaStorePackageStore,
-    private val deltaFallbacks: DeltaFallbackBus,
+    private val deltaPatchApplied: MutableSharedFlow<String>,
 ) {
     /**
      * 确保 [artifact] 完整落在 [target]（增量补丁暂存在 [patchTarget]）；已有字节走 Range 续传。
@@ -116,7 +116,7 @@ internal class ArtifactSourceReader(
         val rollingDigest = checksum.takeIf { verifiesChecksum && existing == 0L }?.let(::messageDigest)
         var transferred = existing
         if (existing > 0L) onBytes(existing)
-        if (expectedSize <= 0L || transferred < expectedSize) {
+        if (expectedSize !in 1..transferred) {
             transferred = fetchRemote(source, target, transferred, expectedSize, rollingDigest, onBytes)
         }
         if (expectedSize > 0L && transferred != expectedSize) {
@@ -139,7 +139,7 @@ internal class ArtifactSourceReader(
         onBytes: suspend (Long) -> Unit,
     ): Long = try {
         http.client.prepareGet(source.url) {
-            source.headers.forEach { (name, value) ->
+            source.headers.forEach { [name, value] ->
                 if (!name.equals(HttpHeaders.Host, ignoreCase = true) &&
                     !name.equals(HttpHeaders.ContentLength, ignoreCase = true) &&
                     !name.equals(HttpHeaders.Range, ignoreCase = true)
@@ -172,7 +172,7 @@ internal class ArtifactSourceReader(
                 val channel = response.bodyAsChannel()
                 val buffer = ByteArray(IO_BUFFER_SIZE)
                 while (true) {
-                    coroutineContext.ensureActive()
+                    currentCoroutineContext().ensureActive()
                     val read = channel.readAvailable(buffer, 0, buffer.size)
                     if (read < 0) break
                     if (read == 0) continue
@@ -217,20 +217,19 @@ internal class ArtifactSourceReader(
                 onProgress(source.patchSize.coerceAtLeast(0L), source.patchSize)
                 return
             }
-            val failure = try {
+            try {
                 synthesizeDelta(source, artifact, target, patchTarget, onProgress)
+                // 只在补丁真正合成成功并通过校验后提示一次。
+                deltaPatchApplied.emit(artifact.name)
                 return
             } catch (error: CancellationException) {
                 throw error
             } catch (error: InstallPipelineException) {
                 if (error.code != InstallFailureCode.INTEGRITY) throw error
-                error
             }
-            debugLog("DeltaPatch") { "Falling back to full download for ${artifact.name}: ${failure.message}" }
-            deltaFallbacks.emit(artifact.name, failure.message.orEmpty())
+            debugLog("DeltaPatch") { "Falling back to full download for ${artifact.name}" }
         } else {
             debugLog("DeltaPatch") { "Base APK unreadable for ${artifact.name}, downloading full package" }
-            deltaFallbacks.emit(artifact.name, "base APK unreadable")
         }
         // 只丢补丁：target 装的是上次降级留下的整包续传进度（合成走 .delta.tmp，不会是半成品）
         patchTarget.delete()
@@ -293,7 +292,7 @@ internal class ArtifactSourceReader(
             file.inputStream().use { input ->
                 val buffer = ByteArray(IO_BUFFER_SIZE)
                 while (true) {
-                    coroutineContext.ensureActive()
+                    currentCoroutineContext().ensureActive()
                     val read = input.read(buffer)
                     if (read < 0) break
                     digest.update(buffer, 0, read)
@@ -316,7 +315,7 @@ internal class ArtifactSourceReader(
         packageStore.openInput(source.uri).use { input ->
             val buffer = ByteArray(IO_BUFFER_SIZE)
             while (true) {
-                coroutineContext.ensureActive()
+                currentCoroutineContext().ensureActive()
                 val read = input.read(buffer)
                 if (read < 0) break
                 outputs.forEach { it.write(buffer, 0, read) }
@@ -339,7 +338,7 @@ internal class ArtifactSourceReader(
         file.inputStream().use { input ->
             val buffer = ByteArray(IO_BUFFER_SIZE)
             while (true) {
-                coroutineContext.ensureActive()
+                currentCoroutineContext().ensureActive()
                 val read = input.read(buffer)
                 if (read < 0) break
                 outputs.forEach { it.write(buffer, 0, read) }

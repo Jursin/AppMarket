@@ -7,9 +7,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import top.app.market.MainActivity
 import top.app.market.R
 import top.app.market.domain.model.download.DownloadPhase
@@ -285,7 +285,7 @@ internal object InstallNotifications {
             "downloads".hashCode(),
             Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse("market://downloads"),
+                "market://downloads".toUri(),
                 context,
                 MainActivity::class.java,
             ),
@@ -297,7 +297,7 @@ internal object InstallNotifications {
         if (packageName.isBlank()) return openAppIntent(context)
         val intent = Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("market://details?id=$packageName"),
+            "market://details?id=$packageName".toUri(),
             context,
             MainActivity::class.java,
         )

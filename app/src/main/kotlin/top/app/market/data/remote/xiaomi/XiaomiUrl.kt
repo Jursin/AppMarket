@@ -3,7 +3,6 @@
 import io.ktor.http.decodeURLQueryComponent
 import io.ktor.http.encodeURLParameter
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 /** Form-encodes a single value (space -> `%20`). */
 internal fun enc(s: String): String = s.encodeURLParameter()
@@ -34,5 +33,4 @@ internal fun resolvedUrl(host: String, url: String): String {
 }
 
 /** Current epoch millis (multiplatform replacement for `System.currentTimeMillis()`). */
-@OptIn(ExperimentalTime::class)
 internal fun epochMillis(): Long = Clock.System.now().toEpochMilliseconds()

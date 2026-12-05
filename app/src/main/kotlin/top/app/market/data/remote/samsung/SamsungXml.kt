@@ -142,9 +142,11 @@ internal object SamsungXml {
         var quote: Char? = null
         for (index in start until raw.length) {
             val char = raw[index]
-            if (quote == null && (char == '"' || char == '\'')) quote = char
-            else if (quote == char) quote = null
-            else if (quote == null && char == '>') return index
+            when (quote) {
+                null if (char == '"' || char == '\'') -> quote = char
+                char -> quote = null
+                null if char == '>' -> return index
+            }
         }
         return -1
     }

@@ -1,9 +1,12 @@
 ﻿package top.app.market.data.repository
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import top.app.market.data.remote.wandoujia.WandoujiaApi
 import top.app.market.data.remote.wandoujia.wandoujiaDownloadMeta
+import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.HistoricalVersion
@@ -18,7 +21,27 @@ internal class WandoujiaRepositoryImpl(
     private val installedPackages: InstalledPackagesRepository,
 ) : WandoujiaRepository {
     override suspend fun search(keyword: String, page: Int): SearchPage = withContext(Dispatchers.Default) {
-        api.search(keyword, page)
+        val result = api.search(keyword, page)
+        // 豌豆荚搜索列表接口不返回公司名（seller 仅在详情接口），这里并发补详情里的公司名，
+        // 以便搜索结果第二行和应用/游戏列表一样显示公司；失败或为空时保留空串由 UI 回退包名。
+        val missing = result.items.filter { it.publisherName.isBlank() && it.appId > 0L }
+        if (missing.isEmpty()) return@withContext result
+        val sellerById = coroutineScope {
+            missing.associate { app ->
+                app.appId to async {
+                    runCatching { api.appDetail(app.appId).app.publisherName }
+                        .getOrDefault("")
+                        .takeIf { it.isNotBlank() }
+                }
+            }.mapValues { [_, deferred] -> deferred.await() }
+        }
+        result.copy(
+            items = result.items.map { app ->
+                sellerById[app.appId]?.let { seller ->
+                    if (seller.isNotBlank()) app.copy(publisherName = seller) else app
+                } ?: app
+            },
+        )
     }
 
     override suspend fun appDetail(appId: Long): AppDetail = withContext(Dispatchers.Default) {
@@ -38,7 +61,10 @@ internal class WandoujiaRepositoryImpl(
         packageName: String,
         offset: Int,
     ): HistoricalVersionPage = withContext(Dispatchers.Default) {
-        api.historicalVersions(appId, packageName, offset)
+        val resolvedId = resolveWandoujiaHistoryAppId(appId, packageName) { query ->
+            api.search(query, 0)
+        }
+        api.historicalVersions(resolvedId, packageName, offset)
     }
 
     override fun historicalDownloadMeta(version: HistoricalVersion): DownloadMeta =
@@ -53,4 +79,19 @@ internal class WandoujiaRepositoryImpl(
             downloadUrl = version.downloadUrl,
             fallbackSize = version.size,
         )
+}
+
+internal suspend fun resolveWandoujiaHistoryAppId(
+    appId: Long,
+    packageName: String,
+    searchByPackage: suspend (String) -> SearchPage,
+): Long {
+    if (appId > 0L) return appId
+    val normalized = packageName.trim()
+    if (normalized.isEmpty()) throw MarketException("豌豆荚未收录该应用")
+    return searchByPackage(normalized).items
+        .firstOrNull { it.packageName.equals(normalized, ignoreCase = true) }
+        ?.appId
+        ?.takeIf { it > 0L }
+        ?: throw MarketException("豌豆荚未收录该应用")
 }

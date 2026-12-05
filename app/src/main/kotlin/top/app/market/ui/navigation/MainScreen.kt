@@ -1,4 +1,5 @@
-﻿package top.app.market.ui.navigation
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.ui.navigation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.MutatePriority
@@ -113,7 +114,6 @@ fun MainPage(
     val preferencesInitialized by themePreferences.initialized.collectAsStateWithLifecycle()
     val appManagementSupported = uiPlatform.packageInstallationSupported
     val tabs = listOf(MainTab.Apps, MainTab.Games, MainTab.Profile)
-    val navItems = tabs
     // 启动页与返回首页固定为「应用」。
     val homeIndex = 0
     val pagerState = rememberPagerState(
@@ -208,6 +208,7 @@ fun MainPage(
                     onNavigateSources = { navigator.push(Route.AppSources) },
                     onNavigateUpdateSettings = { navigator.push(Route.UpdateSettings) },
                     onNavigateInstaller = { navigator.push(Route.InstallerSettings) },
+                    onNavigateInstalledApps = { navigator.push(Route.InstalledApps) },
                     onNavigateAppearance = { navigator.push(Route.ThemeSettings) },
                     onNavigateAbout = { navigator.push(Route.About) },
                     onNavigateDeviceProfile = { navigator.push(Route.DeviceProfile) },
@@ -269,7 +270,7 @@ fun MainPage(
                                 WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                             )
                             GlassNavigationRail(
-                                items = navItems.map { tab ->
+                                items = tabs.map { tab ->
                                     GlassNavigationItem(
                                         icon = tabIconVector(tab),
                                         label = stringResource(tab.labelRes),
@@ -281,10 +282,10 @@ fun MainPage(
                                         label = stringResource(R.string.nav_search),
                                     )
                                 ),
-                                selectedIndex = navItems.indexOf(tabs.getOrNull(mainPagerState.selectedPage))
+                                selectedIndex = tabs.indexOf(tabs.getOrNull(mainPagerState.selectedPage))
                                     .coerceAtLeast(0),
                                 onSelect = { index ->
-                                    if (index < navItems.size) onTabClick(index) else openSearch()
+                                    if (index < tabs.size) onTabClick(index) else openSearch()
                                 },
                                 backdrop = blurBackdrop,
                                 state = railState,
@@ -318,13 +319,13 @@ fun MainPage(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             GlassNavigationBar(
-                                items = navItems.map { tab ->
+                                items = tabs.map { tab ->
                                     GlassNavigationItem(
                                         icon = tabIconVector(tab),
                                         label = stringResource(tab.labelRes),
                                     )
                                 },
-                                selectedIndex = navItems.indexOf(tabs.getOrNull(mainPagerState.selectedPage))
+                                selectedIndex = tabs.indexOf(tabs.getOrNull(mainPagerState.selectedPage))
                                     .coerceAtLeast(0),
                                 onSelect = { index -> onTabClick(index) },
                                 backdrop = blurBackdrop,
@@ -332,7 +333,7 @@ fun MainPage(
                                     val actionWidth =
                                         (GlassNavigationBarDefaults.Height + GlassNavigationBarDefaults.ActionSpacing).roundToPx()
                                     val available = constraints.maxWidth - actionWidth +
-                                            (10.dp * (navItems.size - 1) - 6.dp).roundToPx()
+                                            (10.dp * (tabs.size - 1) - 6.dp).roundToPx()
                                     val width = if (constraints.hasBoundedWidth && available > 400.dp.roundToPx()) {
                                         constraints.constrainWidth(344.dp.roundToPx() + actionWidth)
                                     } else {
@@ -382,7 +383,7 @@ fun MainPage(
                 viewModel = searchViewModel,
                 bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                 onOpenDetail = openDetail,
-                horizontalInsetsModifier = if (isWideScreen) {
+                modifier = if (isWideScreen) {
                     Modifier.padding(start = WideScreenRailClearance)
                 } else {
                     Modifier

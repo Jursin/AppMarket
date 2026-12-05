@@ -1,5 +1,6 @@
 ﻿package top.app.market.data.remote.xiaomi.platform
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Binder
@@ -86,6 +87,7 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
     }
 
     // 小米内置 com.android.id.impl.IdProviderImpl，反射直取真实 OAID；非小米设备无此类，走随机种子兜底。
+    @SuppressLint("PrivateApi")
     private fun realOaId(context: Context): String =
         runCatching {
             val clazz = Class.forName("com.android.id.impl.IdProviderImpl")
@@ -102,7 +104,6 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
             .also { preferences.put(XiaomiIdentityPreferenceKeys.FallbackOaIdSeed, it) }
     }
 
-    @OptIn(ExperimentalStdlibApi::class)
     private fun stableOaId(seed: String): String {
         val source = seed.takeIf { it.isNotBlank() } ?: context.packageName
         return md5("oaid:$source".encodeToByteArray()).toHexString().take(16)
@@ -136,7 +137,6 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
         val deviceId: String,
     )
 
-    @OptIn(ExperimentalStdlibApi::class)
     private suspend fun trustZoneToken(context: Context, deviceId: String, debug: MutableList<String>? = null): TrustZoneToken? {
         if (deviceId.isBlank()) return null
         cachedTrustZoneToken()?.let { return it }
@@ -149,14 +149,12 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
         return credentialToken ?: passportTrustZoneToken(context, deviceId, debug)
     }
 
-    @OptIn(ExperimentalStdlibApi::class)
     private suspend fun credentialManagerToken(context: Context, deviceId: String, debug: MutableList<String>? = null): TrustZoneToken? {
         val token = credentialManagerTokenFromBinder(context, deviceId, debug) ?: return null
         cacheTrustZoneToken(token)
         return token
     }
 
-    @OptIn(ExperimentalStdlibApi::class)
     private fun credentialManagerTokenFromBinder(context: Context, deviceId: String, debug: MutableList<String>? = null): TrustZoneToken? {
         val client = SecurityDeviceCredentialClient.connect(context, debug) ?: return null
         return try {
@@ -177,7 +175,6 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
         }
     }
 
-    @OptIn(ExperimentalStdlibApi::class)
     private suspend fun passportTrustZoneToken(context: Context, deviceId: String, debug: MutableList<String>? = null): TrustZoneToken? {
         val result = runCatching {
             val nonce = System.currentTimeMillis().toString()
@@ -209,7 +206,6 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
         return token
     }
 
-    @OptIn(ExperimentalStdlibApi::class)
     private suspend fun passportSignServiceToken(context: Context, debug: MutableList<String>? = null): PassportSignToken? {
         cachedPassportSignServiceToken()?.let { return it }
         val nonce = System.currentTimeMillis().toString()

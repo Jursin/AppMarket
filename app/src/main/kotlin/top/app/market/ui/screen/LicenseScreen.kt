@@ -1,5 +1,6 @@
 package top.app.market.ui.screen
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,8 +35,8 @@ import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.util.author
 import top.app.market.R
 import top.app.market.ui.component.AppTextButton
-import top.app.market.ui.component.LocalGlassBackdrop
 import top.app.market.ui.component.CardCornerRadius
+import top.app.market.ui.component.LocalGlassBackdrop
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.blur.rememberBlurBackdrop
@@ -49,6 +50,7 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
+@SuppressLint("LocalContextResourcesRead")
 @Composable
 fun LicenseScreen(onBack: () -> Unit) {
     val context = LocalContext.current

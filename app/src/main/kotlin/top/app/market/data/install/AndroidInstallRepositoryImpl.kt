@@ -4,8 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
+import androidx.core.net.toUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,6 +27,9 @@ import top.app.market.domain.model.install.InstallEvent
 import top.app.market.domain.model.install.InstallRequest
 import top.app.market.domain.model.install.InstallSource
 import top.app.market.domain.model.installer.InstallerAttributionResolver
+import top.app.market.domain.model.installer.InstallerFallbackMode
+import top.app.market.domain.model.installer.InstallerFallbackResolver
+import top.app.market.domain.model.installer.InstallerFallbackTarget
 import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.domain.repository.InstallRepository
 import top.app.market.domain.repository.InstallerDiscoveryRepository
@@ -80,7 +83,51 @@ internal class AndroidInstallRepositoryImpl(
             }
             // 第二阶段：本地数据写入安装会话；仅本地源（保存的安装包）在此阶段报进度
             val resolvedCallerPackage = resolveCallerPackageName(request)
-            access = backends.get(mode).open(resolvedCallerPackage)
+            access = try {
+                backends.get(mode).open(resolvedCallerPackage)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                val failure = error.toInstallFailure()
+                val fallbackMode = preferences.fallbackMode()
+                val fallbackPackage = preferences.fallbackThirdPartyPackage()
+                val candidates = if (fallbackMode == InstallerFallbackMode.THIRD_PARTY && fallbackPackage.isNotBlank()) {
+                    runCatching { discovery.listCandidates() }.getOrDefault(emptyList())
+                } else {
+                    emptyList()
+                }
+                val target = InstallerFallbackResolver.resolve(
+                    primaryMode = mode,
+                    failureCode = failure.code,
+                    fallbackMode = fallbackMode,
+                    fallbackThirdPartyPackage = fallbackPackage,
+                    isThirdPartyAvailable = { pkg -> candidates.any { it.packageName == pkg } },
+                ) ?: throw error
+
+                // 仅本次安装自动回退，不覆盖用户保存的 Root / Shizuku 主安装方式偏好
+                when (target) {
+                    is InstallerFallbackTarget.ThirdParty -> {
+                        debugLog("Installer") {
+                            "Privileged mode $mode unavailable (${failure.code}), falling back to ${target.packageName}"
+                        }
+                        thirdPartyInstaller.install(
+                            request = request,
+                            installerPackageName = target.packageName,
+                            preStaged = staged,
+                            resetModeOnLaunchFailure = false,
+                        ).collect { send(it) }
+                        return@channelFlow
+                    }
+
+                    InstallerFallbackTarget.Standard -> {
+                        debugLog("Installer") {
+                            "Privileged mode $mode unavailable (${failure.code}), falling back to STANDARD"
+                        }
+                        mode = InstallerMode.STANDARD
+                        backends.get(InstallerMode.STANDARD).open(resolvedCallerPackage)
+                    }
+                }
+            }
             pendingPackage = request.takeIf {
                 it.saveToDownloads && it.sourceSavedPackageId == null
             }?.let { packageStore.createPending(it) }
@@ -125,7 +172,7 @@ internal class AndroidInstallRepositoryImpl(
 
             val savedPackage = pendingPackage?.publish()
             published = savedPackage != null
-            send(InstallEvent.SessionReady(createdSessionId, savedPackage?.id))
+            send(InstallEvent.SessionReady(createdSessionId, savedPackage?.id, mode))
             session.commit(
                 statusIntentFactory.create(request.id, createdSessionId, request.packageName, request.displayName)
             )
@@ -195,16 +242,11 @@ internal class AndroidInstallRepositoryImpl(
         )
     }
 
-    private suspend fun shouldRequestUserActionNotRequired(mode: InstallerMode): Boolean {
-        if (
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            mode != InstallerMode.STANDARD ||
-            !preferences.userActionNotRequiredConfigurable()
-        ) {
-            return false
-        }
-        return preferences.userActionNotRequiredEnabled()
-    }
+    private suspend fun shouldRequestUserActionNotRequired(mode: InstallerMode): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            mode == InstallerMode.STANDARD &&
+            preferences.userActionNotRequiredConfigurable() &&
+            preferences.userActionNotRequiredEnabled()
 
     private fun createSessionParams(
         request: InstallRequest,
@@ -224,7 +266,7 @@ internal class AndroidInstallRepositoryImpl(
                     is InstallSource.Delta -> source.patch.url
                     is InstallSource.Local -> null
                 }
-            }?.let { setOriginatingUri(Uri.parse(it)) }
+            }?.let { setOriginatingUri(it.toUri()) }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (userActionNotRequired) {
                     setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)

@@ -1,13 +1,13 @@
 ﻿package top.app.market.di
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import top.app.market.data.download.PlatformDownloadDataSource
 import top.app.market.data.install.AndroidInstallRepositoryImpl
-import top.app.market.data.install.DeltaFallbackBus
 import top.app.market.data.install.PackageStagingDownloader
 import top.app.market.data.install.RemotePackageDownloader
 import top.app.market.data.install.ThirdPartyInstallEngine
@@ -74,7 +74,7 @@ internal val platformDataModule: Module = module {
     singleOf(::MediaStorePackageStore)
     singleOf(::ArtifactStagingStore)
     singleOf(::InstallHttpClient)
-    singleOf(::DeltaFallbackBus)
+    single { MutableSharedFlow<String>(extraBufferCapacity = 8) }
     singleOf(::ArtifactSourceReader)
     singleOf(::PackageStagingDownloader)
     singleOf(::PrivilegedPackageInstallerFactory)

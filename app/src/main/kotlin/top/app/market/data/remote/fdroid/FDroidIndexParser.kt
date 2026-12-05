@@ -167,7 +167,7 @@ internal object FDroidIndexParser {
 
     /** 版本按新到旧排列：优先取推荐版本，找不到则取最新一条。 */
     private fun applyVersion(draft: AppDraft, versions: JsonArray?) {
-        val list = versions?.mapNotNull { it as? JsonObject }.orEmpty()
+        val list = versions?.filterIsInstance<JsonObject>().orEmpty()
         val picked = list.firstOrNull { it.long("versionCode") == draft.suggestedVersionCode }
             ?: list.firstOrNull()
             ?: return

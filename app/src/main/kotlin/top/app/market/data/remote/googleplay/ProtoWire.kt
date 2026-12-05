@@ -1,3 +1,4 @@
+@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.data.remote.googleplay
 
 /**
@@ -25,7 +26,7 @@ internal class PbMessage private constructor(private val fields: Map<Int, List<A
     }
 
     companion object {
-        private const val MaxFields = 10_000
+        private const val MAX_FIELDS = 10_000
 
         fun tryParse(bytes: ByteArray): PbMessage? = try {
             parse(bytes)
@@ -51,7 +52,7 @@ internal class PbMessage private constructor(private val fields: Map<Int, List<A
 
             var guard = 0
             while (pos < bytes.size) {
-                require(++guard < MaxFields) { "Too many fields" }
+                require(++guard < MAX_FIELDS) { "Too many fields" }
                 val tag = varint()
                 val number = (tag ushr 3).toInt()
                 require(number > 0) { "Bad field number" }

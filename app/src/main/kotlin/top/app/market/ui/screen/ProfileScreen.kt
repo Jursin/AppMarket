@@ -2,20 +2,33 @@ package top.app.market.ui.screen
 
 import android.os.Build
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,8 +42,11 @@ import top.app.market.viewmodel.UpdatesViewModel
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -49,6 +65,7 @@ fun ProfileTab(
     onNavigateSources: () -> Unit,
     onNavigateUpdateSettings: () -> Unit,
     onNavigateInstaller: () -> Unit,
+    onNavigateInstalledApps: () -> Unit,
     onNavigateAppearance: () -> Unit,
     onNavigateAbout: () -> Unit,
     onNavigateDeviceProfile: () -> Unit,
@@ -94,14 +111,14 @@ fun ProfileTab(
                                     painter = painterResource(brand.iconRes),
                                     contentDescription = stringResource(R.string.device_brand_icon),
                                     tint = Color.Unspecified,
-                                    modifier = Modifier.padding(end = 8.dp).size(24.dp),
+                                    modifier = Modifier.padding(end = 8.dp).size(32.dp),
                                 )
                             } else {
                                 Icon(
                                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Help),
                                     contentDescription = stringResource(R.string.device_brand_icon),
                                     tint = MiuixTheme.colorScheme.onBackground,
-                                    modifier = Modifier.padding(end = 8.dp).size(24.dp),
+                                    modifier = Modifier.padding(end = 8.dp).size(32.dp),
                                 )
                             }
                         },
@@ -109,17 +126,32 @@ fun ProfileTab(
                 }
             }
             if (appManagementSupported) {
-                item(key = "app-updates") {
-                    CardSegmentContainer(isFirst = true, isLast = true, modifier = Modifier.padding(bottom = 12.dp)) {
-                        ArrowPreference(
-                            title = stringResource(R.string.updates_title),
-                            summary = if (updateCount > 0) {
-                                stringResource(R.string.num_updates_pending, updateCount)
-                            } else {
-                                stringResource(R.string.no_updates)
-                            },
-                            onClick = onNavigateUpdates,
-                        )
+                item(key = "app-shortcuts") {
+                    Card(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 12.dp)
+                            .fillMaxWidth(),
+                        cornerRadius = CardCornerRadius,
+                        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            ShortcutTile(
+                                icon = rememberSymbolPainter(MiuixIcons.Symbol.Update),
+                                label = stringResource(R.string.updates_title),
+                                badge = if (updateCount > 0) updateCount.toString() else null,
+                                modifier = Modifier.weight(1f),
+                                onClick = onNavigateUpdates,
+                            )
+                            ShortcutTile(
+                                icon = rememberSymbolPainter(MiuixIcons.Symbol.GridView),
+                                label = stringResource(R.string.installed_apps),
+                                modifier = Modifier.weight(1f),
+                                onClick = onNavigateInstalledApps,
+                            )
+                        }
                     }
                 }
             }
@@ -173,6 +205,59 @@ fun ProfileTab(
                 }
             }
         }
+    }
+}
+
+/** Vertical icon-over-label tile used by the app shortcut card. */
+@Composable
+private fun ShortcutTile(
+    icon: Painter,
+    label: String,
+    modifier: Modifier = Modifier,
+    badge: String? = null,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        // 为角标预留空间（右侧/顶部），使角标完整落在高亮区域内而不被裁切。
+        Box(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurface,
+                modifier = Modifier.size(32.dp),
+            )
+            if (!badge.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-4).dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(MiuixTheme.colorScheme.error),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = badge,
+                        color = MiuixTheme.colorScheme.onError,
+                        style = MiuixTheme.textStyles.footnote2,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+        Text(
+            text = label,
+            color = MiuixTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.main,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

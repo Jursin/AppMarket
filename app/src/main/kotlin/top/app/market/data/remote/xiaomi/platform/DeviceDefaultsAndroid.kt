@@ -9,6 +9,7 @@ import java.util.Locale
 internal class AndroidDeviceDefaultsDataSource(
     private val context: Context,
 ) : DeviceDefaultsDataSource {
+    @SuppressLint("HardwareIds")
     override fun current(): DeviceDefaults {
         val osIncremental = Build.VERSION.INCREMENTAL
         val miOsIncremental = systemProperty("ro.mi.os.version.incremental")

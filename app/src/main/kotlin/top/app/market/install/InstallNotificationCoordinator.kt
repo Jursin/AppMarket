@@ -121,7 +121,7 @@ internal class InstallNotificationCoordinator(
     }
 
     private suspend fun onStates(states: Map<String, DownloadState>) {
-        states.forEach { (packageName, state) ->
+        states.forEach { [packageName, state] ->
             val previous = tracked[packageName]?.phase
             tracked[packageName] = TrackedTask(state.displayName, state.phase, state.icon)
             if (previous != state.phase) {
@@ -129,7 +129,7 @@ internal class InstallNotificationCoordinator(
             }
         }
         // 已从状态表消失且不再等待系统安装结果的条目直接清理
-        tracked.entries.removeAll { (packageName, task) ->
+        tracked.entries.removeAll { [packageName, task] ->
             packageName !in states && task.phase !in PendingResultPhases
         }
         updateOngoing(states.values.filter { it.phase in ActivePhases }.sortedBy { it.packageName })

@@ -68,25 +68,13 @@ fun UpdateSettingsScreen(
             }
             if (showDeltaOptions) {
                 item(key = "delta") {
-                    CardSegmentContainer(isFirst = false, isLast = !installerState.deltaUpdateEnabled) {
+                    CardSegmentContainer(isFirst = false, isLast = true) {
                         SwitchPreference(
                             title = stringResource(R.string.installer_delta_update),
                             summary = stringResource(R.string.installer_delta_update_summary),
                             checked = installerState.deltaUpdateEnabled,
                             onCheckedChange = installerSettingsViewModel::setDeltaUpdateEnabled,
                         )
-                    }
-                }
-                if (installerState.deltaUpdateEnabled) {
-                    item(key = "delta-fallback") {
-                        CardSegmentContainer(isFirst = false, isLast = true) {
-                            SwitchPreference(
-                                title = stringResource(R.string.installer_delta_fallback_notice),
-                                summary = stringResource(R.string.installer_delta_fallback_notice_summary),
-                                checked = installerState.deltaFallbackNoticeEnabled,
-                                onCheckedChange = installerSettingsViewModel::setDeltaFallbackNoticeEnabled,
-                            )
-                        }
                     }
                 }
             }

@@ -188,8 +188,8 @@ internal class SamsungRepositoryImpl(
         val count = values.samsungValue("screenShotCount").toIntOrNull()
             ?: maxOf(indexes.size, resolutions.size, directUrls.size)
         return (0 until count).mapNotNull { offset ->
-            val index = indexes.getOrNull(offset)?.toIntOrNull() ?: offset + 1
-            val (width, height) = resolution(resolutions.getOrNull(offset))
+            val index = indexes.getOrNull(offset)?.toIntOrNull() ?: (offset + 1)
+            val [width, height] = resolution(resolutions.getOrNull(offset))
             val base = directUrls.getOrNull(offset) ?: directUrls.firstOrNull() ?: return@mapNotNull null
             val url = if (directUrls.size > 1) base else screenshotUrl(base, width, height, index)
             AppScreenshot(

@@ -423,9 +423,9 @@ internal class OppoApi(
         val signed = OppoSigner.headers(method.value, url, profile, requestContext)
         val response: HttpResponse = client.request(url) {
             this.method = method
-            signed.values.forEach { (name, value) -> header(name, value) }
+            signed.values.forEach { [name, value] -> header(name, value) }
             header(HttpHeaders.AcceptEncoding, "gzip")
-            contentType(ContentType.parse(OppoSigner.Accept))
+            contentType(ContentType.parse(OppoSigner.ACCEPT))
             if (body != null) {
                 header(HttpHeaders.ContentEncoding, "gzip")
                 setBody(gzip(body))

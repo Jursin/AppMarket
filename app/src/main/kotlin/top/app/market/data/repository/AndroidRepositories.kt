@@ -6,6 +6,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -120,7 +121,7 @@ class PackageRepositoryImpl(private val context: Context) : PackageRepository, P
             if (link.startsWith("intent:", ignoreCase = true)) {
                 Intent.parseUri(link, Intent.URI_INTENT_SCHEME)
             } else {
-                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))
+                Intent(Intent.ACTION_VIEW, link.toUri())
             }
         }.getOrNull() ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

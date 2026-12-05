@@ -14,6 +14,7 @@ import top.app.market.domain.model.install.InstallArtifact
 import top.app.market.domain.model.install.InstallRequest
 import top.app.market.domain.model.install.InstallSource
 import top.app.market.domain.model.market.AppSource
+import kotlin.time.Duration.Companion.milliseconds
 
 internal data class InstallTaskRecord(
     val id: String,
@@ -83,7 +84,7 @@ internal class InstallTaskStore(
         if (flushScheduled) return
         flushScheduled = true
         scope.launch {
-            delay(FLUSH_DELAY_MS)
+            delay(FLUSH_DELAY_MS.milliseconds)
             val snapshot = mutex.withLock {
                 flushScheduled = false
                 records?.toList()

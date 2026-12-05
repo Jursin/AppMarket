@@ -1,11 +1,13 @@
 ﻿package top.app.market.ui.component.effect
 
+import android.annotation.SuppressLint
 import androidx.compose.ui.graphics.Brush
 import top.yukonga.miuix.kmp.material.RuntimeShader
 import top.yukonga.miuix.kmp.material.asBrush
 import kotlin.math.cos
 import kotlin.math.sin
 
+@SuppressLint("NewApi")
 internal class BgEffectPainter {
 
     val runtimeShader by lazy {

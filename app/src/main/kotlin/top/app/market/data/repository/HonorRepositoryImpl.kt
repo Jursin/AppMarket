@@ -117,7 +117,7 @@ internal class HonorRepositoryImpl(
                 record.versionCode > local.versionCode && signaturesCompatible(local, record)
             }
             .groupBy { it.packageName.lowercase() }
-            .mapNotNull { (packageName, values) ->
+            .mapNotNull { [packageName, values] ->
                 val local = localByPackage[packageName] ?: return@mapNotNull null
                 mergeHonorRecords(values).maxByOrNull(HonorAppRecord::versionCode)?.toApp(local)
             }

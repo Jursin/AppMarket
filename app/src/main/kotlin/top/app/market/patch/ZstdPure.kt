@@ -1,4 +1,5 @@
-﻿package top.app.market.patch
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.patch
 
 // 纯 Kotlin zstd 解压（RFC 8878 子集：仅解码、无外部字典），覆盖补丁容器所需全部特性。
 
@@ -242,7 +243,7 @@ private fun readHufTable(b: Buf, at: Int, end: Int): Pair<Huf, Int> {
     if (h0 < 128) {
         val wEnd = q + h0
         if (wEnd > end) zfail("huffman weights overrun")
-        val (fse, streamStart) = readFseTable(b, q, wEnd, maxSym = 15, maxAl = 6)
+        val [fse, streamStart] = readFseTable(b, q, wEnd, maxSym = 15, maxAl = 6)
         val bb = BackBits(b, streamStart, wEnd)
         var s1 = bb.read(fse.al)
         var s2 = bb.read(fse.al)
@@ -479,7 +480,7 @@ private class ZstdFrameDecoder(private val src: Buf, private val out: BufSink) {
                 if (litEnd > end) zfail("literals overrun")
                 var q = p
                 val table = if (litType == 2) {
-                    val (h, q2) = readHufTable(src, q, litEnd)
+                    val [h, q2] = readHufTable(src, q, litEnd)
                     huf = h
                     q = q2
                     h
@@ -549,7 +550,7 @@ private class ZstdFrameDecoder(private val src: Buf, private val out: BufSink) {
             }
 
             2 -> {
-                val (f, next) = readFseTable(src, p, end, maxSym, maxAl)
+                val [f, next] = readFseTable(src, p, end, maxSym, maxAl)
                 p = next
                 f
             }

@@ -3,7 +3,6 @@
 import top.app.market.data.platform.hmac
 import top.app.market.data.platform.md5
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 internal data class TapTapSearchHit(
     val appId: Long,
@@ -20,6 +19,7 @@ internal data class TapTapSearchResponse(
     val sessionId: String,
 )
 
+@Suppress("ArrayInDataClass")
 private data class ProtoField(
     val number: Int,
     val wireType: Int,
@@ -80,7 +80,6 @@ internal fun parseTapTapSearchResponse(bytes: ByteArray): TapTapSearchResponse {
     )
 }
 
-@OptIn(ExperimentalEncodingApi::class)
 internal fun tapTapProtobufSignature(
     method: String,
     encodedPathAndQuery: String,

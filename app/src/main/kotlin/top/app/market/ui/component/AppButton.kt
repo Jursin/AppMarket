@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -40,6 +41,8 @@ import top.yukonga.miuix.kmp.basic.ButtonColors
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButtonColors
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -191,25 +194,56 @@ private val CancelableDownloadPhases = setOf(
     DownloadPhase.AWAITING_USER_ACTION,
 )
 
+/** 线框按钮配色：透明/极淡底 + 主色描边与文字，用于安装/下载类动作按钮。 */
+@Composable
+fun appOutlinedButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
+    color = Color.Transparent,
+    disabledColor = Color.Transparent,
+    contentColor = MiuixTheme.colorScheme.primary,
+    disabledContentColor = MiuixTheme.colorScheme.disabledPrimaryButton,
+)
+
+/**
+ * 给按钮施加线框描边。[AppButton] 内部的 squircleSurface 透明时不绘制填充，
+ * 因此在该 modifier 中绘制描边即可得到线框外观。
+ */
+@Composable
+fun Modifier.appOutlinedButtonBorder(
+    enabled: Boolean,
+    cornerRadius: Dp = 100.dp,
+    color: Color = MiuixTheme.colorScheme.primary,
+): Modifier = this.squircleBorder(
+    width = 1.dp,
+    color = if (enabled) color else MiuixTheme.colorScheme.disabledOnSurface,
+    cornerRadius = cornerRadius,
+)
+
 @Composable
 fun AppCompactButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: ButtonColors = appTintedButtonColors(),
+    colors: ButtonColors = appOutlinedButtonColors(),
     minHeight: Dp = ActionButtonMinHeight,
     insideMargin: PaddingValues = ActionButtonInsideMargin,
+    cornerRadius: Dp = 100.dp,
+    filled: Boolean = false,
+    borderColor: Color = MiuixTheme.colorScheme.primary,
 ) {
     AppButton(
         text = text,
         onClick = onClick,
         enabled = enabled,
-        colors = colors,
-        cornerRadius = 100.dp,
+        colors = if (filled) ButtonDefaults.buttonColorsPrimary() else colors,
+        cornerRadius = cornerRadius,
         minHeight = minHeight,
         insideMargin = insideMargin,
-        modifier = modifier,
+        modifier = if (filled) {
+            modifier
+        } else {
+            modifier.appOutlinedButtonBorder(enabled, cornerRadius, borderColor)
+        },
     )
 }
 
@@ -217,14 +251,10 @@ fun AppCompactButton(
 private fun tintedContainerColor(): Color =
     MiuixTheme.colorScheme.primary.copy(alpha = if (isSystemInDarkTheme()) 0.2f else 0.08f)
 
+/** 不透明的淡色底：用于 squircleSurface，避免半透明底让进度填充透出底层内容。 */
 @Composable
-private fun appTintedButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
-    color = tintedContainerColor(),
-    contentColor = contrastColor(
-        foreground = MiuixTheme.colorScheme.primary,
-        background = tintedContainerColor().compositeOver(MiuixTheme.colorScheme.surface),
-    ),
-)
+private fun opaqueTintedContainerColor(): Color =
+    tintedContainerColor().compositeOver(MiuixTheme.colorScheme.surface)
 
 @Composable
 fun AppActionButton(
@@ -232,10 +262,12 @@ fun AppActionButton(
     actionText: String,
     actionKind: AppActionKind,
     downloadState: DownloadState?,
-    enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     minHeight: Dp = ActionButtonMinHeight,
     insideMargin: PaddingValues = ActionButtonInsideMargin,
+    cornerRadius: Dp = 100.dp,
+    filled: Boolean = false,
     onAction: () -> Unit,
     onResumeDownload: () -> Unit,
     onInstallDownloaded: (String) -> Unit,
@@ -250,6 +282,8 @@ fun AppActionButton(
             modifier = modifier,
             minHeight = minHeight,
             insideMargin = insideMargin,
+            cornerRadius = cornerRadius,
+            filled = filled,
         )
         return
     }
@@ -276,6 +310,7 @@ fun AppActionButton(
             modifier = modifier,
             minHeight = minHeight,
             insideMargin = insideMargin,
+            cornerRadius = cornerRadius,
         )
         return
     }
@@ -287,16 +322,26 @@ fun AppActionButton(
     }
     val click: () -> Unit =
         if (downloadState?.isComplete == true) ({ onInstallDownloaded(packageName) }) else onAction
-    // "Open" (already installed) keeps the neutral look; actionable states use the tinted-primary style.
+    // 安装/更新等动作按钮统一线框样式；"打开"保持中性线框。
     val neutral = downloadState == null && actionKind == AppActionKind.OPEN
     AppCompactButton(
         text = buttonText,
         onClick = click,
         enabled = enabled,
         modifier = modifier,
-        colors = if (neutral) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColorsPrimary(),
+        colors = if (neutral) {
+            ButtonDefaults.buttonColors(
+                color = Color.Transparent,
+                contentColor = MiuixTheme.colorScheme.onSurface,
+            )
+        } else {
+            appOutlinedButtonColors()
+        },
+        borderColor = if (neutral) MiuixTheme.colorScheme.outline else MiuixTheme.colorScheme.primary,
         minHeight = minHeight,
         insideMargin = insideMargin,
+        cornerRadius = cornerRadius,
+        filled = filled,
     )
 }
 
@@ -313,10 +358,11 @@ private fun DownloadProgressButton(
     modifier: Modifier = Modifier,
     minHeight: Dp = ActionButtonMinHeight,
     insideMargin: PaddingValues = ActionButtonInsideMargin,
+    cornerRadius: Dp = 100.dp,
     onClick: () -> Unit,
 ) {
     val primary = MiuixTheme.colorScheme.primary
-    val base = tintedContainerColor()
+    val base = opaqueTintedContainerColor()
     val baseTextColor = contrastColor(
         foreground = primary,
         background = base.compositeOver(MiuixTheme.colorScheme.surface),
@@ -334,7 +380,7 @@ private fun DownloadProgressButton(
         modifier = modifier
             .widthIn(min = ButtonDefaults.MinWidth)
             .heightIn(min = minHeight)
-            .squircleSurface(color = base, cornerRadius = 100.dp)
+            .squircleSurface(color = base, cornerRadius = cornerRadius)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -371,6 +417,93 @@ private fun DownloadProgressButton(
                 color = fillTextColor,
                 modifier = Modifier.padding(insideMargin),
             )
+        }
+    }
+}
+
+/**
+ * 占据整行的批量更新按钮。视觉与 [AppActionButton] 的更新态一致：
+ * 空闲为线框 + 主色文字，下载中/暂停为 tinted 底 + 主色进度填充 + 双层对比文字；
+ * 仅文字标签和尺寸不同。
+ */
+@Composable
+fun UpdateAllProgressButton(
+    label: String,
+    fraction: Float,
+    downloading: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = ActionButtonMinHeight,
+    cornerRadius: Dp = 100.dp,
+) {
+    val primary = MiuixTheme.colorScheme.primary
+    val base = opaqueTintedContainerColor()
+    // 与 AppActionButton 相同的文字取色：下载态用对比色，空闲态用主色。
+    val baseTextColor = if (downloading) {
+        contrastColor(
+            foreground = primary,
+            background = base.compositeOver(MiuixTheme.colorScheme.surface),
+        )
+    } else {
+        primary
+    }
+    val fillTextColor = contrastColor(
+        foreground = MiuixTheme.colorScheme.onPrimary,
+        background = primary,
+    )
+    val animatedFraction = animateFloatAsState(
+        targetValue = fraction.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 300),
+        label = "updateAllFill",
+    )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = minHeight)
+            .then(
+                if (downloading) {
+                    Modifier.squircleSurface(color = base, cornerRadius = cornerRadius)
+                } else {
+                    Modifier.squircleBorder(width = 1.dp, color = primary, cornerRadius = cornerRadius)
+                }
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        // 主色进度填充，裁剪成 squircle 圆角（与 DownloadProgressButton 一致）。
+        Box(
+            Modifier
+                .matchParentSize()
+                .squircleClip(cornerRadius)
+                .drawBehind {
+                    val filledWidth = size.width * animatedFraction.value
+                    if (filledWidth > 0f) drawRect(color = primary, size = Size(filledWidth, size.height))
+                },
+        )
+        // 未填充区域文本。
+        AppButtonText(
+            text = label,
+            color = baseTextColor,
+            modifier = Modifier.padding(PaddingValues(horizontal = 16.dp, vertical = 6.dp)),
+        )
+        // 填充区域文本，裁剪到填充宽度内覆盖（仅下载态需要）。
+        if (downloading) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawWithContent {
+                        clipRect(right = size.width * animatedFraction.value) {
+                            this@drawWithContent.drawContent()
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                AppButtonText(
+                    text = label,
+                    color = fillTextColor,
+                    modifier = Modifier.padding(PaddingValues(horizontal = 16.dp, vertical = 6.dp)),
+                )
+            }
         }
     }
 }

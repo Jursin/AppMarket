@@ -10,6 +10,7 @@ import top.app.market.data.local.PreferenceChanges
 import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.local.preferences.InstallerPreferenceKeys
 import top.app.market.domain.model.installer.InstallerAttributionMode
+import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.domain.repository.InstallerPreferencesRepository
 
@@ -31,6 +32,20 @@ internal class InstallerPreferencesRepositoryImpl(
 
     override suspend fun setThirdPartyInstallerPackage(packageName: String) {
         preferences.put(InstallerPreferenceKeys.ThirdPartyInstallerPackage, packageName)
+    }
+
+    override suspend fun fallbackMode(): InstallerFallbackMode =
+        InstallerFallbackMode.fromKey(preferences.read(InstallerPreferenceKeys.FallbackMode))
+
+    override suspend fun setFallbackMode(mode: InstallerFallbackMode) {
+        preferences.put(InstallerPreferenceKeys.FallbackMode, mode.key)
+    }
+
+    override suspend fun fallbackThirdPartyPackage(): String =
+        preferences.read(InstallerPreferenceKeys.FallbackThirdPartyPackage).orEmpty()
+
+    override suspend fun setFallbackThirdPartyPackage(packageName: String) {
+        preferences.put(InstallerPreferenceKeys.FallbackThirdPartyPackage, packageName)
     }
 
     override suspend fun saveToDownloads(): Boolean {
@@ -68,13 +83,6 @@ internal class InstallerPreferencesRepositoryImpl(
 
     override suspend fun setDeltaUpdateEnabled(enabled: Boolean) {
         preferences.put(InstallerPreferenceKeys.DeltaUpdate, enabled && deltaUpdateSupported())
-    }
-
-    override suspend fun deltaFallbackNoticeEnabled(): Boolean =
-        preferences.read(InstallerPreferenceKeys.DeltaFallbackNotice)
-
-    override suspend fun setDeltaFallbackNoticeEnabled(enabled: Boolean) {
-        preferences.put(InstallerPreferenceKeys.DeltaFallbackNotice, enabled)
     }
 
     override fun focusNotificationSupported(): Boolean =

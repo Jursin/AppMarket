@@ -8,6 +8,7 @@ import top.app.market.domain.model.today.TodayFeaturedItem
 import top.app.market.domain.model.today.TodayFeedPage
 
 /** A small protobuf/protostuff reader. OPPO's store payloads use the protobuf wire format. */
+@Suppress("ArrayInDataClass")
 internal data class OppoProtoField(
     val number: Int,
     val wireType: Int,

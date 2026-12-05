@@ -296,7 +296,7 @@ internal fun huaweiAnonymousDeviceId(installId: String): String =
 
 internal fun huaweiGzipForm(values: Map<String, String>): ByteArray {
     val parameters = Parameters.build {
-        values.toSortedMap().forEach { (name, value) -> append(name, value) }
+        values.toSortedMap().forEach { [name, value] -> append(name, value) }
     }
     return gzip(parameters.formUrlEncode().encodeToByteArray())
 }
@@ -380,7 +380,7 @@ private fun JsonObject.huaweiCommentStats(): String {
     fun visit(value: kotlinx.serialization.json.JsonElement, depth: Int) {
         if (depth > 3) return
         when (value) {
-            is JsonObject -> value.forEach { (key, child) ->
+            is JsonObject -> value.forEach { [key, child] ->
                 if (key.contains("comment", true) || key.contains("rate", true) ||
                     key.contains("score", true) || key.contains("star", true)
                 ) {

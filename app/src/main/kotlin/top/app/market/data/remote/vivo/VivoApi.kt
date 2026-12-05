@@ -243,7 +243,7 @@ internal fun vivoNativeUserAgent(profile: MarketProfile): String =
 
 private const val MAX_PACKAGE_SNAPSHOT_REQUESTS = 4
 
-private val vivoPackageAvailable = Regex("<Package\\s+[^>]*info=\\\"1\\\"", RegexOption.IGNORE_CASE)
+private val vivoPackageAvailable = Regex("<Package\\s+[^>]*info=\"1\"", RegexOption.IGNORE_CASE)
 private val vivoPackageId = Regex("[?&]id=(\\d+)")
 private val vivoScreenshot = Regex(
     "<screenshot>\\s*<!\\[CDATA\\[(.*?)]]>\\s*</screenshot>",
@@ -310,7 +310,7 @@ internal fun parseVivoSearch(json: JsonObject, page: Int): SearchPage {
     }
     val response = json.obj("data")?.obj("appSearchResponse") ?: json
     val list = response.arr("value") ?: return SearchPage(emptyList(), hasMore = false)
-    val items = (0 until list.size).mapNotNull { index -> list.objAt(index)?.let(::parseVivoApp) }
+    val items = list.indices.mapNotNull { index -> list.objAt(index)?.let(::parseVivoApp) }
     // page_index 是 1-based
     return SearchPage(items, hasMore = page + 1 < response.int("maxPage"))
 }
@@ -348,7 +348,7 @@ internal fun parseVivoScreenshots(json: JsonObject): List<AppScreenshot> {
     } else {
         ScreenshotOrientation.PORTRAIT
     }
-    return (0 until list.size).mapNotNull { index ->
+    return list.indices.mapNotNull { index ->
         val url = vivoAssetUrl(list.strAt(index)).takeIf { it.isNotBlank() } ?: return@mapNotNull null
         val expanded = vivoAssetUrl(zoom.strAt(index)).takeIf { it.isNotBlank() } ?: url
         AppScreenshot(url = url, orientation = orientation, expandedUrl = expanded)

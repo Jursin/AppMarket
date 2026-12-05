@@ -1,4 +1,5 @@
-﻿package top.app.market.viewmodel
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.viewmodel
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -228,6 +229,11 @@ class UpdatesViewModel(
 
     fun installDownloaded(packageName: String) = downloads.install(packageName)
     fun cancelDownload(packageName: String) = downloads.cancel(packageName)
+
+    /** 暂停所有更新（取消即暂停，保留进度）。 */
+    fun pauseAll(apps: List<MarketAppInfo>) {
+        apps.forEach { downloads.cancel(it.packageName) }
+    }
 
     fun ignoreOnce(app: MarketAppInfo) = persist { prefs.ignoreOnce(app) }
     fun ignorePermanently(app: MarketAppInfo) = persist { prefs.ignorePermanently(app) }

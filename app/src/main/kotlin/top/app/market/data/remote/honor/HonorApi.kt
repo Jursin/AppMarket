@@ -524,7 +524,7 @@ internal class HonorApi(
         val patchSize = diff.long("fileSize")
         val fullSize = value.long("fileSize")
         val patchHash = diff.str("fileIdentifier").validSha256OrEmpty()
-        if (patchSize <= 0L || patchHash.isBlank() || fullSize > 0L && patchSize >= fullSize) return null
+        if (patchSize <= 0L || patchHash.isBlank() || (fullSize > 0L && patchSize in fullSize..Long.MAX_VALUE)) return null
         val requestIdentifier = value.str("requestIdentifier")
         if (requestIdentifier.isHonorSha256() && !requestIdentifier.equals(app.installedOldApkHash, true)) return null
         val type = diff.str("diffType")
@@ -699,12 +699,11 @@ internal fun String.isHonorSha256(): Boolean =
 
 private fun JsonArray?.httpsUrls(): List<String> =
     orEmpty()
-        .mapNotNull { it as? kotlinx.serialization.json.JsonPrimitive }
+        .filterIsInstance<JsonPrimitive>()
         .mapNotNull { it.content.takeIf { value -> value.startsWith("https://", true) } }
 
 private fun JsonObject.dispatchHttpsUrls(): List<String> {
-    val data = this["data"]
-    return when (data) {
+    return when (val data = this["data"]) {
         is JsonObject -> data.arr("uriList").httpsUrls()
         is JsonArray -> data.mapNotNull { item ->
             (item as? JsonObject)?.str("link")?.takeIf { it.startsWith("https://", true) }

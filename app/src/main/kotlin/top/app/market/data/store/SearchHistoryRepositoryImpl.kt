@@ -17,7 +17,7 @@ import top.app.market.domain.repository.SearchHistoryRepository
 
 internal class SearchHistoryRepositoryImpl(private val preferences: PreferencesDataSource, private val json: Json) :
     SearchHistoryRepository {
-    private val MAX_SIZE = 20
+    private val maxSize = 20
     private val mutex = Mutex()
 
     override suspend fun load(): List<String> = withContext(Dispatchers.Default) { readHistory() }
@@ -27,7 +27,7 @@ internal class SearchHistoryRepositoryImpl(private val preferences: PreferencesD
             val trimmed = keyword.trim()
             if (trimmed.isNotEmpty()) {
                 val current = readHistory().filterNot { it.equals(trimmed, ignoreCase = true) }
-                writeHistory((listOf(trimmed) + current).take(MAX_SIZE))
+                writeHistory((listOf(trimmed) + current).take(maxSize))
             }
         }
     }

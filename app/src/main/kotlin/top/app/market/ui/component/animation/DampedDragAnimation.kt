@@ -1,4 +1,5 @@
-﻿// Adapted from Kyant0/AndroidLiquidGlass — https://github.com/Kyant0/AndroidLiquidGlass (Apache 2.0).
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+// Adapted from Kyant0/AndroidLiquidGlass — https://github.com/Kyant0/AndroidLiquidGlass (Apache 2.0).
 // Mirrored from compose-miuix-ui example and KernelSU.
 
 package top.app.market.ui.component.animation
@@ -33,9 +34,9 @@ import kotlin.time.TimeSource
 
 internal class DampedDragAnimation(
     private val animationScope: CoroutineScope,
-    val initialValue: Float,
+    initialValue: Float,
     val valueRange: ClosedRange<Float>,
-    val visibilityThreshold: Float,
+    visibilityThreshold: Float,
     val initialScale: Float,
     val pressedScale: Float,
     val canDrag: (Offset) -> Boolean = { true },
@@ -118,10 +119,11 @@ internal class DampedDragAnimation(
 
     fun animateToValue(value: Float) {
         animationScope.launch {
+            val scope = this
             mutatorMutex.mutate {
                 press()
-                launch { valueAnimation.animateTo(value.coerceIn(valueRange), valueAnimationSpec) }
-                if (velocity != 0f) launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
+                scope.launch { valueAnimation.animateTo(value.coerceIn(valueRange), valueAnimationSpec) }
+                if (velocity != 0f) scope.launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
                 release()
             }
         }

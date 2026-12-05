@@ -1,4 +1,5 @@
-﻿package top.app.market.ui.component
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -286,6 +287,8 @@ fun AppRow(
     onIgnorePermanent: (() -> Unit)? = null,
     showUpdateLog: Boolean = false,
     showSearchTags: Boolean = false,
+    /** 搜索结果只显示公司 + 大小，不重复显示版本。 */
+    showVersion: Boolean = true,
     /** 单源没有歧义，只在多源时标来源。 */
     showSourceTag: Boolean = false,
     initialChangeLogExpanded: Boolean = false,
@@ -310,7 +313,9 @@ fun AppRow(
         )
     }
     val noChangeLogText = stringResource(R.string.no_change_log)
-    val versionSizeText = remember(app) { appVersionSizeText(app) }
+    val versionSizeText = remember(app, showVersion) {
+        if (showVersion) appVersionSizeText(app) else appSizeText(app)
+    }
     val spSize = with(LocalDensity.current) { 1.sp.toDp() }
     val content: @Composable () -> Unit = {
         Box(
@@ -644,6 +649,21 @@ private fun ChangeLogActionText(
             )
         },
     )
+}
+
+private fun appSizeText(app: MarketAppInfo) = buildAnnotatedString {
+    val fullSize = formatSize(app.apkSize)
+    val deltaSize = formatSize(app.deltaSize)
+    if (fullSize.isBlank()) return@buildAnnotatedString
+    if (deltaSize.isNotBlank() && app.deltaSize > 0L && app.deltaSize < app.apkSize) {
+        append(deltaSize)
+        append("  ")
+        val start = length
+        append(fullSize)
+        addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough), start, length)
+    } else {
+        append(fullSize)
+    }
 }
 
 private fun appVersionSizeText(app: MarketAppInfo) = buildAnnotatedString {

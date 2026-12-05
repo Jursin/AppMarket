@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.annotation.RequiresApi
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.app.market.domain.model.install.InstallRequest
@@ -23,8 +25,8 @@ internal class MediaStorePackageStore(
     suspend fun createPending(request: InstallRequest): PendingSavedPackage = withContext(Dispatchers.IO) {
         val targets = mutableListOf<PendingArtifactTarget>()
         try {
-            request.artifacts.forEachIndexed { artifactIndex, artifact ->
-                targets += createTarget(request, artifactIndex, artifact.name)
+            request.artifacts.forEach { artifact ->
+                targets += createTarget(request, artifact.name)
             }
             PendingSavedPackage(request, targets, context, index)
         } catch (error: Throwable) {
@@ -41,7 +43,7 @@ internal class MediaStorePackageStore(
     suspend fun list(): List<SavedPackage> = withContext(Dispatchers.IO) {
         val valid = mutableListOf<SavedPackage>()
         index.all().forEach { saved ->
-            if (saved.artifacts.all { canRead(Uri.parse(it.uri)) }) {
+            if (saved.artifacts.all { canRead(it.uri.toUri()) }) {
                 valid += saved
             } else {
                 index.remove(saved.id)
@@ -51,12 +53,12 @@ internal class MediaStorePackageStore(
     }
 
     suspend fun get(id: String): SavedPackage? = withContext(Dispatchers.IO) {
-        index.get(id)?.takeIf { saved -> saved.artifacts.all { canRead(Uri.parse(it.uri)) } }
+        index.get(id)?.takeIf { saved -> saved.artifacts.all { canRead(it.uri.toUri()) } }
     }
 
     suspend fun delete(id: String) = withContext(Dispatchers.IO) {
         val saved = index.get(id) ?: return@withContext
-        saved.artifacts.forEach { artifact -> deleteUri(Uri.parse(artifact.uri)) }
+        saved.artifacts.forEach { artifact -> deleteUri(artifact.uri.toUri()) }
         index.remove(id)
     }
 
@@ -76,9 +78,9 @@ internal class MediaStorePackageStore(
             } catch (_: Throwable) {
             }
         }
-        Unit
     }
 
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun sweepPendingEntries() {
         val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
         context.contentResolver.query(
@@ -111,7 +113,7 @@ internal class MediaStorePackageStore(
     }
 
     fun openInput(uri: String): InputStream {
-        val parsed = Uri.parse(uri)
+        val parsed = uri.toUri()
         return when (parsed.scheme) {
             "content" -> context.contentResolver.openInputStream(parsed)
                 ?: error("Unable to open saved package: $uri")
@@ -121,8 +123,8 @@ internal class MediaStorePackageStore(
         }
     }
 
-    private fun createTarget(request: InstallRequest, index: Int, sessionName: String): PendingArtifactTarget {
-        val fileName = displayFileName(request, index, sessionName)
+    private fun createTarget(request: InstallRequest, sessionName: String): PendingArtifactTarget {
+        val fileName = displayFileName(request, sessionName)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val relativePath = buildRelativePath(request)
             val values = ContentValues().apply {
@@ -143,7 +145,7 @@ internal class MediaStorePackageStore(
         }
     }
 
-    private fun displayFileName(request: InstallRequest, index: Int, sessionName: String): String {
+    private fun displayFileName(request: InstallRequest, sessionName: String): String {
         if (request.artifacts.size > 1) return sanitizeFileName(sessionName).ensureApkSuffix()
         val version = request.versionName.ifBlank { request.versionCode.toString() }
         return sanitizeFileName("${request.displayName}-$version").ensureApkSuffix()
@@ -209,7 +211,7 @@ internal class MediaStorePackageStore(
                 targets.forEach { context.contentResolver.update(it.uri, values, null, null) }
             }
             val artifacts = targets.map { target ->
-                val (name, size) = resolveMetadata(target)
+                val [name, size] = resolveMetadata(target)
                 SavedPackageArtifact(target.uri.toString(), name, size)
             }
             val saved = SavedPackage(

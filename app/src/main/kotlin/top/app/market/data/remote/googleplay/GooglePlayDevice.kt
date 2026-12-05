@@ -2,11 +2,11 @@ package top.app.market.data.remote.googleplay
 
 /** 匿名会话使用的设备资料：Pixel 10 Pro（arm64，Android 16）。 */
 internal object GooglePlayDevice {
-    const val Sdk = "36"
-    const val VendingVersionCode = "84582130"
-    const val VendingVersionString = "45.8.21-31 [0] [PR] 747433787"
-    const val Mccmnc = "310260"
-    const val Abi = "arm64-v8a"
+    const val SDK = "36"
+    const val VENDING_VERSION_CODE = "84582130"
+    const val VENDING_VERSION_STRING = "45.8.21-31 [0] [PR] 747433787"
+    const val MCCMNC = "310260"
+    const val ABI = "arm64-v8a"
 
     val properties: Map<String, String> = mapOf(
         "UserReadableName" to "Google Pixel 10 Pro (API 36)",
@@ -16,14 +16,14 @@ internal object GooglePlayDevice {
         "Build.FINGERPRINT" to "google/blazer/blazer:16/BP4A.251205.006/14401865:user/release-keys",
         "Build.BRAND" to "google",
         "Build.DEVICE" to "blazer",
-        "Build.VERSION.SDK_INT" to Sdk,
+        "Build.VERSION.SDK_INT" to SDK,
         "Build.VERSION.RELEASE" to "16",
         "Build.MODEL" to "Pixel 10 Pro",
         "Build.MANUFACTURER" to "Google",
         "Build.PRODUCT" to "blazer",
         "Build.ID" to "BP4A.251205.006",
-        "Build.SUPPORTED_ABIS" to Abi,
-        "Platforms" to Abi,
+        "Build.SUPPORTED_ABIS" to ABI,
+        "Platforms" to ABI,
         "Features" to listOf(
             "android.hardware.camera", "android.hardware.camera.autofocus", "android.hardware.camera.flash",
             "android.hardware.camera.front", "android.hardware.faketouch", "android.hardware.location",
@@ -54,10 +54,10 @@ internal object GooglePlayDevice {
         "HasFiveWayNavigation" to "false",
         "Client" to "android-google",
         "GSF.version" to "251333035",
-        "Vending.version" to VendingVersionCode,
-        "Vending.versionString" to VendingVersionString,
-        "CellOperator" to Mccmnc,
-        "SimOperator" to Mccmnc,
+        "Vending.version" to VENDING_VERSION_CODE,
+        "Vending.versionString" to VENDING_VERSION_STRING,
+        "CellOperator" to MCCMNC,
+        "SimOperator" to MCCMNC,
         "TimeZone" to "America/New_York",
         "Roaming" to "mobile-notroaming",
     )

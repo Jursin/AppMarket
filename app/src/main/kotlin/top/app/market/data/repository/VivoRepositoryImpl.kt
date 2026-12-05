@@ -1,4 +1,5 @@
-﻿package top.app.market.data.repository
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.data.repository
 
 import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.Dispatchers
@@ -208,7 +209,7 @@ internal class VivoRepositoryImpl(
             val selfDeferred = async { updateApi.checkSelfUpdates(selfCandidates) }
             val regularEntries = regularDeferred.await()
                 .groupBy(VivoUpdateEntry::packageName)
-                .mapValues { (_, values) -> values.maxByOrNull(VivoUpdateEntry::versionCode) }
+                .mapValues { [_, values] -> values.maxByOrNull(VivoUpdateEntry::versionCode) }
             val discoveredSelfEntries = selfDeferred.await()
                 .filter { entry ->
                     val local = selfCandidates.firstOrNull { it.packageName == entry.packageName }
@@ -239,7 +240,7 @@ internal class VivoRepositoryImpl(
                 emptyMap()
             } else {
                 runCatching {
-                    val packages = selfEntries.map { (_, local) -> local }
+                    val packages = selfEntries.map { [_, local] -> local }
                     updateApi.catalog(packages).associateBy(VivoUpdateEntry::packageName)
                 }.getOrDefault(emptyMap())
             }
@@ -248,7 +249,7 @@ internal class VivoRepositoryImpl(
                 if (entry.versionCode <= local.versionCode) return@mapNotNull null
                 entry.toApp(local)
             }
-            val selfApps = selfEntries.map { (entry, local) ->
+            val selfApps = selfEntries.map { [entry, local] ->
                 entry.toApp(local, catalog[entry.packageName]?.toApp(local))
             }
             mergeVivoUpdates(regularApps, selfApps)
@@ -296,13 +297,10 @@ internal class VivoRepositoryImpl(
                     app = latest.toApp(installed),
                 )
             } else {
-                val recognizedBySummary = if (latest == null) {
+                val recognizedBySummary = latest == null &&
                     runCatching { updateApi.summary(listOf(request.packageName)) }
                         .getOrDefault(emptyList())
                         .any { it.packageName == request.packageName }
-                } else {
-                    false
-                }
                 ManualUpdateResult(
                     status = if (selfUpdate != null || latest != null || recognizedBySummary) {
                         ManualUpdateStatus.RECOGNIZED_NO_UPDATE
@@ -354,7 +352,7 @@ internal class VivoRepositoryImpl(
             ?: throw IllegalStateException("vivo 未返回 ${app.displayName} 的系统更新下载信息")
         val hash = entry.sha256.ifBlank { entry.md5 }
         val patchCandidate = vivoSelfPatch(entry, prepared)
-        val (fullUrl, patch) = coroutineScope {
+        val [fullUrl, patch] = coroutineScope {
             val fullDeferred = async { updateApi.resolveSecureDownloadUrl(entry.downloadUrl) }
             val patchDeferred = async {
                 patchCandidate?.let { candidate ->
@@ -551,9 +549,9 @@ internal fun String.isVivoHash32(): Boolean = toLongOrNull()?.let { it > 0L } ==
 
 internal fun VivoPackageSnapshot.matchesVivoKeyword(keyword: String): Boolean {
     val normalized = keyword.trim()
-    if (normalized.isBlank()) return false
-    return packageName.contains(normalized, ignoreCase = true) ||
-            displayName.contains(normalized, ignoreCase = true)
+    return normalized.isNotBlank() &&
+        (packageName.contains(normalized, ignoreCase = true) ||
+            displayName.contains(normalized, ignoreCase = true))
 }
 
 /** vivo's optionpkg is not exhaustive; every installed package must be allowed onto the wire. */

@@ -3,7 +3,6 @@
 import top.app.market.data.platform.hmac
 import top.app.market.data.platform.sha1
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.random.Random
 
 object XiaomiSigner {
@@ -46,7 +45,6 @@ object XiaomiSigner {
         fields["_v"] = "1"
     }
 
-    @OptIn(ExperimentalEncodingApi::class)
     fun signedPostUrl(url: String, fields: Map<String, String>, security: String): String {
         if (security.isBlank()) return url
         val path = url.substringAfter("://").substringAfter('/').substringBefore('?')
@@ -77,6 +75,7 @@ object XiaomiSigner {
         return xiaomiBase64(hmac(algorithm, (SALT + nonce).encodeToByteArray(), arranged.encodeToByteArray()))
     }
 
+    @Suppress("RedundantIf")
     private fun arrange(decodedUrl: String, nonce: String): String {
         val queryStart = decodedUrl.indexOf('?')
         val urlPart = if (queryStart >= 0) decodedUrl.substring(0, queryStart) else decodedUrl
@@ -117,7 +116,7 @@ object XiaomiSigner {
         params.add("_p=$plist")
         params.sortWith { a, b -> a.compareTo(b, ignoreCase = true) }
 
-        for ((index, param) in params.withIndex()) {
+        for ([index, param] in params.withIndex()) {
             val key = param.substringBefore('=')
             val signed = if (param.contains('=')) signedKeys.contains(key) else true
             if (!signed) {

@@ -1,10 +1,12 @@
 ﻿package top.app.market.data.repository
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.app.market.domain.model.installer.InstallerCandidate
@@ -13,11 +15,12 @@ import top.app.market.domain.repository.InstallerDiscoveryRepository
 internal class AndroidInstallerDiscoveryRepositoryImpl(
     private val context: Context,
 ) : InstallerDiscoveryRepository {
+    @SuppressLint("RequestInstallPackagesPolicy")
     override suspend fun listCandidates(): List<InstallerCandidate> = withContext(Dispatchers.IO) {
         val packageManager = context.packageManager
         val probeUris = listOf(
-            Uri.parse("content://${context.packageName}.fileprovider/installer_probe.apk"),
-            Uri.parse("file:///sdcard/Download/installer_probe.apk"),
+            "content://${context.packageName}.fileprovider/installer_probe.apk".toUri(),
+            "file://${Environment.getExternalStorageDirectory().absolutePath}/Download/installer_probe.apk".toUri(),
         )
         val intents = buildList {
             add(Intent(Intent.ACTION_VIEW).apply {

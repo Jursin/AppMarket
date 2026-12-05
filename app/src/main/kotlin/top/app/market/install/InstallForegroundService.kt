@@ -88,6 +88,6 @@ class InstallForegroundService : Service(), KoinComponent {
     companion object {
         const val ACTION_PROCESS = "top.app.market.action.PROCESS_INSTALL_TASK"
         const val EXTRA_TASK_ID = "install_task_id"
-        private val NOTIFICATION_ID = InstallNotifications.ONGOING_ID
+        private const val NOTIFICATION_ID = InstallNotifications.ONGOING_ID
     }
 }

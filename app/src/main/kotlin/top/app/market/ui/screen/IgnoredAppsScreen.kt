@@ -29,8 +29,8 @@ import top.app.market.R
 import top.app.market.domain.model.update.IgnoredUpdate
 import top.app.market.ui.component.AppCompactButton
 import top.app.market.ui.component.AppIcon
-import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.CardCornerRadius
+import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.SectionTitle

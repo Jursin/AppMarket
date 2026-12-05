@@ -36,7 +36,6 @@ import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
 import kotlin.random.Random
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 internal data class WandoujiaApiConfig(
     val apiBase: String = "https://w-api.pp.cn",
@@ -57,7 +56,6 @@ private const val DownloadUserAgent =
 private val WandoujiaBreak = Regex("""<\\?/?br\s*/?>""", RegexOption.IGNORE_CASE)
 private val HtmlTag = Regex("<[^>]+>")
 
-@OptIn(ExperimentalTime::class)
 internal class WandoujiaApi(
     private val client: HttpClient,
     private val config: WandoujiaApiConfig = WandoujiaApiConfig(),
@@ -372,6 +370,7 @@ internal fun parseWandoujiaApp(json: JsonObject, detailSizeInKib: Boolean): Mark
         ratingScore = (json.wdjDouble("score") / 2.0).coerceIn(0.0, 5.0),
         changeLog = wandoujiaPlainText(json.wdjString("verDesc")),
         source = AppSource.WANDOUJIA,
+        updateTime = json.wdjLong("updateTime"),
     )
 }
 
@@ -406,7 +405,6 @@ internal fun wandoujiaPlainText(html: String): String =
         .replace("&amp;", "&")
         .trim()
 
-@OptIn(ExperimentalTime::class)
 internal fun wandoujiaDownloadMeta(
     appId: Long,
     packageName: String,

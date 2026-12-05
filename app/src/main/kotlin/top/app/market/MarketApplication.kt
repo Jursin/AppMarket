@@ -46,13 +46,13 @@ class MarketApplication : Application(), KoinComponent {
     override fun onCreate() {
         super.onCreate()
         DebugLogging.enabled = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             HiddenApiBypass.addHiddenApiExemptions("")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val predictiveBackEnabled = getSharedPreferences(
                 ThemePlatformPreferenceContract.PREFERENCES_NAME,
-                Context.MODE_PRIVATE,
+                MODE_PRIVATE,
             ).getBoolean(ThemePlatformPreferenceContract.PREDICTIVE_BACK_KEY, false)
             setEnableOnBackInvokedCallback(applicationInfo, predictiveBackEnabled)
         }
@@ -87,7 +87,7 @@ class MarketApplication : Application(), KoinComponent {
             addDataScheme("package")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(packageChangedReceiver, filter, Context.RECEIVER_EXPORTED)
+            registerReceiver(packageChangedReceiver, filter, RECEIVER_EXPORTED)
         } else {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(packageChangedReceiver, filter)

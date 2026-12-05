@@ -1,4 +1,5 @@
-﻿package top.app.market.data.remote.samsung
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.data.remote.samsung
 
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
@@ -30,7 +31,7 @@ internal class SamsungApi(
     private var memoryRegion: SamsungRegionContext? = null
 
     suspend fun search(keyword: String, page: Int, pageSize: Int = PAGE_SIZE): List<SamsungProduct> {
-        val (profile, region) = requestContext()
+        val [profile, region] = requestContext()
         return search(profile, region, keyword, page, pageSize)
     }
 
@@ -81,7 +82,7 @@ internal class SamsungApi(
     }
 
     suspend fun detail(ref: SamsungProductRef): SamsungProductDetail = coroutineScope {
-        val (profile, region) = requestContext(ref)
+        val [profile, region] = requestContext(ref)
         val mainParams = linkedMapOf(
             "GUID" to ref.guid,
             "productID" to ref.productId,
@@ -120,7 +121,7 @@ internal class SamsungApi(
 
     suspend fun updates(installed: List<InstalledPackage>): List<SamsungProduct> {
         if (installed.isEmpty()) return emptyList()
-        val (profile, region) = requestContext()
+        val [profile, region] = requestContext()
         val loadApp = installed.joinToString("||") { item ->
             if (item.isSystemApp || item.installOrigin.equals("PRELOAD", true)) {
                 "${item.packageName}@@${item.versionCode}@0@${item.installedBy.takeUnless { it == "0" }.orEmpty()}@N"
@@ -158,7 +159,7 @@ internal class SamsungApi(
         installed: InstalledPackage?,
         targetVersionCode: Long,
     ): SamsungDownload {
-        val (profile, region) = requestContext(ref)
+        val [profile, region] = requestContext(ref)
         if (ref.linkProduct) return tencentDownload(profile, region, ref, installed, targetVersionCode)
         val detail = detail(ref)
         val localInstalled = installed?.takeIf { it.versionCode > 0L }
@@ -259,7 +260,7 @@ internal class SamsungApi(
     }
 
     suspend fun editorialList(page: Int, pageSize: Int): Pair<List<Map<String, String>>, Boolean> {
-        val (profile, region) = requestContext()
+        val [profile, region] = requestContext()
         val start = page.coerceAtLeast(0) * pageSize + 1
         val params = linkedMapOf(
             "startNum" to start.toString(),
@@ -272,7 +273,7 @@ internal class SamsungApi(
     }
 
     suspend fun editorialDetail(assetId: String): List<Map<String, String>> {
-        val (profile, region) = requestContext()
+        val [profile, region] = requestContext()
         val params = linkedMapOf(
             "assetID" to assetId,
             "deviceWidth" to "1080",

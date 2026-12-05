@@ -163,10 +163,9 @@ internal class UpdatePreferencesRepositoryImpl(
     override suspend fun setFDroidMirror(value: top.app.market.domain.model.preference.FDroidMirror) =
         preferences.put(UpdatePreferenceKeys.FDroidMirror, value.token)
 
-    override fun isIgnored(app: MarketAppInfo): Boolean {
-        if (_permanentIgnores.value.any { it.packageName == app.packageName }) return true
-        return _onceIgnores.value.any { it.packageName == app.packageName && it.versionCode == app.versionCode }
-    }
+    override fun isIgnored(app: MarketAppInfo): Boolean =
+        _permanentIgnores.value.any { it.packageName == app.packageName } ||
+            _onceIgnores.value.any { it.packageName == app.packageName && it.versionCode == app.versionCode }
 
     override suspend fun ignorePermanently(app: MarketAppInfo) = ignoreMutex.withLock {
         val once = readIgnored(UpdatePreferenceKeys.OnceIgnores).filterNot { it.packageName == app.packageName }

@@ -1,4 +1,5 @@
-﻿package top.app.market.patch
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.patch
 
 // SFPat21& 增量补丁应用；内层 HDIFFSF20 的 packUInt/cover/rle0 语义依据 MIT HDiffPatch。
 
@@ -506,8 +507,8 @@ internal fun codec7Encode(norm: Buf, from: Int, until: Int, bw: BitWriter) {
     var cacheBase = -1
     var cacheEnd = -1
     fun at(idx: Int): Int {
-        if (idx < from || idx >= until) fail("norm stream truncated")
-        if (idx < cacheBase || idx >= cacheEnd) {
+        if (idx !in from until until) fail("norm stream truncated")
+        if (idx !in cacheBase until cacheEnd) {
             cacheBase = idx
             cacheEnd = minOf(until, idx + cache.size)
             norm.copyInto(cache, 0, cacheBase, cacheEnd)
@@ -662,7 +663,7 @@ internal class RecordLayout(recs: List<Record>, archiveSize: Int) {
             if (x.f26 != 1) fail("unsupported record variant ${x.f26}")
             val s = ((x.startBit + 7) ushr 3).toInt()
             val e = ((x.endBit + 7) ushr 3).toInt()
-            if (s < prevEnd || s > archiveSize) fail("bad record range")
+            if (s !in prevEnd..archiveSize) fail("bad record range")
             normOff[k] = off
             off += (s - prevEnd) + x.normLen
             byteStart[k] = s
@@ -756,7 +757,7 @@ internal class Rle0(private val b: Buf, private var i: Int, private val end: Int
     private var cacheEnd = -1
 
     private fun data(idx: Int): Int {
-        if (idx < cacheBase || idx >= cacheEnd) {
+        if (idx !in cacheBase until cacheEnd) {
             cacheBase = idx
             cacheEnd = minOf(end, idx + cache.size)
             b.copyInto(cache, 0, cacheBase, cacheEnd)
@@ -856,7 +857,7 @@ internal fun applyInner(diff: Buf, old: Buf, coverCount: Long, out: BufSink) {
             if (length > 0) {
                 val a = oldPos
                 val b = oldPos + length
-                if (a < 0 || b < a || b > old.size) fail("cover out of old range")
+                if (a !in 0..old.size || b !in a..old.size) fail("cover out of old range")
                 // 覆盖段分块经堆内应用 RLE 后落盘，Rle0 状态跨块延续
                 var cp = a.toInt()
                 val ce = b.toInt()
@@ -1190,7 +1191,7 @@ object HDiffCore {
         if (h.tblUncompressed > Int.MAX_VALUE) fail("decoded block too large")
         val tbl = BufSink(Buf.allocate(h.tblUncompressed.toInt()))
         zstdDecode(zstd, tblSrc, tbl)
-        val (ta, tb) = decodeTables(tbl.buf, h.countA, h.countB)
+        val [ta, tb] = decodeTables(tbl.buf, h.countA, h.countB)
 
         val ih = parseInner(patch, h.innerPos)
         if (!ih.compressTypeZstd) fail("unsupported inner compressor")

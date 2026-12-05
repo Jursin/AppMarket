@@ -9,6 +9,7 @@ import top.app.market.viewmodel.DeviceProfileViewModel
 import top.app.market.viewmodel.DownloadingAppsViewModel
 import top.app.market.viewmodel.HistoricalVersionsViewModel
 import top.app.market.viewmodel.IgnoredAppsViewModel
+import top.app.market.viewmodel.InstalledAppsViewModel
 import top.app.market.viewmodel.InstallerSettingsViewModel
 import top.app.market.viewmodel.SearchViewModel
 import top.app.market.viewmodel.ThemeSettingsViewModel
@@ -22,6 +23,7 @@ val viewModelModule = module {
     viewModelOf(::SearchViewModel)
     viewModelOf(::DownloadingAppsViewModel)
     viewModelOf(::InstallerSettingsViewModel)
+    viewModelOf(::InstalledAppsViewModel)
     viewModelOf(::IgnoredAppsViewModel)
     viewModelOf(::HistoricalVersionsViewModel)
     viewModelOf(::DeviceProfileViewModel)

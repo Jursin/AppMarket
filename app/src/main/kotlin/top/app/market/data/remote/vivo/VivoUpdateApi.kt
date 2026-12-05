@@ -369,7 +369,7 @@ internal fun vivoPackagesValue(installed: List<InstalledPackage>): String =
 
 internal fun parseVivoUpdateResponse(json: JsonObject): List<VivoUpdateEntry> {
     val value = json.arr("value") ?: return emptyList()
-    return (0 until value.size).mapNotNull { index ->
+    return value.indices.mapNotNull { index ->
         val item = value.objAt(index) ?: return@mapNotNull null
         val packageName = item.str("package_name").trim()
         if (packageName.isBlank()) return@mapNotNull null
@@ -417,7 +417,7 @@ internal fun parseVivoSelfUpdateResponse(json: JsonObject): VivoSelfUpdateEntry?
 
 internal fun parseVivoSupportPackages(json: JsonObject): List<VivoSupportEntry> {
     val data = json.arr("data") ?: return emptyList()
-    return (0 until data.size).mapNotNull { index ->
+    return data.indices.mapNotNull { index ->
         val item = data.objAt(index) ?: return@mapNotNull null
         val packageName = item.str("pkgName").trim()
         if (packageName.isBlank()) return@mapNotNull null
@@ -431,7 +431,7 @@ internal fun parseVivoSupportPackages(json: JsonObject): List<VivoSupportEntry> 
 
 internal fun parseVivoSummaryResponse(json: JsonObject): List<VivoSummaryEntry> {
     val value = json.arr("value") ?: return emptyList()
-    return (0 until value.size).mapNotNull { index ->
+    return value.indices.mapNotNull { index ->
         val item = value.objAt(index) ?: return@mapNotNull null
         val packageName = item.str("packageName").trim()
         if (packageName.isBlank()) return@mapNotNull null

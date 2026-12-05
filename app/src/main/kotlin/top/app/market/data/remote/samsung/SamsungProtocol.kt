@@ -1,4 +1,5 @@
-﻿package top.app.market.data.remote.samsung
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.data.remote.samsung
 
 import top.app.market.data.platform.sha256
 import top.app.market.domain.model.profile.MarketProfile

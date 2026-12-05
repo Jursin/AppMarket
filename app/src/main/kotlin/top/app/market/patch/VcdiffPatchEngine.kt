@@ -1,4 +1,5 @@
-﻿package top.app.market.patch
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.patch
 
 import java.io.BufferedInputStream
 import java.io.EOFException
@@ -77,7 +78,7 @@ internal object VcdiffPatchEngine {
         checkedRange(sourcePosition, sourceLength, availableSource, "source segment")
 
         val deltaLength = reader.varInt("delta encoding length")
-        if (deltaLength <= 0L || deltaLength > MAX_DELTA_ENCODING) {
+        if (deltaLength !in 1L..MAX_DELTA_ENCODING) {
             throw HDiffPatchException("invalid VCDIFF delta encoding length: $deltaLength")
         }
         val deltaStart = reader.count
@@ -220,13 +221,13 @@ internal object VcdiffPatchEngine {
         private var nextNear = 0
 
         fun decode(mode: Int, here: Long, input: ByteCursor): Long {
-            val address = when {
-                mode == 0 -> input.varInt("COPY address")
-                mode == 1 -> here - input.varInt("COPY here address")
-                mode in 2 until 2 + NEAR_SIZE ->
+            val address = when (mode) {
+                0 -> input.varInt("COPY address")
+                1 -> here - input.varInt("COPY here address")
+                in 2 until 2 + NEAR_SIZE ->
                     checkedAdd(near[mode - 2], input.varInt("COPY near address"), "COPY address")
 
-                mode in 2 + NEAR_SIZE until 2 + NEAR_SIZE + SAME_SIZE ->
+                in 2 + NEAR_SIZE until 2 + NEAR_SIZE + SAME_SIZE ->
                     same[(mode - 2 - NEAR_SIZE) * 256 + input.byte()]
 
                 else -> throw HDiffPatchException("invalid VCDIFF COPY mode: $mode")

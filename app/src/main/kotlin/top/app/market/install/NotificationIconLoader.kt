@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.LruCache
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
@@ -53,7 +54,7 @@ internal class NotificationIconLoader(private val context: Context) {
             Bitmap.createBitmap(this, (width - sourceSize) / 2, (height - sourceSize) / 2, sourceSize, sourceSize)
         }
         val size = minOf(sourceSize, ICON_SIZE_PX)
-        val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val output = createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val radius = size * radiusFraction
         val shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
             if (size != sourceSize) {

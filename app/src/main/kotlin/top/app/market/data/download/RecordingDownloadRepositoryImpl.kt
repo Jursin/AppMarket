@@ -9,7 +9,6 @@ import top.app.market.domain.repository.DownloadRepository
 import top.app.market.domain.repository.PackageRepository
 import top.app.market.domain.repository.UpdateHistoryRepository
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 /** 更新日志入库前的截断长度，控制单键 JSON 体积。 */
 private const val MaxChangeLogLength = 500
@@ -103,5 +102,4 @@ internal class RecordingDownloadRepositoryImpl(
     }
 }
 
-@OptIn(ExperimentalTime::class)
 private fun nowEpochMillis(): Long = Clock.System.now().toEpochMilliseconds()

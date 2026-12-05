@@ -112,7 +112,7 @@ internal data class VivoAuroraEntry(
 
 internal fun parseVivoAuroraList(json: JsonObject): List<VivoAuroraPeriod> {
     val value = json.arr("value") ?: return emptyList()
-    return (0 until value.size).mapNotNull { index ->
+    return value.indices.mapNotNull { index ->
         val item = value.objAt(index) ?: return@mapNotNull null
         val numberId = item.long("numberId")
         if (numberId <= 0L) return@mapNotNull null
@@ -123,12 +123,12 @@ internal fun parseVivoAuroraList(json: JsonObject): List<VivoAuroraPeriod> {
 internal fun parseVivoAuroraPage(json: JsonObject): List<VivoAuroraPeriod> {
     val value = json.obj("value") ?: return emptyList()
     val periods = value.arr("list") ?: return emptyList()
-    return (0 until periods.size).mapNotNull { index ->
+    return periods.indices.mapNotNull { index ->
         val period = periods.objAt(index) ?: return@mapNotNull null
         val numberId = period.long("numberId")
         if (numberId <= 0L) return@mapNotNull null
         val data = period.arr("data") ?: JsonArray(emptyList())
-        val entries = (0 until data.size).mapNotNull { dataIndex ->
+        val entries = data.indices.mapNotNull { dataIndex ->
             val item = data.objAt(dataIndex) ?: return@mapNotNull null
             val app = item.obj("app")?.let(::parseVivoAuroraApp) ?: return@mapNotNull null
             VivoAuroraEntry(

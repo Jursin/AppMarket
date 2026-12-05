@@ -1,6 +1,8 @@
 ﻿package top.app.market.data.install
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 
@@ -14,6 +16,7 @@ object HyperOsFocusCapability {
             Settings.System.getInt(context.contentResolver, FOCUS_PROTOCOL_KEY, 0)
         }.getOrDefault(0)
 
+    @SuppressLint("PrivateApi")
     fun supportsIsland(): Boolean =
         runCatching {
             val clazz = Class.forName("android.os.SystemProperties")
@@ -22,7 +25,7 @@ object HyperOsFocusCapability {
         }.getOrDefault(false)
 
     fun hasFocusPermission(context: Context): Boolean =
-        runCatching {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && runCatching {
             val extras = Bundle().apply { putString("package", context.packageName) }
             context.contentResolver.call(FOCUS_PERMISSION_AUTHORITY, "canShowFocus", null, extras)
                 ?.getBoolean("canShowFocus", false) ?: false

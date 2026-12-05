@@ -20,6 +20,12 @@ data class InstalledPackage(
     val installOrigin: String = "",
     /** User-visible application label, used to resolve hidden store entries by local name. */
     val displayName: String = "",
+    /** Combined APK size in bytes, used by the installed-apps size sort. */
+    val apkSizeBytes: Long = 0L,
+    /** PackageInfo.firstInstallTime, in epoch milliseconds. */
+    val firstInstallTime: Long = 0L,
+    /** PackageInfo.lastUpdateTime, in epoch milliseconds. */
+    val lastUpdateTime: Long = 0L,
     /** SHA-256 of the current X.509 signing certificate. */
     val signerSha256: String = "",
     /** SHA-256 signing-certificate history, including the current signer. */

@@ -42,7 +42,7 @@ internal class HuaweiRepositoryImpl(
     private val updatesByPackage = mutableMapOf<String, HuaweiUpdateRecord>()
 
     override suspend fun search(keyword: String, page: Int): SearchPage {
-        val (records, hasMore) = api.search(keyword, page)
+        val [records, hasMore] = api.search(keyword, page)
         val items = records.map { record -> toApp(record).also { remember(it, record) } }
         return SearchPage(
             items = if (updatePreferences.currentRemoveSearchAds()) {
@@ -55,7 +55,7 @@ internal class HuaweiRepositoryImpl(
     }
 
     override suspend fun rankedApps(games: Boolean, page: Int): SearchPage {
-        val (records, hasMore) = api.ranking(games, page)
+        val [records, hasMore] = api.ranking(games, page)
         return SearchPage(
             items = records.map { record -> toApp(record).also { remember(it, record) } },
             hasMore = hasMore,

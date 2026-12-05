@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,7 +36,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -121,12 +121,14 @@ import top.app.market.ui.component.AppAsyncImage
 import top.app.market.ui.component.AppButton
 import top.app.market.ui.component.AppIcon
 import top.app.market.ui.component.AppVideoViewer
-import top.app.market.ui.component.CollapsibleMarketScaffold
+import top.app.market.ui.component.CardCornerRadius
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.LocalGlassBackdrop
+import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.RelatedAppsCard
-import top.app.market.ui.component.CardCornerRadius
+import top.app.market.ui.component.appOutlinedButtonBorder
+import top.app.market.ui.component.appOutlinedButtonColors
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.actionKind
@@ -151,6 +153,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
@@ -284,23 +287,23 @@ fun AppDetailScreen(
         val screenshots = current?.screenshots ?: return@LaunchedEffect
         val imageLoader = SingletonImageLoader.get(platformContext)
         val slots = Semaphore(SCREENSHOT_RATIO_CONCURRENCY)
-        for (shot in screenshots) {
-            if (screenshotRatios.containsKey(shot.url)) continue
+        for ([url, orientation] in screenshots) {
+            if (screenshotRatios.containsKey(url)) continue
             launch {
                 val image = slots.withPermit {
                     withTimeoutOrNull(SCREENSHOT_RATIO_TIMEOUT_MS.milliseconds) {
                         imageLoader.execute(
                             ImageRequest.Builder(platformContext)
-                                .data(shot.url)
+                                .data(url)
                                 .size(SCREENSHOT_RATIO_SAMPLE_PX)
                                 .build()
                         ).image
                     }
                 }
-                screenshotRatios[shot.url] = if (image != null && image.width > 0 && image.height > 0) {
+                screenshotRatios[url] = if (image != null && image.width > 0 && image.height > 0) {
                     image.width.toFloat() / image.height
                 } else {
-                    screenshotAspectRatio(shot.orientation)
+                    screenshotAspectRatio(orientation)
                 }
             }
         }
@@ -312,90 +315,26 @@ fun AppDetailScreen(
     val videoCardBounds = remember { mutableStateMapOf<String, Rect>() }
 
     val backdrop = rememberBlurBackdrop()
-    // ⋮ 菜单：锚点在顶栏 / 展开头部，弹窗提升到页面根 Box（与 Demo 的 GlassPageHost 一致）
+    // ⋮ 菜单：锚点在顶栏，弹窗提升到页面根 Box（与 Demo 的 GlassPageHost 一致）
     val topBarMoreAnchor = rememberGlassPopupAnchor()
     var topBarMoreMenu by remember { mutableStateOf(false) }
-    val headingMoreAnchor = rememberGlassPopupAnchor()
-    var headingMoreMenu by remember { mutableStateOf(false) }
 
-    SelectionContainer(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
-            CollapsibleMarketScaffold(
+            MarketScaffold(
                 title = collapsedTitle,
                 onBack = onBack,
                 backdrop = backdrop,
+                expandable = false,
+                titleOnlyWhenScrolled = true,
                 actions = {
-                    if (current != null && actionKind != null) {
-                        DetailActionButton(
-                            packageName = current.app.packageName,
-                            actionText = actionText,
-                            actionKind = actionKind,
-                            downloadStateProvider = currentDownloadState,
-                            enabled = actionKind == AppActionKind.OPEN || !current.app.isDownloadBlocked(),
-                            onAction = {
-                                when (actionKind) {
-                                    AppActionKind.OPEN -> viewModel.openApp(current.app)
-                                    AppActionKind.INSTALL, AppActionKind.UPDATE -> viewModel.install(current.app)
-                                    AppActionKind.RESERVE -> Unit
-                                }
-                            },
-                            onResumeDownload = {
-                                when (actionKind) {
-                                    AppActionKind.OPEN -> viewModel.redownload(current.app)
-                                    AppActionKind.INSTALL, AppActionKind.UPDATE -> viewModel.install(current.app)
-                                    AppActionKind.RESERVE -> Unit
-                                }
-                            },
-                            onInstallDownloaded = viewModel::installDownloaded,
-                            onCancel = viewModel::cancelDownload,
-                            minHeight = 32.dp,
-                        )
-                    }
                     if (current != null) {
                         DetailMoreMenuButton(
                             anchor = topBarMoreAnchor,
                             showMenu = topBarMoreMenu,
                             onShowMenuChange = { topBarMoreMenu = it },
-                            modifier = Modifier.padding(start = 8.dp),
+                            glass = true,
                         )
-                    }
-                },
-                expandedContent = {
-                    if (current != null && actionKind != null) {
-                        Box(Modifier.padding(bottom = 12.dp)) {
-                            AppDetailHeading(
-                                detail = current,
-                                actionText = actionText,
-                                actionKind = actionKind,
-                                downloadStateProvider = currentDownloadState,
-                                onAction = {
-                                    when (actionKind) {
-                                        AppActionKind.OPEN -> viewModel.openApp(current.app)
-                                        AppActionKind.INSTALL, AppActionKind.UPDATE -> viewModel.install(
-                                            current.app
-                                        )
-
-                                        AppActionKind.RESERVE -> Unit
-                                    }
-                                },
-                                onResumeDownload = {
-                                    when (actionKind) {
-                                        AppActionKind.OPEN -> viewModel.redownload(current.app)
-                                        AppActionKind.INSTALL, AppActionKind.UPDATE -> viewModel.install(
-                                            current.app
-                                        )
-
-                                        AppActionKind.RESERVE -> Unit
-                                    }
-                                },
-                                onInstallDownloaded = viewModel::installDownloaded,
-                                onCancel = viewModel::cancelDownload,
-                                onSaveImage = saveImage,
-                                moreAnchor = headingMoreAnchor,
-                                moreMenuShow = headingMoreMenu,
-                                onMoreMenuChange = { headingMoreMenu = it },
-                            )
-                        }
                     }
                 },
             ) { innerPadding, backdropModifier, scrollBehavior ->
@@ -404,7 +343,8 @@ fun AppDetailScreen(
                     start = innerPadding.calculateStartPadding(layoutDirection),
                     end = innerPadding.calculateEndPadding(layoutDirection),
                     top = innerPadding.calculateTopPadding() + PageVerticalPadding,
-                    bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
+                    // 为底部悬浮整行安装按钮留出空间（按钮 48dp + 上下 12dp + 余量）。
+                    bottom = innerPadding.calculateBottomPadding() + 84.dp,
                 )
                 Crossfade(
                     targetState = phase,
@@ -461,6 +401,47 @@ fun AppDetailScreen(
                 }
             }
 
+            // 底部悬浮整行安装按钮：圆角/边距与项目统一，下边距对齐底部导航。
+            if (phase == DetailPhase.Content && current != null && actionKind != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                ) {
+                    DetailActionButton(
+                        packageName = current.app.packageName,
+                        actionText = actionText,
+                        actionKind = actionKind,
+                        downloadStateProvider = currentDownloadState,
+                        enabled = actionKind == AppActionKind.OPEN || !current.app.isDownloadBlocked(),
+                        onAction = {
+                            when (actionKind) {
+                                AppActionKind.OPEN -> viewModel.openApp(current.app)
+                                AppActionKind.INSTALL, AppActionKind.UPDATE -> viewModel.install(
+                                    current.app)
+                                AppActionKind.RESERVE -> Unit
+                            }
+                        },
+                        onResumeDownload = {
+                            when (actionKind) {
+                                AppActionKind.OPEN -> viewModel.redownload(current.app)
+                                AppActionKind.INSTALL, AppActionKind.UPDATE -> viewModel.install(
+                                    current.app)
+                                AppActionKind.RESERVE -> Unit
+                            }
+                        },
+                        onInstallDownloaded = viewModel::installDownloaded,
+                        onCancel = viewModel::cancelDownload,
+                        minHeight = 48.dp,
+                        cornerRadius = CardCornerRadius,
+                        filled = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
             current?.takeIf { expandedScreenshot >= 0 && it.screenshots.isNotEmpty() }?.let { detail ->
                 ScreenshotViewer(
                     screenshots = detail.screenshots,
@@ -487,21 +468,6 @@ fun AppDetailScreen(
                 show = topBarMoreMenu,
                 onDismissRequest = { topBarMoreMenu = false },
                 anchor = topBarMoreAnchor,
-                backdrop = backdrop,
-                canOpenOtherAppStore = canOpenOtherAppStore,
-                canRedownload = canRedownload,
-                canCancelDownload = canCancelDownload,
-                onShare = shareApp,
-                onOpenOtherAppStore = {
-                    current?.app?.packageName?.let { openInOtherAppStore(it) }
-                },
-                onRedownload = { current?.app?.let { viewModel.redownload(it) } },
-                onClearDownload = { current?.app?.packageName?.let { viewModel.clearDownload(it) } },
-            )
-            DetailMoreMenuPopup(
-                show = headingMoreMenu,
-                onDismissRequest = { headingMoreMenu = false },
-                anchor = headingMoreAnchor,
                 backdrop = backdrop,
                 canOpenOtherAppStore = canOpenOtherAppStore,
                 canRedownload = canRedownload,
@@ -585,6 +551,12 @@ private fun AppDetailContent(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        item(key = "heading") {
+            AppDetailHeading(
+                detail = current,
+                onSaveImage = saveImage,
+            )
+        }
         item(key = "stats") {
             AppDetailStatsRow(
                 rating = formatRating(current.app.ratingScore),
@@ -595,7 +567,7 @@ private fun AppDetailContent(
                 downloadsLabel = downloadCountLabel,
                 appSize = formatSize(current.app.apkSize).ifBlank { "--" },
                 appSizeLabel = appSizeLabel,
-                ageClassification = current.ageClassification,
+                ageClassification = formatAgeClassification(current.ageClassification),
                 ageLabel = ageLabel,
                 onReviewsClick = if (current.comments.isNotEmpty()) {
                     { showCommentsSheet = true }
@@ -606,7 +578,7 @@ private fun AppDetailContent(
         }
 
         val showPromotionsSection = showPromotions && current.promotions.isNotEmpty()
-        if (showPromotionsSection || current.videos.isNotEmpty() || current.screenshots.isNotEmpty() || introduction.isNotBlank()) {
+        if (showPromotionsSection || current.videos.isNotEmpty() || current.screenshots.isNotEmpty() || introduction.isNotBlank() || current.changeLog.isNotBlank()) {
             item(key = "preview") {
                 PreviewAndIntroductionSection(
                     current = current,
@@ -667,7 +639,7 @@ private fun AppDetailContent(
                                 onValueClick = { uriHandler.openUri(current.privacyUrl) },
                             )
                         }
-                        if (current.app.source == AppSource.WANDOUJIA) {
+                        if (current.app.packageName.isNotBlank()) {
                             InfoLine(
                                 label = historicalVersionsLabel,
                                 value = historicalVersionsSummary,
@@ -917,13 +889,13 @@ private fun DetailStat(
             Text(
                 text = value,
                 color = MiuixTheme.colorScheme.onSurface,
-                style = MiuixTheme.textStyles.main.copy(lineHeight = 20.sp),
+                style = MiuixTheme.textStyles.body1.copy(lineHeight = 18.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (showStar) {
                 Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Starred),
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Unstar),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.size(16.dp)
@@ -1059,6 +1031,18 @@ private fun PreviewAndIntroductionSection(
                 )
                 IntroductionSummary(
                     text = introduction,
+                )
+            }
+        }
+
+        if (current.changeLog.isNotBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallTitle(
+                    text = stringResource(R.string.change_log),
+                    insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
+                )
+                IntroductionSummary(
+                    text = current.changeLog,
                 )
             }
         }
@@ -1256,7 +1240,7 @@ private fun PromotionDetails(
                     )
                 }
                 if (promotion.description.isNotBlank()) {
-                    SelectionContainer(
+                    Box(
                         modifier = Modifier
                             .heightIn(max = 160.dp)
                             .verticalScroll(rememberScrollState()),
@@ -1385,23 +1369,13 @@ private fun DetailSection(
 @Composable
 private fun AppDetailHeading(
     detail: AppDetail,
-    actionText: String,
-    actionKind: AppActionKind,
-    downloadStateProvider: State<DownloadState?>,
-    onAction: () -> Unit,
-    onResumeDownload: () -> Unit,
-    onInstallDownloaded: (String) -> Unit,
-    onCancel: (String) -> Unit,
     onSaveImage: (String, String) -> Unit,
-    moreAnchor: GlassPopupAnchor,
-    moreMenuShow: Boolean,
-    onMoreMenuChange: (Boolean) -> Unit,
 ) {
+    // 安装/更多按钮已移到顶栏与页面底部悬浮条，这里只保留图标、名称与发布者。
     Row(
         modifier = Modifier
             .padding(top = 12.dp)
-            .padding(horizontal = 12.dp)
-            .height(IntrinsicSize.Min),
+            .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1417,50 +1391,24 @@ private fun AppDetailHeading(
             )
         }
         Column(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.weight(1f, fill = false),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.Start,
         ) {
-            Column {
-                Text(
-                    text = appDisplayName(detail.app.displayName, detail.app.source),
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                    color = MiuixTheme.colorScheme.onSurface,
-                    style = MiuixTheme.textStyles.title2.copy(lineHeight = 30.sp),
-                    maxLines = 1,
-                )
-                Text(
-                    text = detail.app.publisherName.ifBlank { detail.app.packageName },
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                    style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
-                    maxLines = 1,
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DetailActionButton(
-                    packageName = detail.app.packageName,
-                    actionText = actionText,
-                    actionKind = actionKind,
-                    downloadStateProvider = downloadStateProvider,
-                    enabled = actionKind == AppActionKind.OPEN || !detail.app.isDownloadBlocked(),
-                    onAction = onAction,
-                    onResumeDownload = onResumeDownload,
-                    onInstallDownloaded = onInstallDownloaded,
-                    onCancel = onCancel,
-                    minHeight = 32.dp,
-                )
-                DetailMoreMenuButton(
-                    anchor = moreAnchor,
-                    showMenu = moreMenuShow,
-                    onShowMenuChange = onMoreMenuChange,
-                )
-            }
+            Text(
+                text = appDisplayName(detail.app.displayName, detail.app.source),
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                color = MiuixTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title2.copy(lineHeight = 30.sp),
+                maxLines = 1,
+            )
+            Text(
+                text = detail.app.publisherName.ifBlank { detail.app.packageName },
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -1472,24 +1420,43 @@ private fun DetailMoreMenuButton(
     showMenu: Boolean,
     onShowMenuChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    glass: Boolean = false,
 ) {
-    IconButton(
-        onClick = { onShowMenuChange(true) },
-        holdDownState = showMenu,
-        backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
-        cornerRadius = 100.dp,
-        minHeight = 32.dp,
-        minWidth = 32.dp,
-        modifier = modifier.glassPopupAnchor(anchor, cornerRadius = 100.dp),
-    ) {
-        Icon(
-            imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-            contentDescription = stringResource(R.string.more_options),
-            tint = MiuixTheme.colorScheme.onSecondaryVariant,
-            modifier = Modifier
-                .size(20.dp)
-                .glassPopupAnchorContent(anchor),
-        )
+    val iconTint = if (glass) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSecondaryVariant
+    val iconModifier = Modifier
+        .size(28.dp)
+        .glassPopupAnchorContent(anchor)
+    val anchorModifier = modifier.glassPopupAnchor(anchor, cornerRadius = 100.dp)
+    // 顶栏对齐 Demo：使用 GlassIconButton（自动继承顶栏玻璃材质），图标 28dp + onSurface。
+    if (glass) {
+        GlassIconButton(
+            onClick = { onShowMenuChange(true) },
+            modifier = anchorModifier,
+        ) {
+            Icon(
+                imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
+                contentDescription = stringResource(R.string.more_options),
+                tint = iconTint,
+                modifier = iconModifier,
+            )
+        }
+    } else {
+        IconButton(
+            onClick = { onShowMenuChange(true) },
+            holdDownState = showMenu,
+            backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
+            cornerRadius = 100.dp,
+            minHeight = 32.dp,
+            minWidth = 32.dp,
+            modifier = anchorModifier,
+        ) {
+            Icon(
+                imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
+                contentDescription = stringResource(R.string.more_options),
+                tint = iconTint,
+                modifier = iconModifier,
+            )
+        }
     }
 }
 
@@ -1565,30 +1532,52 @@ private fun DetailActionButton(
     actionText: String,
     actionKind: AppActionKind,
     downloadStateProvider: State<DownloadState?>,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onAction: () -> Unit,
     onResumeDownload: () -> Unit,
     onInstallDownloaded: (String) -> Unit,
     onCancel: (String) -> Unit,
     minHeight: Dp,
-    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 100.dp,
+    filled: Boolean = false,
 ) {
     val downloadState = downloadStateProvider.value
     if (downloadState == null) {
-        AppButton(
-            text = actionText,
-            onClick = onAction,
-            enabled = enabled && actionKind != AppActionKind.RESERVE,
-            colors = if (actionKind == AppActionKind.OPEN || actionKind == AppActionKind.RESERVE) {
-                ButtonDefaults.buttonColors()
-            } else {
-                ButtonDefaults.buttonColorsPrimary()
-            },
-            cornerRadius = 100.dp,
-            minHeight = minHeight,
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-            modifier = modifier,
-        )
+        if (filled) {
+            AppButton(
+                text = actionText,
+                onClick = onAction,
+                enabled = enabled && actionKind != AppActionKind.RESERVE,
+                colors = ButtonDefaults.buttonColorsPrimary(),
+                cornerRadius = cornerRadius,
+                minHeight = minHeight,
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                modifier = modifier,
+            )
+        } else {
+            val neutral = actionKind == AppActionKind.OPEN || actionKind == AppActionKind.RESERVE
+            AppButton(
+                text = actionText,
+                onClick = onAction,
+                enabled = enabled && actionKind != AppActionKind.RESERVE,
+                colors = if (neutral) {
+                    ButtonDefaults.buttonColors(
+                        color = Color.Transparent,
+                        contentColor = MiuixTheme.colorScheme.onSurface,
+                    )
+                } else {
+                    appOutlinedButtonColors()
+                },
+                cornerRadius = cornerRadius,
+                minHeight = minHeight,
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                modifier = modifier.appOutlinedButtonBorder(
+                    enabled && actionKind != AppActionKind.RESERVE,
+                    cornerRadius,
+                ),
+            )
+        }
     } else {
         AppActionButton(
             packageName = packageName,
@@ -1602,6 +1591,8 @@ private fun DetailActionButton(
             onCancel = onCancel,
             minHeight = minHeight,
             insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            cornerRadius = cornerRadius,
+            filled = filled,
             modifier = modifier,
         )
     }
@@ -1924,3 +1915,12 @@ private fun InfoLine(
 
 private fun formatRating(score: Double): String =
     ((score * 10).roundToInt() / 10.0).toString()
+
+/** 年龄分级统一为 "XX+"：已是 N+ 的保持，纯数字补 "+"，无数字（空串）原样返回。 */
+private fun formatAgeClassification(value: String): String {
+    val trimmed = value.trim()
+    if (trimmed.isEmpty()) return ""
+    if (trimmed.endsWith("+")) return trimmed
+    val digits = trimmed.filter { it.isDigit() }
+    return if (digits.isEmpty()) trimmed else "$digits+"
+}

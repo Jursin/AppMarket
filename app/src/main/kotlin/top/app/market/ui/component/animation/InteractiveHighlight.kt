@@ -1,4 +1,5 @@
-﻿// Adapted from Kyant0/AndroidLiquidGlass — https://github.com/Kyant0/AndroidLiquidGlass (Apache 2.0).
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+// Adapted from Kyant0/AndroidLiquidGlass — https://github.com/Kyant0/AndroidLiquidGlass (Apache 2.0).
 // Mirrored from compose-miuix-ui example and KernelSU.
 
 package top.app.market.ui.component.animation
@@ -14,6 +15,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -30,7 +32,19 @@ internal class InteractiveHighlight(
     private val pressProgressAnimation = Animatable(0f, 0.001f)
     private val positionAnimation = Animatable(Offset.Zero, Offset.VectorConverter, Offset.VisibilityThreshold)
     private var startPosition = Offset.Zero
-    private val spotShader = if (isRuntimeShaderSupported()) RuntimeShader(SPOT_SHADER) else null
+    private val spotShader: RuntimeShader?
+    private val spotBrush: ShaderBrush?
+
+    init {
+        if (isRuntimeShaderSupported()) {
+            val shader = RuntimeShader(SPOT_SHADER)
+            spotShader = shader
+            spotBrush = shader.asBrush()
+        } else {
+            spotShader = null
+            spotBrush = null
+        }
+    }
 
     val modifier: Modifier = Modifier.drawWithContent {
         val progress = pressProgressAnimation.value
@@ -40,11 +54,13 @@ internal class InteractiveHighlight(
             val center = Offset(rawPosition.x.coerceIn(0f, size.width), rawPosition.y.coerceIn(0f, size.height))
             val radius = (size.minDimension * 1.2f).coerceAtLeast(1f)
             val spotColor = Color.White.copy(alpha = 0.12f * progress)
-            if (spotShader != null) {
-                spotShader.setColorUniform("color", spotColor)
-                spotShader.setFloatUniform("radius", radius)
-                spotShader.setFloatUniform("position", center.x, center.y)
-                drawRect(spotShader.asBrush(), blendMode = BlendMode.Plus)
+            val shader = spotShader
+            val brush = spotBrush
+            if (shader != null && brush != null) {
+                shader.setColorUniform("color", spotColor)
+                shader.setFloatUniform("radius", radius)
+                shader.setFloatUniform("position", center.x, center.y)
+                drawRect(brush, blendMode = BlendMode.Plus)
             } else {
                 drawRect(
                     brush = Brush.radialGradient(

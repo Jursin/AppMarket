@@ -198,7 +198,7 @@ internal object OppoDeltaPatchEngine {
         ranges.size == 1 && ranges.single() == TransformRange(TYPE_COPY, 0L, file.length())
 
     private fun checkedCount(value: Int, label: String): Int {
-        if (value < 0 || value > MAX_RECORD_COUNT) throw HDiffPatchException("invalid $label count: $value")
+        if (value !in 0..MAX_RECORD_COUNT) throw HDiffPatchException("invalid $label count: $value")
         return value
     }
 

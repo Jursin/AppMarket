@@ -1,6 +1,8 @@
+@file:Suppress("SameReturnValue")
 package top.app.market.domain.repository
 
 import top.app.market.domain.model.installer.InstallerAttributionMode
+import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
 
 /** Persisted installer settings and availability of platform-dependent installer options. */
@@ -9,6 +11,10 @@ interface InstallerPreferencesRepository {
     suspend fun setMode(mode: InstallerMode)
     suspend fun thirdPartyInstallerPackage(): String
     suspend fun setThirdPartyInstallerPackage(packageName: String)
+    suspend fun fallbackMode(): InstallerFallbackMode
+    suspend fun setFallbackMode(mode: InstallerFallbackMode)
+    suspend fun fallbackThirdPartyPackage(): String
+    suspend fun setFallbackThirdPartyPackage(packageName: String)
     suspend fun saveToDownloads(): Boolean
     suspend fun setSaveToDownloads(enabled: Boolean)
 
@@ -21,10 +27,6 @@ interface InstallerPreferencesRepository {
     fun deltaUpdateSupported(): Boolean
     suspend fun deltaUpdateEnabled(): Boolean
     suspend fun setDeltaUpdateEnabled(enabled: Boolean)
-
-    /** 增量回退全量时弹提示，用于暴露尚未实现的补丁格式分支。 */
-    suspend fun deltaFallbackNoticeEnabled(): Boolean
-    suspend fun setDeltaFallbackNoticeEnabled(enabled: Boolean)
 
     /** 设备支持焦点通知（OS2）或超级岛（OS3），控制开关显隐。 */
     fun focusNotificationSupported(): Boolean

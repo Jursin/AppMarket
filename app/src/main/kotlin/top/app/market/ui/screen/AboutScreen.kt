@@ -54,11 +54,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
 import top.app.market.R
 import top.app.market.platform.UiPlatform
-import top.app.market.ui.component.blur.ColorBlendToken
 import top.app.market.ui.component.CardCornerRadius
+import top.app.market.ui.component.blur.ColorBlendToken
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.component.blur.rememberBlurEnabled
 import top.app.market.ui.component.effect.BgEffectBackground
@@ -91,6 +90,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 fun AboutScreen(
+    updateViewModel: AppUpdateViewModel,
     onBack: () -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
     onOpenLicenses: () -> Unit = {},
@@ -137,6 +137,7 @@ fun AboutScreen(
                             painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
                             contentDescription = stringResource(R.string.back),
                             tint = colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp),
                         )
                     }
                 },
@@ -148,6 +149,7 @@ fun AboutScreen(
     ) { innerPadding ->
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             AboutContent(
+                updateViewModel = updateViewModel,
                 innerPadding = innerPadding,
                 scrollBehavior = scrollBehavior,
                 lazyListState = lazyListState,
@@ -161,6 +163,7 @@ fun AboutScreen(
 
 @Composable
 private fun AboutContent(
+    updateViewModel: AppUpdateViewModel,
     innerPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
     lazyListState: LazyListState,
@@ -169,7 +172,6 @@ private fun AboutContent(
     onOpenLicenses: () -> Unit,
 ) {
     val uiPlatform = koinInject<UiPlatform>()
-    val updateViewModel = koinViewModel<AppUpdateViewModel>()
     val isChecking by updateViewModel.isChecking.collectAsStateWithLifecycle()
     val alreadyLatestMsg = stringResource(R.string.already_latest_version)
     val checkFailedMsg = stringResource(R.string.check_update_failed)

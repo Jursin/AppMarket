@@ -1,4 +1,5 @@
-﻿package top.app.market.data.remote.xiaomi
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.data.remote.xiaomi
 
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header

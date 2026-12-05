@@ -1,4 +1,5 @@
-﻿package top.app.market.viewmodel
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.viewmodel
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -244,7 +245,7 @@ class SearchViewModel(
             var attempts = 0
             while (!addedAny && attempts < MAX_PAGES_PER_LOAD && paging.values.any { it.hasMore } && !superseded()) {
                 attempts++
-                val nextPages = paging.filterValues { it.hasMore }.mapValues { (_, state) -> state.page + 1 }
+                val nextPages = paging.filterValues { it.hasMore }.mapValues { [_, state] -> state.page + 1 }
                 val fetched = fetchPages(baseKeyword, nextPages)
                 if (fetched.values.none { it.isSuccess }) {
                     failed = true; break
@@ -271,7 +272,7 @@ class SearchViewModel(
                     addedAny || failed -> state.copy(loadingMore = false)
                     else -> state.copy(
                         loadingMore = false,
-                        paging = state.paging.mapValues { (_, value) -> value.copy(hasMore = false) },
+                        paging = state.paging.mapValues { [_, value] -> value.copy(hasMore = false) },
                     )
                 }
             }
@@ -281,9 +282,9 @@ class SearchViewModel(
     /** 各源并发取指定页，单源异常收进 Result 交调用方判定。 */
     private suspend fun fetchPages(keyword: String, pages: Map<AppSource, Int>): Map<AppSource, Result<SearchPage>> =
         coroutineScope {
-            pages.map { (source, page) ->
+            pages.map { [source, page] ->
                 source to async { runCatchingCancellable { searchSource(source, keyword, page) } }
-            }.associate { (source, deferred) -> source to deferred.await() }
+            }.associate { [source, deferred] -> source to deferred.await() }
         }
 
     private suspend fun searchSource(source: AppSource, keyword: String, page: Int): SearchPage = when (source) {
@@ -297,7 +298,7 @@ class SearchViewModel(
     private fun pagingOf(
         fetched: Map<AppSource, Result<SearchPage>>,
         pages: Map<AppSource, Int>,
-    ): Map<AppSource, SourcePaging> = fetched.mapNotNull { (source, result) ->
+    ): Map<AppSource, SourcePaging> = fetched.mapNotNull { [source, result] ->
         val page = result.getOrNull() ?: return@mapNotNull null
         source to SourcePaging(pages[source] ?: 0, page.hasMore)
     }.toMap()

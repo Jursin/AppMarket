@@ -29,11 +29,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.app.market.R
 import top.app.market.domain.model.installer.InstallerAttributionMode
+import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.ui.component.CardCornerRadius
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.blur.rememberBlurBackdrop
+import top.app.market.viewmodel.InstallerPickerTarget
 import top.app.market.viewmodel.InstallerSettingsViewModel
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
@@ -113,6 +115,58 @@ fun InstallerSettingsScreen(
             }
 
             if (state.mode == InstallerMode.ROOT || state.mode == InstallerMode.SHIZUKU) {
+                item(key = "fallback") {
+                    Card(modifier = Modifier.fillMaxWidth(), cornerRadius = CardCornerRadius) {
+                        val fallbackModes = listOf(
+                            InstallerFallbackMode.STANDARD,
+                            InstallerFallbackMode.THIRD_PARTY,
+                            InstallerFallbackMode.NONE,
+                        )
+                        val fallbackItems = listOf(
+                            stringResource(R.string.installer_fallback_standard),
+                            stringResource(R.string.installer_fallback_third_party),
+                            stringResource(R.string.installer_fallback_none),
+                        )
+                        val selectedFallbackInstaller = state.installerCandidates.firstOrNull {
+                            it.packageName == state.fallbackThirdPartyPackage
+                        }
+                        val fallbackSummary = when (state.fallbackMode) {
+                            InstallerFallbackMode.NONE ->
+                                stringResource(R.string.installer_fallback_none_summary)
+                            InstallerFallbackMode.STANDARD ->
+                                stringResource(R.string.installer_fallback_standard_summary)
+                            InstallerFallbackMode.THIRD_PARTY -> {
+                                val label = selectedFallbackInstaller?.label
+                                    ?: state.fallbackThirdPartyPackage.takeIf { it.isNotBlank() }
+                                if (label != null) {
+                                    stringResource(R.string.installer_fallback_third_party_summary, label)
+                                } else {
+                                    stringResource(R.string.installer_fallback_third_party_pick_hint)
+                                }
+                            }
+                        }
+                        GlassDropdownPreference(
+                            backdrop = backdrop,
+                            title = stringResource(R.string.installer_fallback),
+                            summary = fallbackSummary,
+                            items = fallbackItems,
+                            selectedIndex = fallbackModes.indexOf(state.fallbackMode).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                fallbackModes.getOrNull(index)?.let(viewModel::setFallbackMode)
+                            },
+                        )
+                        if (state.fallbackMode == InstallerFallbackMode.THIRD_PARTY) {
+                            ArrowPreference(
+                                title = stringResource(R.string.installer_fallback_third_party_pick_title),
+                                summary = selectedFallbackInstaller?.label
+                                    ?: state.fallbackThirdPartyPackage.ifBlank {
+                                        stringResource(R.string.installer_fallback_third_party_pick_hint)
+                                    },
+                                onClick = viewModel::showFallbackThirdPartyInstallerPicker,
+                            )
+                        }
+                    }
+                }
                 item(key = "attribution") {
                     Card(modifier = Modifier.fillMaxWidth(), cornerRadius = CardCornerRadius) {
                         val attributionModes = listOf(
@@ -216,9 +270,17 @@ fun InstallerSettingsScreen(
         }
     }
 
+    val isPickingFallback = state.installerPickerTarget == InstallerPickerTarget.FALLBACK
+    val selectedPickerPackage = if (isPickingFallback) {
+        state.fallbackThirdPartyPackage
+    } else {
+        state.thirdPartyInstallerPackage
+    }
     GlassDialog(
         show = state.showInstallerPicker,
-        title = stringResource(R.string.installer_pick),
+        title = stringResource(
+            if (isPickingFallback) R.string.installer_fallback_third_party_pick_title else R.string.installer_pick
+        ),
         backdrop = backdrop,
         onDismissRequest = viewModel::dismissThirdPartyInstallerPicker,
         insideMargin = DpSize(0.dp, 24.dp),
@@ -244,7 +306,7 @@ fun InstallerSettingsScreen(
                         RadioButtonPreference(
                             title = candidate.label,
                             summary = candidate.packageName,
-                            selected = candidate.packageName == state.thirdPartyInstallerPackage,
+                            selected = candidate.packageName == selectedPickerPackage,
                             radioButtonLocation = RadioButtonLocation.End,
                             insideMargin = PaddingValues(24.dp, 16.dp),
                             onClick = { viewModel.selectThirdPartyInstaller(candidate) },
@@ -263,13 +325,11 @@ fun InstallerSettingsScreen(
 
     if (state.showCustomAttributionDialog) {
         val customState = rememberTextFieldState(initialText = state.attributionCustomPackage)
-        LaunchedEffect(state.showCustomAttributionDialog, state.attributionCustomPackage) {
-            if (state.showCustomAttributionDialog) {
-                customState.setTextAndPlaceCursorAtEnd(state.attributionCustomPackage)
-            }
+        LaunchedEffect(state.attributionCustomPackage) {
+            customState.setTextAndPlaceCursorAtEnd(state.attributionCustomPackage)
         }
         GlassDialog(
-            show = state.showCustomAttributionDialog,
+            show = true,
             title = stringResource(R.string.installer_attribution_custom_title),
             backdrop = backdrop,
             onDismissRequest = viewModel::dismissCustomAttributionDialog,

@@ -294,7 +294,7 @@ private fun JsonElement.collectHuaweiAppRecords(destination: MutableList<HuaweiA
 }
 
 private fun JsonObject.hasHuaweiUpdateEnvelope(): Boolean =
-    UPDATE_RESPONSE_COLLECTIONS.any(::containsKey)
+    UPDATE_RESPONSE_COLLECTIONS.any { containsKey(it) }
 
 private val UPDATE_RESPONSE_COLLECTIONS = setOf(
     "list",
@@ -389,7 +389,7 @@ private fun parseHuaweiLayoutRecord(value: JsonObject): HuaweiAppRecord? {
     )
 }
 
-private fun JsonArray?.objects(): List<JsonObject> = this?.mapNotNull { it as? JsonObject }.orEmpty()
+private fun JsonArray?.objects(): List<JsonObject> = this?.filterIsInstance<JsonObject>().orEmpty()
 
 private fun JsonArray?.strings(): List<String> = this?.mapNotNull {
     (it as? JsonPrimitive)?.contentOrNull
@@ -416,13 +416,12 @@ private fun JsonObject.huaweiAdFlag(): Boolean {
     return enabled("adFlag") || enabled("showAdTag")
 }
 
-private fun String.looksLikeAndroidPackage(): Boolean {
-    if (length !in 3..255 || startsWith('.') || endsWith('.') || '.' !in this) return false
-    return split('.').all { segment ->
-        segment.isNotEmpty() && (segment.first().isLetter() || segment.first() == '_') &&
-                segment.all { it.isLetterOrDigit() || it == '_' }
-    }
-}
+private fun String.looksLikeAndroidPackage(): Boolean =
+    length in 3..255 && !startsWith('.') && !endsWith('.') && '.' in this &&
+        split('.').all { segment ->
+            segment.isNotEmpty() && (segment.first().isLetter() || segment.first() == '_') &&
+                    segment.all { it.isLetterOrDigit() || it == '_' }
+        }
 
 internal fun String.isHuaweiSha256(): Boolean =
     length == 64 && all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }

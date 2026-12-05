@@ -1,5 +1,6 @@
 ﻿package top.app.market.install
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -26,6 +27,7 @@ internal class ExternalInstallerLauncherImpl(
         }
     }
 
+    @SuppressLint("RequestInstallPackagesPolicy")
     private fun launchSingle(packageName: String, uri: Uri) {
         val intents = listOf(
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, APK_MIME),

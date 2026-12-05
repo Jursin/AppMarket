@@ -28,6 +28,8 @@ data class MarketAppInfo(
     val source: AppSource = AppSource.XIAOMI,
     val category: String = "",
     val downloadCount: Long = 0L,
+    /** 应用更新时间（epoch 毫秒，0 表示无数据），用于更新列表展示。 */
+    val updateTime: Long = 0L,
 )
 
 fun MarketAppInfo.hasInstalledSplits(): Boolean =

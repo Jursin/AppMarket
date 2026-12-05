@@ -355,10 +355,10 @@ internal class ProfileRepositoryImpl(
         appSource: AppSource = AppSource.XIAOMI,
     ): MarketProfile = when (appSource) {
         AppSource.OPPO -> oppoPresetProfile(defaults, instanceId)
-        AppSource.VIVO -> vivoPresetProfile(defaults, instanceId)
+        AppSource.VIVO -> vivoPresetProfile(instanceId)
         AppSource.SAMSUNG -> samsungPresetProfile(defaults, instanceId)
-        AppSource.HONOR -> honorPresetProfile(defaults, instanceId)
-        AppSource.HUAWEI -> huaweiPresetProfile(defaults, instanceId)
+        AppSource.HONOR -> honorPresetProfile(instanceId)
+        AppSource.HUAWEI -> huaweiPresetProfile(instanceId)
         AppSource.XIAOMI, AppSource.WANDOUJIA, AppSource.TAPTAP, AppSource.BOX7723, AppSource.FDROID, AppSource.GOOGLE_PLAY, AppSource.TENCENT -> xiaomiPresetProfile(defaults, instanceId)
     }
 
@@ -450,7 +450,7 @@ internal class ProfileRepositoryImpl(
     )
 
     /** Captured Honor Magic7 preset used when current-device mode is unavailable. */
-    private fun honorPresetProfile(defaults: DeviceDefaults, instanceId: String): MarketProfile = MarketProfile(
+    private fun honorPresetProfile(instanceId: String): MarketProfile = MarketProfile(
         co = "CN",
         la = "zh",
         lo = "CN",
@@ -668,7 +668,6 @@ internal class ProfileRepositoryImpl(
 
 /** Stable anonymous Huawei profile used by the preset source. */
 internal fun huaweiPresetProfile(
-    @Suppress("UNUSED_PARAMETER") defaults: DeviceDefaults,
     instanceId: String,
 ): MarketProfile = MarketProfile(
     co = "CN",
@@ -700,7 +699,6 @@ internal fun huaweiPresetProfile(
 
 /** Default vivo phone profile; non-vivo protocol fields stay empty. */
 internal fun vivoPresetProfile(
-    @Suppress("UNUSED_PARAMETER") defaults: DeviceDefaults,
     instanceId: String,
 ): MarketProfile = MarketProfile(
     co = "CN",

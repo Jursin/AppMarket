@@ -88,7 +88,7 @@ private fun normalizeLightness(color: Color): Color {
     }.let { if (it < 0f) it + 360f else it }
     val chroma = (1f - abs(2f * 0.45f - 1f)) * saturation
     val x = chroma * (1f - abs((hue / 60f) % 2f - 1f))
-    val (r1, g1, b1) = when (hue) {
+    val [r1, g1, b1] = when (hue) {
         in 0f..<60f -> Triple(chroma, x, 0f)
         in 60f..<120f -> Triple(x, chroma, 0f)
         in 120f..<180f -> Triple(0f, chroma, x)

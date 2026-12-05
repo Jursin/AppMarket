@@ -53,7 +53,6 @@ fun HistoricalVersionsScreen(
     viewModel: HistoricalVersionsViewModel,
     appId: Long,
     packageName: String,
-    displayName: String,
     onBack: () -> Unit,
 ) {
     LaunchedEffect(appId, packageName) { viewModel.load(appId, packageName) }
@@ -74,7 +73,7 @@ fun HistoricalVersionsScreen(
     }
 
     MarketScaffold(
-        title = stringResource(R.string.historical_versions_title, displayName),
+        title = stringResource(R.string.historical_versions),
         onBack = onBack,
     ) { innerPadding, backdropModifier, scrollBehavior ->
         val layoutDirection = LocalLayoutDirection.current

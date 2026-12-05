@@ -184,7 +184,7 @@ internal class ThemePreferencesRepositoryImpl(
         fun parseTabs(raw: String?): Set<String> {
             if (raw.isNullOrBlank()) return DEFAULT_TABS
             val parsed = raw.split(',').map { it.trim().lowercase() }.filter { it in ALLOWED_TABS }.toSet()
-            return if (parsed.isEmpty()) DEFAULT_TABS else parsed
+            return parsed.ifEmpty { DEFAULT_TABS }
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿package top.app.market.data.install.storage
 
+import android.annotation.SuppressLint
 import android.content.Context
 import top.app.market.data.install.InstallPipelineException
 import top.app.market.domain.model.install.InstallFailureCode
@@ -10,6 +11,7 @@ internal class ArtifactStagingStore(private val context: Context) {
     private val root: File get() = File(context.filesDir, STAGING_DIRECTORY)
 
     /** 空间不足要在下载前失败；峰值需暂存与安装会话各一份，故按两倍申请再留余量。 */
+    @SuppressLint("UsableSpace")
     fun ensureSpaceFor(taskId: String, requiredBytes: Long) {
         if (requiredBytes <= 0L) return
         val alreadyStaged = File(root, sanitize(taskId)).walkTopDown().filter { it.isFile }.sumOf { it.length() }

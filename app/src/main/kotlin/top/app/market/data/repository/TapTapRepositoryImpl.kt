@@ -41,7 +41,7 @@ internal class TapTapRepositoryImpl(
     private val recommendationsById = mutableMapOf<Long, TapTapRecommendationRecord>()
 
     override suspend fun search(keyword: String, page: Int): SearchPage = withContext(Dispatchers.Default) {
-        val (hits, hasMore) = api.search(keyword, page)
+        val [hits, hasMore] = api.search(keyword, page)
         val records = api.apps(hits.map(TapTapSearchHit::packageName))
         records.forEach(::remember)
         val byPackage = records.associateBy { it.packageName.lowercase() }
@@ -70,7 +70,7 @@ internal class TapTapRepositoryImpl(
     }
 
     override suspend fun todayFeed(page: Int, pageSize: Int): TodayFeedPage = withContext(Dispatchers.Default) {
-        val (recommendations, hasMore) = api.recommendations(page, pageSize)
+        val [recommendations, hasMore] = api.recommendations(page, pageSize)
         recommendations.forEach { recommendationsById[it.appId] = it }
         val records = api.apps(recommendations.map(TapTapRecommendationRecord::packageName))
         records.forEach(::remember)
@@ -86,7 +86,7 @@ internal class TapTapRepositoryImpl(
                     coverImage = recommendation.coverImage,
                     app = app,
                     apps = listOf(app),
-                    awardName = TapTapRecommendationLabel,
+                    awardName = TAP_TAP_RECOMMENDATION_LABEL,
                 )
             },
             hasMore = hasMore,
@@ -95,7 +95,7 @@ internal class TapTapRepositoryImpl(
 
     override suspend fun rankedGames(ranking: GameRanking, page: Int, pageSize: Int): SearchPage =
         withContext(Dispatchers.Default) {
-            val (recommendations, hasMore) = api.ranking(ranking.tapTapType, page, pageSize)
+            val [recommendations, hasMore] = api.ranking(ranking.tapTapType, page, pageSize)
             recommendations.forEach { recommendationsById[it.appId] = it }
             val records = api.apps(recommendations.map(TapTapRecommendationRecord::packageName))
             records.forEach(::remember)
@@ -122,7 +122,7 @@ internal class TapTapRepositoryImpl(
         TodayArticle(
             rId = appId.toString(),
             title = merged.displayName,
-            awardName = TapTapRecommendationLabel,
+            awardName = TAP_TAP_RECOMMENDATION_LABEL,
             headerImage = header,
             richTextHtml = descriptionHtml,
             app = app,
@@ -163,12 +163,13 @@ internal class TapTapRepositoryImpl(
         downloadMetaOf(app, hash).copy(installedBaseApkPath = basePath)
     }
 
+    @Suppress("CallChainConvertToSequence")
     override suspend fun checkUpdates(): List<MarketAppInfo> = withContext(Dispatchers.Default) {
         val installed = installedPackages.installed()
             .filter { it.packageName.isNotBlank() && it.versionCode > 0L }
         if (installed.isEmpty()) return@withContext emptyList()
         val byPackage = installed.associateBy { it.packageName.lowercase() }
-        installed.chunked(UpdateBatchSize)
+        installed.chunked(UPDATE_BATCH_SIZE)
             .flatMap { batch -> api.apps(batch.map(InstalledPackage::packageName)) }
             .onEach(::remember)
             .mapNotNull { remote ->
@@ -339,8 +340,8 @@ internal class TapTapRepositoryImpl(
     )
 
     private companion object {
-        const val UpdateBatchSize = 40
-        const val TapTapRecommendationLabel = "TapTap 推荐"
+        const val UPDATE_BATCH_SIZE = 40
+        const val TAP_TAP_RECOMMENDATION_LABEL = "TapTap 推荐"
     }
 }
 

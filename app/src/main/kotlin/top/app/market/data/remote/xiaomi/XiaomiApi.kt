@@ -1,4 +1,5 @@
-﻿package top.app.market.data.remote.xiaomi
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.data.remote.xiaomi
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -46,20 +47,20 @@ internal class XiaomiApi(
     private val http: XiaomiHttpClient,
     private val xiaomiClient: XiaomiClient,
 ) {
-    private val MARKET = "https://app.market.xiaomi.com/apm"
-    private val WEB_CATEGORY = "https://app.mi.com/categotyAllListApi"
-    private val EXP_ID = "$MARKET/expId"
-    private val UPDATE = "https://updateinfo.market.xiaomi.com/apm/updateinfo/v2?lo=CN"
-    private val DIFF_SIZE = "https://updateinfo.market.xiaomi.com/apm/updateinfo/diffsize?lo=CN"
-    private val THUMB = "https://sf0.market.xiaomi.com/thumbnail/"
-    private val DEFAULT_XMSF_VERSION = "70005022"
+    private val market = "https://app.market.xiaomi.com/apm"
+    private val webCategory = "https://app.mi.com/categotyAllListApi"
+    private val expId = "$market/expId"
+    private val updateEndpoint = "https://updateinfo.market.xiaomi.com/apm/updateinfo/v2?lo=CN"
+    private val diffSize = "https://updateinfo.market.xiaomi.com/apm/updateinfo/diffsize?lo=CN"
+    private val thumb = "https://sf0.market.xiaomi.com/thumbnail/"
+    private val defaultXmsfVersion = "70005022"
 
     /** 服务端最新版本号，空串表示未取到。 */
     data class ServerVersions(val webResVersion: String, val pageConfigVersion: String)
 
     /** 拉取 /apm/config 取最新 webResVersion/pageConfigVersion（发 0 强制返最新，只取版本号不下载）。 */
     suspend fun syncServerVersions(profile: MarketProfile): ServerVersions? {
-        // Official Market obtains the encrypted dctx from /expId before using it as a base parameter.
+        // Official market obtains the encrypted dctx from /expId before using it as a base parameter.
         refreshDctx(profile, "")
         val params = commonParams(profile).toMutableMap()
         params.putAll(
@@ -69,7 +70,7 @@ internal class XiaomiApi(
                 "resourcePageMd5" to "",
             )
         )
-        val url = XiaomiSigner.signedUrl("$MARKET/config?${query(params)}")
+        val url = XiaomiSigner.signedUrl("$market/config?${query(params)}")
         val json = runCatching { parseJsonObject(http.get(url, "")) }.getOrNull() ?: return null
         val webRes = json.obj("webResourceInfo").int("versionCode", 0).takeIf { it > 0 }?.toString().orEmpty()
         val tabValue = json.obj("tabInfo").str("value")
@@ -101,13 +102,13 @@ internal class XiaomiApi(
                 "search_session" to "${profile.instanceId}${epochMillis()}", "page" to page.toString()
             )
         )
-        val url = XiaomiSigner.signedUrl("$MARKET/search?${query(params)}")
+        val url = XiaomiSigner.signedUrl("$market/search?${query(params)}")
         return parseSearch(parseJsonObject(http.get(url, cookie)), removeSearchAds)
     }
 
     /** Public web listing; unsigned and device-independent, so no profile/cookie is needed. */
     suspend fun categoryApps(categoryId: Int, page: Int): SearchPage {
-        val url = "$WEB_CATEGORY?${query(mapOf("page" to page.toString(), "categoryId" to categoryId.toString(), "pageSize" to "30"))}"
+        val url = "$webCategory?${query(mapOf("page" to page.toString(), "categoryId" to categoryId.toString(), "pageSize" to "30"))}"
         return parseCategoryApps(parseJsonObject(http.get(url, "")))
     }
 
@@ -392,7 +393,7 @@ internal class XiaomiApi(
         params.putAll(sceneParams)
         if (targetVersionCode != null) params["targetVersionCode"] = targetVersionCode.toString()
         if (requestVersionCode != null) params["versionCode"] = requestVersionCode.toString()
-        return parseJsonObject(http.get(XiaomiSigner.signedUrl("$MARKET/download/${app.appId}?${query(params)}"), cookie))
+        return parseJsonObject(http.get(XiaomiSigner.signedUrl("$market/download/${app.appId}?${query(params)}"), cookie))
     }
 
     private enum class DownloadScene {
@@ -482,7 +483,7 @@ internal class XiaomiApi(
             detailParams.putAll(externalDetailRequestParams(externalQuery))
         }
         return parseJsonObject(
-            http.get(XiaomiSigner.signedUrl("$MARKET/app/tabs/basicInfo/$appId?${query(detailParams)}"), cookie)
+            http.get(XiaomiSigner.signedUrl("$market/app/tabs/basicInfo/$appId?${query(detailParams)}"), cookie)
         )
     }
 
@@ -563,8 +564,8 @@ internal class XiaomiApi(
             invalidSystemPackageHash = updateInfoCache.invalidSystemPackageHash(),
             timestamp = epochMillis(),
         )
-        XiaomiSigner.signFormForUrl(UPDATE, fields)
-        val postUrl = XiaomiSigner.signedPostUrl(UPDATE, fields, security)
+        XiaomiSigner.signFormForUrl(updateEndpoint, fields)
+        val postUrl = XiaomiSigner.signedPostUrl(updateEndpoint, fields, security)
         val response = parseJsonObject(http.postForm(postUrl, query(fields), cookie))
         logUpdateInfoSummary(packages, fields, response, postUrl.contains("signature="))
         updateInfoCache.updateInvalidSystemPackageHash(response)
@@ -597,7 +598,7 @@ internal class XiaomiApi(
 
     private fun mergeUpdateCandidates(updates: List<MarketAppInfo>): List<MarketAppInfo> =
         updates.groupBy(MarketAppInfo::packageName).values.map { candidates ->
-            candidates.maxWith(compareBy<MarketAppInfo>(MarketAppInfo::versionCode).thenBy(MarketAppInfo::isSystemApp))
+            candidates.maxWith(compareBy(MarketAppInfo::versionCode).thenBy(MarketAppInfo::isSystemApp))
         }
 
     private suspend fun withDeltaSizes(
@@ -634,8 +635,8 @@ internal class XiaomiApi(
             candidates = candidates,
             timestamp = epochMillis(),
         )
-        XiaomiSigner.signFormForUrl(DIFF_SIZE, fields)
-        val postUrl = XiaomiSigner.signedPostUrl(DIFF_SIZE, fields, security)
+        XiaomiSigner.signFormForUrl(diffSize, fields)
+        val postUrl = XiaomiSigner.signedPostUrl(diffSize, fields, security)
         val response = runCatching {
             parseJsonObject(http.postForm(postUrl, query(fields), cookie))
         }.onFailure { error ->
@@ -647,9 +648,9 @@ internal class XiaomiApi(
     private suspend fun refreshDctx(profile: MarketProfile, cookie: String) {
         val identity = identityProvider.identity()
         val params = commonParams(profile).toMutableMap()
-        params["xmsfVersion"] = identity.xmsfVersion.ifBlank { DEFAULT_XMSF_VERSION }
+        params["xmsfVersion"] = identity.xmsfVersion.ifBlank { defaultXmsfVersion }
         val response = runCatching {
-            parseJsonObject(http.get(XiaomiSigner.signedUrl("$EXP_ID?${query(params)}"), cookie))
+            parseJsonObject(http.get(XiaomiSigner.signedUrl("$expId?${query(params)}"), cookie))
         }.getOrNull() ?: return
         response.str("dctx").takeIf(String::isNotBlank)?.let {
             preferences.put(XiaomiIdentityPreferenceKeys.ServerDeviceContext, it)
@@ -703,7 +704,7 @@ internal class XiaomiApi(
                 "supportSlide" to "1", "suggestV" to "1", "minacompatible" to "1"
             )
         )
-        val json = parseJsonObject(http.get(XiaomiSigner.signedUrl("$MARKET/usercomment/app/listV2?${query(params)}"), cookie))
+        val json = parseJsonObject(http.get(XiaomiSigner.signedUrl("$market/usercomment/app/listV2?${query(params)}"), cookie))
         val comments = parseComments(json.arr("list") ?: JsonArray(emptyList()))
         val totalCount = listOf(
             json.long("totalCount"),
@@ -732,14 +733,14 @@ internal class XiaomiApi(
                 "networkStatus" to "1", "networkType" to "5G", "stamp" to "0"
             )
         )
-        val json = parseJsonObject(http.get(XiaomiSigner.signedUrl("$MARKET/samedev?${query(params)}"), cookie))
+        val json = parseJsonObject(http.get(XiaomiSigner.signedUrl("$market/samedev?${query(params)}"), cookie))
         return parseApps(json.arr("listApp") ?: JsonArray(emptyList()))
     }
 
     /**
      * Golden Mi Award feed used by the bundled `goldmi.html` page.
      *
-     * Xiaomi Market 4.121.s.00 sends `pageSize=9` and `page` to `zone/goldMiV2`.
+     * Xiaomi market 4.121.s.00 sends `pageSize=9` and `page` to `zone/goldMiV2`.
      * The response is a component list whose award cards carry their app in `data.listApp`.
      */
     suspend fun goldMiFeed(
@@ -760,7 +761,7 @@ internal class XiaomiApi(
                 "previousFromRef" to "goldmi",
             )
         )
-        val url = XiaomiSigner.signedUrl("$MARKET/zone/goldMiV2?${query(params)}")
+        val url = XiaomiSigner.signedUrl("$market/zone/goldMiV2?${query(params)}")
         return parseGoldMiFeed(parseJsonObject(http.get(url, cookie)))
     }
 
@@ -772,7 +773,7 @@ internal class XiaomiApi(
         val params = commonParams(profile).toMutableMap()
         params.putAll(todayCommonParams())
         params["rId"] = rId
-        val json = parseJsonObject(http.get(XiaomiSigner.signedUrl("$MARKET/topic/detail?${query(params)}"), cookie))
+        val json = parseJsonObject(http.get(XiaomiSigner.signedUrl("$market/topic/detail?${query(params)}"), cookie))
         return parseTodayArticle(rId, json)
     }
 
@@ -969,8 +970,8 @@ internal class XiaomiApi(
     fun imageUrl(path: String, spec: String): String {
         if (path.isBlank()) return ""
         if (path.startsWith("http")) return path
-        if (path.startsWith("webp/") || path.startsWith("png/")) return THUMB + path
-        return "${THUMB}webp/$spec/$path"
+        if (path.startsWith("webp/") || path.startsWith("png/")) return thumb + path
+        return "${thumb}webp/$spec/$path"
     }
 
     private fun parseSearch(json: JsonObject, removeSearchAds: Boolean): SearchPage {
@@ -1007,7 +1008,8 @@ internal class XiaomiApi(
                 versionCode = 0L,
                 // 该接口返回 http 明文图标，Android 默认禁止明文流量
                 icon = o.str("icon").replaceFirst("http://", "https://"),
-                apkSize = o.long("apkSize"),
+                // app.mi.com/categotyAllListApi 的 apkSize 单位为十进制 KB（bytes / 1000），非字节
+                apkSize = o.long("apkSize").takeIf { it > 0L }?.times(1000L) ?: 0L,
                 // 接口为 10 分制，其余来源为 5 分制
                 ratingScore = o.double("ratingScore") / 2,
                 type = o.str("level1CategoryName"),
@@ -1071,6 +1073,7 @@ internal class XiaomiApi(
             subscribeState = o.int("subscribeState"),
             downloadBlockReason = xiaomiDownloadBlockReason(o)
                 .ifBlank { downloadable?.let(::xiaomiDownloadBlockReason).orEmpty() },
+            updateTime = epochMillis(o.long("updateTime", downloadable?.long("updateTime") ?: 0L)),
         )
     }
 

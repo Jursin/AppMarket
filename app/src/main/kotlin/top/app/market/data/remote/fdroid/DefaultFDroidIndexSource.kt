@@ -69,10 +69,8 @@ internal class DefaultFDroidIndexSource(
         }
     }
 
-    private fun needsRecheck(): Boolean {
-        if (!metaFile.exists()) return true
-        return clock() - metaFile.lastModified() >= RecheckIntervalMillis
-    }
+    private fun needsRecheck(): Boolean =
+        !metaFile.exists() || clock() - metaFile.lastModified() >= RecheckIntervalMillis
 
     private fun cachedTimestamp(): Long = runCatching { metaFile.readText().trim().toLong() }.getOrDefault(-1L)
 

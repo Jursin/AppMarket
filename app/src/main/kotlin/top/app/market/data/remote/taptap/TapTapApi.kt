@@ -26,7 +26,6 @@ import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadPatch
 import kotlin.random.Random
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 internal data class TapTapAppRecord(
     val appId: Long,
@@ -106,7 +105,6 @@ private val HtmlBreak = Regex("<br\\s*[^>]*>", RegexOption.IGNORE_CASE)
 private val HtmlTag = Regex("<[^>]+>")
 private const val NonceAlphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
 
-@OptIn(ExperimentalTime::class)
 internal class TapTapApi(
     private val client: HttpClient,
     private val json: Json,
@@ -325,7 +323,7 @@ internal class TapTapApi(
         val stats = app.obj("stat")
         val developer = app.array("developers")
             .orEmpty()
-            .mapNotNull { it as? JsonObject }
+            .filterIsInstance<JsonObject>()
             .let { items ->
                 items.firstOrNull { it.string("type") == "publisher" }
                     ?: items.firstOrNull { it.string("type") == "author" }
@@ -414,7 +412,7 @@ private fun nextPageParameter(url: String, name: String): String = url
     ?.substringAfter('=', "")
     .orEmpty()
 
-private suspend fun requireSuccess(response: HttpResponse, operation: String) {
+private fun requireSuccess(response: HttpResponse, operation: String) {
     if (!response.status.isSuccess()) {
         throw MarketException("TapTap ${operation}请求失败（HTTP ${response.status.value}）")
     }

@@ -1,4 +1,5 @@
-﻿package top.app.market.ui.util
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.ui.util
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -7,7 +8,6 @@ import kotlinx.datetime.todayIn
 import top.app.market.domain.model.market.MarketAppInfo
 import kotlin.math.round
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /** 大小标签：不足 1000MB 显示 "12.3MB"，否则 "1.5GB"；非正数返回空串。 */
@@ -56,15 +56,12 @@ private fun oneDecimal(value: Long, unit: Long): String {
     return if (scaled % 10 == 0L) "${scaled / 10}" else "${scaled / 10}.${scaled % 10}"
 }
 
-@OptIn(ExperimentalTime::class)
 fun localDateOf(epochMillis: Long): LocalDate =
     Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
 
-@OptIn(ExperimentalTime::class)
 fun currentLocalDate(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
 /** "HH:mm" 时刻标签（系统时区）。 */
-@OptIn(ExperimentalTime::class)
 fun formatTimeHm(epochMillis: Long): String {
     val time = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.currentSystemDefault()).time
     return "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"

@@ -170,6 +170,9 @@ class AndroidInstalledPackagesRepositoryImpl(
             signatureList = certificateBytes.map(::certificateDigest).distinct(),
             installOrigin = installOrigin(pm, packageName, systemUpdateCandidate),
             displayName = runCatching { applicationInfo?.loadLabel(pm)?.toString().orEmpty() }.getOrDefault(""),
+            apkSizeBytes = apkSizeBytes(),
+            firstInstallTime = firstInstallTime,
+            lastUpdateTime = lastUpdateTime,
             signerSha256 = certificateBytes.firstOrNull()?.let(::certificateSha256).orEmpty(),
             signerSha256List = certificateBytes.map(::certificateSha256).distinct(),
         )
@@ -225,11 +228,20 @@ class AndroidInstalledPackagesRepositoryImpl(
         }
 
     private fun installedModules(info: PackageInfo): String {
-        val modules = info.splitNames.orEmpty()
+        val modules = info.splitNames
             .filter { it.isNotBlank() }
             .sorted()
         if (modules.isEmpty()) return "0"
         return modules.joinToString(separator = "#", prefix = "1:[", postfix = "]")
+    }
+
+    /** Base APK plus split APKs, matching what the installed-apps size sort compares. */
+    private fun PackageInfo.apkSizeBytes(): Long {
+        val paths = buildList {
+            applicationInfo?.sourceDir?.takeIf { it.isNotBlank() }?.let(::add)
+            applicationInfo?.splitSourceDirs?.let(::addAll)
+        }
+        return paths.sumOf { path -> runCatching { File(path).length() }.getOrDefault(0L) }
     }
 
     @Suppress("DEPRECATION")

@@ -116,7 +116,7 @@ class CategoryViewModel(
         viewModelScope.launch {
             packages.changes.collect { change ->
                 sections.update { all ->
-                    all.mapValues { (_, state) ->
+                    all.mapValues { [_, state] ->
                         state.copy(items = state.items.map { item ->
                             if (item.app.packageName != change.packageName) item
                             else {

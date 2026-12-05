@@ -1,5 +1,8 @@
-﻿package top.app.market.platform
+﻿@file:Suppress("SameReturnValue")
+package top.app.market.platform
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
@@ -14,6 +17,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -35,6 +39,21 @@ class AndroidUiPlatform(
             .putExtra(Intent.EXTRA_TEXT, text)
         val chooser = Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return if (runCatching { context.startActivity(chooser) }.isSuccess) ShareResult.Shared else ShareResult.Failed
+    }
+
+    override fun copyToClipboard(text: String): Boolean {
+        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
+        return runCatching {
+            clipboard.setPrimaryClip(ClipData.newPlainText(text, text))
+            true
+        }.getOrDefault(false)
+    }
+
+    override fun uninstallApp(packageName: String): Boolean {
+        if (packageName.isBlank()) return false
+        val intent = Intent(Intent.ACTION_DELETE, "package:$packageName".toUri())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent) }.isSuccess
     }
 
     override fun showToast(message: String) {
@@ -60,18 +79,16 @@ class AndroidUiPlatform(
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
             Uri.fromParts("package", context.packageName, null),
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (runCatching { context.startActivity(intent) }.isSuccess) return true
-
         // Some vendor ROMs do not expose the per-app unknown-sources activity.
         // Keep the permission dialog useful by falling back to this app's settings.
-        return openAppSettings()
+        return runCatching { context.startActivity(intent) }.isSuccess || openAppSettings()
     }
 
     override fun openInOtherAppStore(packageName: String): Boolean {
         if (packageName.isBlank()) return false
         val marketIntent = Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("market://details?id=${Uri.encode(packageName)}"),
+            "market://details?id=${Uri.encode(packageName)}".toUri(),
         )
         val targets = queryIntentActivities(marketIntent)
             .asSequence()

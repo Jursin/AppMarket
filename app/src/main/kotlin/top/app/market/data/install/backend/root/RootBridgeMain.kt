@@ -78,7 +78,7 @@ private class RootTransactionServer : Binder() {
         val targetCode = data.readInt()
         val targetFlags = data.readInt()
         val targetData = Parcel.obtain()
-        val identity = Binder.clearCallingIdentity()
+        val identity = clearCallingIdentity()
         return try {
             targetData.appendFrom(data, data.dataPosition(), data.dataAvail())
             target.transact(targetCode, targetData, reply, targetFlags)

@@ -1,4 +1,5 @@
-﻿package top.app.market.ui.component
+﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+package top.app.market.ui.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -34,7 +36,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -60,7 +61,6 @@ import top.app.market.ui.component.blur.progressiveBottomBarBlur
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.util.rememberIsWideScreen
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -100,14 +100,18 @@ fun AdaptiveTopAppBar(
     scrollBehavior: ScrollBehavior,
     modifier: Modifier = Modifier,
     backdrop: Backdrop? = null,
+    expandable: Boolean? = null,
+    titleAlpha: () -> Float = { 1f },
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
 ) {
+    val wideScreen = rememberIsWideScreen()
     GlassTopAppBar(
         title = title,
         contentModifier = modifier.then(LocalSearchBarTransition.current),
-        expandable = !rememberIsWideScreen(),
+        expandable = expandable ?: !wideScreen,
+        titleAlpha = titleAlpha,
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
         progressiveBlur = true,
@@ -147,6 +151,11 @@ fun CollapsibleContentTopAppBar(
     val collapsedFraction = remember(scrollBehavior) { { scrollBehavior.state.collapsedFraction } }
     val expandedAlpha = remember(scrollBehavior) {
         { 1f - (collapsedFraction() * 3f).coerceIn(0f, 1f) }
+    }
+    // 渐进模糊：对齐 Demo 的 GlassTopAppBar(progressiveBlur)。在绘制阶段读取折叠进度，
+    // 展开时玻璃层透明（头图清晰）、折叠后渐显模糊；不触发组合重组。
+    val progressiveBlurAlpha = remember(scrollBehavior) {
+        { (scrollBehavior.state.collapsedFraction * 3f).coerceIn(0f, 1f) }
     }
     val compactContentVisible by remember(scrollBehavior) {
         derivedStateOf { scrollBehavior.state.collapsedFraction * 3f >= 1f }
@@ -238,10 +247,12 @@ fun CollapsibleContentTopAppBar(
             }
         },
         modifier = modifier
+            .background(color)
+            .graphicsLayer { alpha = progressiveBlurAlpha() }
             .glassPanel(
                 backdrop = backdrop,
                 shape = GlassShape(0.dp, 0.dp, 0.dp, 0.dp),
-                fallback = Modifier.background(color),
+                fallback = Modifier,
             )
             .then(
                 if (!applyWindowInsets) {
@@ -332,7 +343,6 @@ fun CollapsibleMarketScaffold(
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     expandedContentBehindToolbar: Boolean = false,
-    expandedNavigationIconTint: Color = MiuixTheme.colorScheme.onSurface,
     showNavigationIcon: Boolean = true,
     applyWindowInsets: Boolean = true,
     backdrop: LayerBackdrop? = rememberBlurBackdrop(),
@@ -344,15 +354,6 @@ fun CollapsibleMarketScaffold(
     ) -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
-    val navigationIconTint = if (expandedContentBehindToolbar) {
-        lerp(
-            expandedNavigationIconTint,
-            MiuixTheme.colorScheme.onSurface,
-            (scrollBehavior.state.collapsedFraction * 3f).coerceIn(0f, 1f),
-        )
-    } else {
-        MiuixTheme.colorScheme.onSurface
-    }
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Scaffold(
@@ -364,14 +365,17 @@ fun CollapsibleMarketScaffold(
                     navigationIcon = {
                         if (showNavigationIcon) {
                             val layoutDirection = LocalLayoutDirection.current
-                            IconButton(onClick = onBack) {
+                            // 对齐 Demo BackNavigationIcon：Glass 顶栏用 GlassIconButton + ChevronBackward 28dp + onSurface。
+                            GlassIconButton(onClick = onBack) {
                                 Icon(
                                     painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
                                     contentDescription = stringResource(R.string.back),
-                                    tint = navigationIconTint,
-                                    modifier = Modifier.graphicsLayer {
-                                        scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                                    },
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .graphicsLayer {
+                                            scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                                        },
                                 )
                             }
                         }
@@ -406,10 +410,20 @@ fun MarketScaffold(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     backdrop: LayerBackdrop? = rememberBlurBackdrop(),
+    expandable: Boolean? = null,
+    titleAlpha: () -> Float = { 1f },
+    /** 仅在内容滚动到顶栏下方后渐显居中标题（配合 expandable=false 实现无大标题）。 */
+    titleOnlyWhenScrolled: Boolean = false,
     bottomContent: @Composable (ScrollBehavior) -> Unit = {},
     content: @Composable (innerPadding: PaddingValues, backdropModifier: Modifier, scrollBehavior: ScrollBehavior) -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
+    // 绘制阶段读取 contentOffset，避免逐帧重组（对齐 Demo titleAlpha 的写法）。
+    val resolvedTitleAlpha: () -> Float = if (titleOnlyWhenScrolled) {
+        { (-scrollBehavior.state.contentOffset / 20f).coerceIn(0f, 1f) }
+    } else {
+        titleAlpha
+    }
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Scaffold(
@@ -419,6 +433,8 @@ fun MarketScaffold(
                     title = title,
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
+                    expandable = expandable,
+                    titleAlpha = resolvedTitleAlpha,
                     navigationIcon = {
                         val layoutDirection = LocalLayoutDirection.current
                         GlassIconButton(
@@ -431,6 +447,7 @@ fun MarketScaffold(
                                 painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
                                 contentDescription = stringResource(R.string.back),
                                 tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(28.dp),
                             )
                         }
                     },
@@ -604,7 +621,7 @@ val PageVerticalPadding = 12.dp
 
 /**
  * Section header used across every screen. Wraps Miuix [SmallTitle] with a single, uniform
- * [insideMargin] so the top gap above every section title is identical app-wide regardless of what
+ * `insideMargin` so the top gap above every section title is identical app-wide regardless of what
  * precedes it — 20.dp, slightly larger than [PageVerticalPadding] to set groups apart. To keep
  * that gap uniform, the element directly above a [SectionTitle] must not add its own bottom
  * margin — the title alone owns the spacing (28.dp horizontal keeps the text aligned with

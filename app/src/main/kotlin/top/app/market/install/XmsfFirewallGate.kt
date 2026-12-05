@@ -1,5 +1,6 @@
 ﻿package top.app.market.install
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -82,8 +83,10 @@ internal class XmsfFirewallGate(private val context: Context) {
         }
     }
 
+    // 系统防火墙链没有公开 API，仅通过 Shizuku 反射调用并逐项容错
+    @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
     private fun setNetworkingEnabled(uid: Int, enabled: Boolean) {
-        val stub = Class.forName("android.net.IConnectivityManager\$Stub")
+        val stub = Class.forName($$"android.net.IConnectivityManager$Stub")
         val manager = stub.getDeclaredMethod("asInterface", IBinder::class.java)
             .invoke(null, ShizukuBinderWrapper(connectivityBinder()))
             ?: error("IConnectivityManager unavailable")
@@ -106,6 +109,7 @@ internal class XmsfFirewallGate(private val context: Context) {
         }
     }
 
+    @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
     private fun connectivityBinder(): IBinder =
         Class.forName("android.os.ServiceManager")
             .getDeclaredMethod("getService", String::class.java)

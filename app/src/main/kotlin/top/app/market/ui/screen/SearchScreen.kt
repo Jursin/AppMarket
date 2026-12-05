@@ -6,13 +6,11 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,11 +30,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -50,29 +49,28 @@ import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.ui.component.AppRow
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.PageVerticalPadding
+import top.app.market.ui.component.glass.MarketSearchOverlay
+import top.app.market.ui.component.glass.MarketSearchOverlayDefaults
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.theme.LocalEnableBlur
 import top.app.market.ui.util.installActionText
 import top.app.market.viewmodel.SearchUiState
 import top.app.market.viewmodel.SearchViewModel
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
-import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val SEARCH_INPUT_DEBOUNCE_MS = 400L
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun SearchOverlay(
     expanded: Boolean,
@@ -80,13 +78,14 @@ fun SearchOverlay(
     viewModel: SearchViewModel,
     bottomPadding: Dp,
     onOpenDetail: (MarketAppInfo) -> Unit,
-    horizontalInsetsModifier: Modifier = Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
     val overlayListState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
     val enableBlur = LocalEnableBlur.current
+    // 仅用于历史项点击回填输入框：不跟随实时输入，避免防抖期间把输入框回退到旧词。
+    var historyQuery by remember { mutableStateOf<String?>(null) }
 
     // Infinite scroll: fire on entering the bottom zone; distinctUntilChanged stops a stale "at bottom"
     // from re-firing after a new search.
@@ -104,21 +103,23 @@ fun SearchOverlay(
         if (state.searchEpoch > 0) overlayListState.scrollToItem(0)
     }
 
-    val searchBarSpace = GlassSearchOverlayDefaults.BarHeight +
-        GlassSearchOverlayDefaults.VerticalPadding * 2
+    val searchBarSpace = MarketSearchOverlayDefaults.BarHeight +
+        MarketSearchOverlayDefaults.VerticalPadding * 2
     val overlayContentPadding = PaddingValues(
         start = 12.dp,
         end = 12.dp,
         top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + searchBarSpace + 12.dp,
         bottom = bottomPadding + PageVerticalPadding,
     )
-    GlassSearchOverlay(
+    MarketSearchOverlay(
         expanded = expanded,
+        query = historyQuery,
         onDismissRequest = {
             onDismissRequest()
             viewModel.commitSearchHistory()
+            historyQuery = null
         },
-        label = stringResource(R.string.search_hint),
+        label = stringResource(R.string.search_hint_apps_games),
         scrollOffset = {
             when {
                 overlayListState.layoutInfo.totalItemsCount == 0 -> 0f
@@ -128,7 +129,7 @@ fun SearchOverlay(
         },
         topInsets = WindowInsets.statusBars,
         blurEnabled = enableBlur,
-        horizontalInsetsModifier = horizontalInsetsModifier,
+        horizontalInsetsModifier = modifier,
         searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
         closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
     ) { query ->
@@ -136,7 +137,7 @@ fun SearchOverlay(
             if (query.isBlank()) {
                 viewModel.clearSearch()
             } else {
-                delay(SEARCH_INPUT_DEBOUNCE_MS)
+                delay(SEARCH_INPUT_DEBOUNCE_MS.milliseconds)
                 viewModel.searchLive(query)
             }
         }
@@ -153,9 +154,11 @@ fun SearchOverlay(
                     listState = overlayListState,
                     downloadStates = downloadStates,
                     contentPadding = overlayContentPadding,
-                    scrollBehavior = scrollBehavior,
                     viewModel = viewModel,
-                    onSearchHistory = { item -> viewModel.searchWith(item) },
+                    onSearchHistory = { item ->
+                        historyQuery = item
+                        viewModel.searchWith(item)
+                    },
                     onOpenDetail = onOpenDetail,
                 )
             }
@@ -169,7 +172,6 @@ private fun SearchResultsList(
     listState: LazyListState,
     downloadStates: State<Map<String, DownloadState>>,
     contentPadding: PaddingValues,
-    scrollBehavior: ScrollBehavior,
     viewModel: SearchViewModel,
     onSearchHistory: (String) -> Unit,
     onOpenDetail: (MarketAppInfo) -> Unit,
@@ -184,8 +186,7 @@ private fun SearchResultsList(
         modifier = Modifier
             .fillMaxSize()
             .scrollEndHaptic()
-            .overScrollVertical()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            .overScrollVertical(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = contentPadding,
     ) {
@@ -223,15 +224,18 @@ private fun SearchResultsList(
                             style = MiuixTheme.textStyles.title4,
                             fontWeight = FontWeight.SemiBold
                         )
-                        Text(
-                            text = stringResource(R.string.clear_history),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.primary,
-                            modifier = Modifier.clickable(
-                                interactionSource = null,
-                                indication = null,
-                                onClick = viewModel::clearHistory,
-                            ),
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                            contentDescription = stringResource(R.string.clear_history),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .align(Alignment.CenterVertically)
+                                .clickable(
+                                    interactionSource = null,
+                                    indication = null,
+                                    onClick = viewModel::clearHistory,
+                                ),
                         )
                     }
                     FlowRow(
@@ -307,6 +311,7 @@ private fun SearchResultsList(
                 onInstallDownloaded = viewModel::installDownloaded,
                 onCancel = viewModel::cancelDownload,
                 showSearchTags = true,
+                showVersion = false,
                 showSourceTag = state.sources.size > 1,
             )
         }

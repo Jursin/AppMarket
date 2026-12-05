@@ -37,7 +37,7 @@ class Buf(private val bb: ByteBuffer) {
     }
 
     fun slice(from: Int, until: Int): Buf {
-        if (from < 0 || until < from || until > size) throw HDiffPatchException("slice out of range")
+        if (from !in 0..size || until !in from..size) throw HDiffPatchException("slice out of range")
         val d = bb.duplicate()
         (d as Buffer).position(from)
         (d as Buffer).limit(until)
@@ -115,7 +115,7 @@ class BufSink(val buf: Buf, start: Int = 0) {
 
     /** 自拷贝（zstd match）：源区可与写入区重叠；offset≥8 用 long 步进（容量留 7 字节松弛时尾部可越写，后续追加会覆盖）。 */
     fun extendFromSelf(from: Int, count: Int) {
-        if (from < 0 || from >= len) throw HDiffPatchException("bad self-copy offset")
+        if (from !in 0 until len) throw HDiffPatchException("bad self-copy offset")
         ensure(len + count)
         val offset = len - from
         if (offset >= 8 && count <= 256 && len + count + 7 <= buf.size) {

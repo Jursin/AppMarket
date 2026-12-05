@@ -27,7 +27,6 @@ import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 private const val Host = "https://android.clients.google.com/fdfe"
 private const val ApiHost = "https://play.googleapis.com/fdfe"
@@ -123,7 +122,7 @@ internal class GooglePlayApi(
         val delivery = delivery(app.packageName, versionCode)
 
         val headers = delivery.cookies.takeIf { it.isNotEmpty() }
-            ?.let { mapOf(HttpHeaders.Cookie to it.joinToString("; ") { (name, value) -> "$name=$value" }) }
+            ?.let { mapOf(HttpHeaders.Cookie to it.joinToString("; ") { [name, value] -> "$name=$value" }) }
             .orEmpty()
         val parts = buildList {
             add(DownloadPart("base", "base", delivery.baseUrl, delivery.baseSize, delivery.sha256))
@@ -231,7 +230,7 @@ internal class GooglePlayApi(
             header("X-DFE-Client-Id", "am-android-google")
             header("X-DFE-Network-Type", "4")
             header("X-DFE-Request-Params", "timeoutMs=4000")
-            header("X-DFE-MCCMNC", GooglePlayDevice.Mccmnc)
+            header("X-DFE-MCCMNC", GooglePlayDevice.MCCMNC)
             header("X-DFE-UserLanguages", config.language.replace('-', '_'))
             if (session.dfeCookie.isNotBlank()) header("X-DFE-Cookie", session.dfeCookie)
             if (session.deviceConfigToken.isNotBlank()) header("X-DFE-Device-Config-Token", session.deviceConfigToken)
@@ -252,9 +251,9 @@ internal class GooglePlayApi(
     }
 
     private fun userAgent(): String =
-        "Android-Finsky/${GooglePlayDevice.VendingVersionString} " +
-            "(api=3,versionCode=${GooglePlayDevice.VendingVersionCode},sdk=${GooglePlayDevice.Sdk}," +
-            "isWideScreen=0,supportedAbis=${GooglePlayDevice.Abi})"
+        "Android-Finsky/${GooglePlayDevice.VENDING_VERSION_STRING} " +
+            "(api=3,versionCode=${GooglePlayDevice.VENDING_VERSION_CODE},sdk=${GooglePlayDevice.SDK}," +
+            "isWideScreen=0,supportedAbis=${GooglePlayDevice.ABI})"
 
     /** 递归遍历结构未知的响应，收集所有应用文档（按包名去重，保持出现顺序）。 */
     private fun collectDocs(node: PbMessage, out: MutableMap<String, GooglePlayDoc>) {
@@ -317,7 +316,6 @@ internal class GooglePlayApi(
             .trim()
 
     /** Play 的校验值是 base64 编码；下载器按十六进制长度识别算法，所以统一转成十六进制。 */
-    @OptIn(ExperimentalEncodingApi::class)
     private fun toHex(value: String): String {
         if (value.isBlank()) return ""
         val trimmed = value.trim()

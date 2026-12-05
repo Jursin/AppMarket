@@ -5,14 +5,13 @@ import kotlinx.coroutines.flow.StateFlow
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.download.DownloadTaskKey
-import top.app.market.domain.model.install.DeltaFallback
 import top.app.market.domain.model.install.InstallUserAction
 
 interface DownloadRepository {
     val states: StateFlow<Map<String, DownloadState>>
     val taskStates: StateFlow<Map<DownloadTaskKey, DownloadState>>
     val installedPackages: SharedFlow<String>
-    val deltaFallbacks: SharedFlow<DeltaFallback>
+    val deltaPatchApplied: SharedFlow<String>
     val pendingUserAction: StateFlow<InstallUserAction?>
     fun start(meta: DownloadMeta, installAfterDownload: Boolean = true)
     fun install(packageName: String)

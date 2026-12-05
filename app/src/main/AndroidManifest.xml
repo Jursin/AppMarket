@@ -149,7 +149,7 @@
                 <data android:scheme="taptap" />
                 <data android:scheme="wandoujia" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -160,7 +160,7 @@
                 <data android:host="appgallery.cloud.huawei.com" />
                 <data android:pathPrefix="/appDetail" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -171,7 +171,7 @@
                 <data android:host="appgallery.huawei.com" />
                 <data android:pathPrefix="/appDetail" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -182,7 +182,7 @@
                 <data android:host="h5.appstore.vivo.com.cn" />
                 <data android:pathPrefix="/" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -193,7 +193,7 @@
                 <data android:host="galaxystore.samsung.com" />
                 <data android:pathPrefix="/detail" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -204,7 +204,7 @@
                 <data android:host="www.wandoujia.com" />
                 <data android:pathPrefix="/apps" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -215,7 +215,7 @@
                 <data android:host="www.taptap.cn" />
                 <data android:pathPrefix="/app" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -226,7 +226,7 @@
                 <data android:host="www.taptap.com" />
                 <data android:pathPrefix="/app" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -237,7 +237,7 @@
                 <data android:host="play.google.com" />
                 <data android:pathPrefix="/store/apps/details" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />

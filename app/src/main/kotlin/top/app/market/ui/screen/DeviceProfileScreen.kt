@@ -45,10 +45,10 @@ import top.app.market.domain.model.profile.ProfileTemplate
 import top.app.market.platform.UiPlatform
 import top.app.market.ui.component.AppButton
 import top.app.market.ui.component.AppTextButton
+import top.app.market.ui.component.CardCornerRadius
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
-import top.app.market.ui.component.CardCornerRadius
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.component.deferredTopPadding
 import top.app.market.ui.util.appSourceLabel
@@ -293,7 +293,7 @@ private fun DeviceProfileSourcePage(
             }
         }
         if (appSource == OPPO) {
-            items(oppoRequestValues, key = { "oppo-header-${it.first}" }) { (name, value) ->
+            items(oppoRequestValues, key = { "oppo-header-${it.first}" }) { [name, value] ->
                 val textState = rememberTextFieldState(initialText = value)
                 LaunchedEffect(textState.text) {
                     viewModel.updateOppoRequestContext(name, textState.text.toString())
@@ -307,7 +307,7 @@ private fun DeviceProfileSourcePage(
             }
         }
         if (appSource == SAMSUNG) {
-            items(samsungRequestValues, key = { "samsung-header-${it.first}" }) { (name, value) ->
+            items(samsungRequestValues, key = { "samsung-header-${it.first}" }) { [name, value] ->
                 val textState = rememberTextFieldState(initialText = value)
                 LaunchedEffect(textState.text) {
                     viewModel.updateSamsungRequestContext(name, textState.text.toString())

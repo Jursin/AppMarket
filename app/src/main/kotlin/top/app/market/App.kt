@@ -18,12 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -40,7 +40,6 @@ import top.app.market.domain.model.theme.ThemeColorSource
 import top.app.market.domain.model.theme.ThemeColorSpec
 import top.app.market.domain.model.theme.ThemePaletteStyle
 import top.app.market.domain.repository.DownloadRepository
-import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.domain.repository.ProfileRepository
 import top.app.market.domain.repository.ThemePreferencesRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
@@ -102,21 +101,25 @@ fun App(
         if (failureMessage != null) retainedFailureMessage = failureMessage
     }
     val settingsUnavailableMessage = stringResource(R.string.install_permission_settings_unavailable)
-    val installerPrefs = koinInject<InstallerPreferencesRepository>()
     val appUpdateViewModel = koinViewModel<AppUpdateViewModel>()
     val newRelease by appUpdateViewModel.newRelease.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
-    val context = LocalContext.current
+    var patchAppliedNotice by remember { mutableStateOf<String?>(null) }
+    var patchAppliedNoticeId by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         appUpdateViewModel.checkForUpdate(misc.VersionInfo.VERSION_NAME, manual = false)
     }
     LaunchedEffect(Unit) {
-        downloads.deltaFallbacks.collect { fallback ->
-            if (!installerPrefs.deltaFallbackNoticeEnabled()) return@collect
-            uiPlatform.showToast(
-                context.getString(R.string.installer_delta_fallback_toast, fallback.artifactName, fallback.reason)
-            )
+        downloads.deltaPatchApplied.collect { applied ->
+            patchAppliedNotice = applied
+            patchAppliedNoticeId++
         }
+    }
+    val patchAppliedMessage = patchAppliedNotice?.let {
+        stringResource(R.string.installer_delta_patch_applied_toast, it)
+    }
+    LaunchedEffect(patchAppliedNoticeId) {
+        if (patchAppliedMessage != null) uiPlatform.showToast(patchAppliedMessage)
     }
     LaunchedEffect(Unit) {
         try {
@@ -207,6 +210,7 @@ fun App(
                             .then(if (appBackdrop != null) Modifier.layerBackdrop(appBackdrop) else Modifier),
                     ) {
                         AppNavigation(
+                            appUpdateViewModel = appUpdateViewModel,
                             externalDetailLink = externalDetailLink,
                             externalDetailQuery = externalDetailQuery,
                             onExternalDetailConsumed = onExternalDetailConsumed,

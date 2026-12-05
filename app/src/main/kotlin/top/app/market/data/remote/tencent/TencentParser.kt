@@ -83,6 +83,7 @@ internal fun parseDetail(packageName: String, body: String): TencentDetail? {
         category = category,
         downloadCount = info?.text("download_cnt_total")?.toLongOrNull() ?: 0L,
         downloadBlockReason = if (downloadable) "" else "应用宝暂不提供下载",
+        updateTime = (apk.text("update_time").toLongOrNull() ?: 0L) * 1000L,
     )
     return TencentDetail(
         info = app,
