@@ -50,6 +50,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
@@ -136,12 +137,14 @@ fun CategoryTab(
     CompactMainTabScaffold(
         title = title,
         actions = {
-            GlassIconButton(onClick = onOpenDownloads) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Download),
-                    contentDescription = downloadsText,
-                    tint = MiuixTheme.colorScheme.onSurface,
-                )
+            TooltipBox(text = downloadsText) {
+                GlassIconButton(onClick = onOpenDownloads) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Download),
+                        contentDescription = downloadsText,
+                        tint = MiuixTheme.colorScheme.onSurface,
+                    )
+                }
             }
         },
         bottomContent = {

@@ -55,6 +55,7 @@ import top.app.market.viewmodel.UpdateHistoryViewModel
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
@@ -84,15 +85,17 @@ fun UpdateHistoryScreen(
         backdrop = backdrop,
         actions = {
             if (entries.isNotEmpty()) {
-                IconButton(
-                    onClick = { showClearDialog = true },
-                    holdDownState = showClearDialog,
-                ) {
-                    Icon(
-                        imageVector = remember { MiuixIcons.Symbol.Delete.toImageVector() },
-                        contentDescription = stringResource(R.string.update_history_clear),
-                        tint = MiuixTheme.colorScheme.onSurface,
-                    )
+                TooltipBox(text = stringResource(R.string.update_history_clear)) {
+                    IconButton(
+                        onClick = { showClearDialog = true },
+                        holdDownState = showClearDialog,
+                    ) {
+                        Icon(
+                            imageVector = remember { MiuixIcons.Symbol.Delete.toImageVector() },
+                            contentDescription = stringResource(R.string.update_history_clear),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         },

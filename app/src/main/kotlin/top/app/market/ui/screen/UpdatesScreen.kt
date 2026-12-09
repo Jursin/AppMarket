@@ -76,6 +76,7 @@ import top.app.market.viewmodel.UpdatesViewModel
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Prohibit
@@ -120,21 +121,25 @@ fun UpdatesScreen(
         backdrop = backdrop,
         actions = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassIconButton(onClick = onNavigateIgnored) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Prohibit),
-                        contentDescription = stringResource(R.string.ignored_apps),
-                        tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(30.dp),
-                    )
+                TooltipBox(text = stringResource(R.string.ignored_apps)) {
+                    GlassIconButton(onClick = onNavigateIgnored) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Prohibit),
+                            contentDescription = stringResource(R.string.ignored_apps),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(30.dp),
+                        )
+                    }
                 }
-                GlassIconButton(onClick = onNavigateUpdateHistory) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Waiting),
-                        contentDescription = stringResource(R.string.update_history),
-                        tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp),
-                    )
+                TooltipBox(text = stringResource(R.string.update_history)) {
+                    GlassIconButton(onClick = onNavigateUpdateHistory) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Waiting),
+                            contentDescription = stringResource(R.string.update_history),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 }
             }
         },

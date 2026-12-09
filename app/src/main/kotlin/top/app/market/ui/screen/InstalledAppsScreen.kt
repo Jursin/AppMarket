@@ -76,6 +76,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
@@ -163,31 +164,35 @@ fun InstalledAppsScreen(
             backdrop = glassBackdrop,
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassIconButton(
-                        onClick = {
-                            searchQuery = ""
-                            searchOverlayExpanded = true
-                            sortMenu = false
-                            topBarMoreMenu = false
-                        },
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Search.toImageVector(),
-                            contentDescription = stringResource(R.string.search_hint),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp),
-                        )
+                    TooltipBox(text = stringResource(R.string.search_hint)) {
+                        GlassIconButton(
+                            onClick = {
+                                searchQuery = ""
+                                searchOverlayExpanded = true
+                                sortMenu = false
+                                topBarMoreMenu = false
+                            },
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                                contentDescription = stringResource(R.string.search_hint),
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     }
-                    GlassIconButton(
-                        onClick = { topBarMoreMenu = true },
-                        modifier = Modifier.glassPopupAnchor(topBarMoreAnchor, cornerRadius = 100.dp),
-                    ) {
-                        Icon(
-                            imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-                            contentDescription = stringResource(R.string.more_options),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp).glassPopupAnchorContent(topBarMoreAnchor),
-                        )
+                    TooltipBox(text = stringResource(R.string.more_options)) {
+                        GlassIconButton(
+                            onClick = { topBarMoreMenu = true },
+                            modifier = Modifier.glassPopupAnchor(topBarMoreAnchor, cornerRadius = 100.dp),
+                        ) {
+                            Icon(
+                                imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
+                                contentDescription = stringResource(R.string.more_options),
+                                tint = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(28.dp).glassPopupAnchorContent(topBarMoreAnchor),
+                            )
+                        }
                     }
                 }
             },
@@ -486,7 +491,7 @@ private fun BoxScope.InstalledTopBarMenuPopup(
         anchorContent = {
             Icon(
                 imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-                contentDescription = null,
+                contentDescription = stringResource(R.string.more_options),
                 tint = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.size(28.dp),
             )

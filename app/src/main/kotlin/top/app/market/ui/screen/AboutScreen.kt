@@ -77,6 +77,7 @@ import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
@@ -133,18 +134,20 @@ fun AboutScreen(
                 titleAlpha = { ((scrollProgress.value - 0.35f) / 0.65f).coerceIn(0f, 1f) },
                 navigationIcon = {
                     val layoutDirection = LocalLayoutDirection.current
-                    GlassIconButton(
-                        onClick = onBack,
-                        modifier = Modifier.graphicsLayer {
-                            scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                        },
-                    ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
-                            contentDescription = stringResource(R.string.back),
-                            tint = colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp),
-                        )
+                    TooltipBox(text = stringResource(R.string.back)) {
+                        GlassIconButton(
+                            onClick = onBack,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                            },
+                        ) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
+                                contentDescription = stringResource(R.string.back),
+                                tint = colorScheme.onSurface,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     }
                 },
             )

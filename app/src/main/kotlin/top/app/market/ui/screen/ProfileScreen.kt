@@ -225,7 +225,7 @@ private fun ShortcutTile(
         Box(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
             Icon(
                 painter = icon,
-                contentDescription = null,
+                contentDescription = label,
                 tint = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.size(32.dp),
             )

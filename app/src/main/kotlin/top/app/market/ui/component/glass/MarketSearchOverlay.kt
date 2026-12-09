@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.offset
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import top.app.market.R
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SearchClearButton
@@ -85,6 +87,7 @@ import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glass
@@ -448,7 +451,7 @@ fun MarketSearchOverlay(
                             ) {
                                 Icon(
                                     searchIcon,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.search_hint),
                                     modifier = Modifier.size(28.dp),
                                     tint = mutedColor,
                                 )
@@ -495,19 +498,21 @@ fun MarketSearchOverlay(
                             modifier = Modifier.matchParentSize(),
                         )
                     }
-                    IconButton(
-                        onClick = onDismissRequest,
-                        enabled = expanded,
-                        modifier = Modifier
-                            .size(MarketSearchOverlayDefaults.BarHeight)
-                            .then(if (pillMaterialProgress == null) glassPillModifier else Modifier),
-                    ) {
-                        Icon(
-                            closeIcon,
-                            contentDescription = "Cancel",
-                            modifier = Modifier.size(28.dp),
-                            tint = colors.onSurface,
-                        )
+                    TooltipBox(text = stringResource(R.string.cancel)) {
+                        IconButton(
+                            onClick = onDismissRequest,
+                            enabled = expanded,
+                            modifier = Modifier
+                                .size(MarketSearchOverlayDefaults.BarHeight)
+                                .then(if (pillMaterialProgress == null) glassPillModifier else Modifier),
+                        ) {
+                            Icon(
+                                closeIcon,
+                                contentDescription = stringResource(R.string.cancel),
+                                modifier = Modifier.size(28.dp),
+                                tint = colors.onSurface,
+                            )
+                        }
                     }
                 }
             }

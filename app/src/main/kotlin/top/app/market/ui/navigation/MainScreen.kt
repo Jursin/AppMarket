@@ -74,6 +74,7 @@ import top.app.market.viewmodel.UpdatesViewModel
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
@@ -346,18 +347,20 @@ fun MainPage(
                                     }
                                 },
                                 trailingAction = {
-                                    GlassIconButton(
-                                        onClick = openSearch,
-                                        backdrop = blurBackdrop,
-                                        size = GlassNavigationBarDefaults.Height,
-                                        shadow = GlassShadows.Float,
-                                    ) {
-                                        Icon(
-                                            imageVector = MiuixIcons.Symbol.Search.toImageVector(),
-                                            contentDescription = stringResource(R.string.nav_search),
-                                            tint = MiuixTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(28.dp),
-                                        )
+                                    TooltipBox(text = stringResource(R.string.nav_search)) {
+                                        GlassIconButton(
+                                            onClick = openSearch,
+                                            backdrop = blurBackdrop,
+                                            size = GlassNavigationBarDefaults.Height,
+                                            shadow = GlassShadows.Float,
+                                        ) {
+                                            Icon(
+                                                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                                                contentDescription = stringResource(R.string.nav_search),
+                                                tint = MiuixTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(28.dp),
+                                            )
+                                        }
                                     }
                                 },
                             )

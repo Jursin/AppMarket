@@ -148,6 +148,7 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
@@ -1412,33 +1413,37 @@ private fun DetailMoreMenuButton(
         .glassPopupAnchorContent(anchor)
     val anchorModifier = modifier.glassPopupAnchor(anchor, cornerRadius = 100.dp)
     if (glass) {
-        GlassIconButton(
-            onClick = { onShowMenuChange(true) },
-            modifier = anchorModifier,
-        ) {
-            Icon(
-                imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-                contentDescription = stringResource(R.string.more_options),
-                tint = iconTint,
-                modifier = iconModifier,
-            )
+        TooltipBox(text = stringResource(R.string.more_options)) {
+            GlassIconButton(
+                onClick = { onShowMenuChange(true) },
+                modifier = anchorModifier,
+            ) {
+                Icon(
+                    imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
+                    contentDescription = stringResource(R.string.more_options),
+                    tint = iconTint,
+                    modifier = iconModifier,
+                )
+            }
         }
     } else {
-        IconButton(
-            onClick = { onShowMenuChange(true) },
-            holdDownState = showMenu,
-            backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
-            cornerRadius = 100.dp,
-            minHeight = 32.dp,
-            minWidth = 32.dp,
-            modifier = anchorModifier,
-        ) {
-            Icon(
-                imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-                contentDescription = stringResource(R.string.more_options),
-                tint = iconTint,
-                modifier = iconModifier,
-            )
+        TooltipBox(text = stringResource(R.string.more_options)) {
+            IconButton(
+                onClick = { onShowMenuChange(true) },
+                holdDownState = showMenu,
+                backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
+                cornerRadius = 100.dp,
+                minHeight = 32.dp,
+                minWidth = 32.dp,
+                modifier = anchorModifier,
+            ) {
+                Icon(
+                    imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
+                    contentDescription = stringResource(R.string.more_options),
+                    tint = iconTint,
+                    modifier = iconModifier,
+                )
+            }
         }
     }
 }
@@ -1464,7 +1469,7 @@ private fun BoxScope.DetailMoreMenuPopup(
         anchorContent = {
             Icon(
                 imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-                contentDescription = null,
+                contentDescription = stringResource(R.string.more_options),
                 tint = MiuixTheme.colorScheme.onSecondaryVariant,
                 modifier = Modifier.size(20.dp),
             )

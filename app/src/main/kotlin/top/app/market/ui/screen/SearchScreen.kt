@@ -285,7 +285,7 @@ private fun SearchResultsList(
                                     ) {
                                         Icon(
                                             imageVector = remember { MiuixIcons.Symbol.Close1.toImageVector() },
-                                            contentDescription = null,
+                                            contentDescription = stringResource(R.string.delete),
                                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                             modifier = Modifier
                                                 .clickable(
