@@ -9,8 +9,6 @@ import top.app.market.domain.model.theme.ThemePaletteStyle
 interface ThemePreferencesRepository {
     val initialized: StateFlow<Boolean>
     val enableBlur: StateFlow<Boolean>
-    val enableFloatingBottomBar: StateFlow<Boolean>
-    val enableFloatingBottomBarBlur: StateFlow<Boolean>
     val navRailExpanded: StateFlow<Boolean>
     val enablePredictiveBack: StateFlow<Boolean>
     val pageScale: StateFlow<Float>
@@ -23,8 +21,6 @@ interface ThemePreferencesRepository {
     val pureBlack: StateFlow<Boolean>
 
     suspend fun setEnableBlur(value: Boolean)
-    suspend fun setEnableFloatingBottomBar(value: Boolean)
-    suspend fun setEnableFloatingBottomBarBlur(value: Boolean)
     suspend fun setNavRailExpanded(value: Boolean)
     suspend fun setEnablePredictiveBack(value: Boolean)
     suspend fun setPageScale(value: Float)

@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -57,7 +54,6 @@ import androidx.compose.ui.util.fastFirst
 import androidx.compose.ui.util.fastRoundToInt
 import kotlinx.coroutines.launch
 import top.app.market.R
-import top.app.market.ui.component.blur.progressiveBottomBarBlur
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.util.rememberIsWideScreen
 import top.yukonga.miuix.kmp.basic.Icon
@@ -539,61 +535,6 @@ fun CompactMainTabScaffold(
         ) { innerPadding ->
             val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
             content(innerPadding.calculateTopPadding(), backdropModifier, scrollBehavior)
-        }
-    }
-}
-
-/** Feed top bar: collapsing glass large title with the latest progressive blur band. */
-@Composable
-fun HidingMainTabScaffold(
-    title: String,
-    modifier: Modifier = Modifier,
-    bottomTransitionHeight: Dp = 0.dp,
-    actions: @Composable RowScope.() -> Unit = {},
-    backdrop: LayerBackdrop? = rememberBlurBackdrop(),
-    content: @Composable (topPadding: Dp, backdropModifier: Modifier, scrollBehavior: ScrollBehavior) -> Unit,
-) {
-    val scrollBehavior = MiuixScrollBehavior()
-    val surfaceColor = MiuixTheme.colorScheme.surface
-    val bandBrush = rememberTopBarBandBrush()
-
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-        Scaffold(
-            modifier = modifier,
-            topBar = {
-                GlassTopAppBar(
-                    title = title,
-                    contentModifier = LocalSearchBarTransition.current,
-                    backdrop = backdrop,
-                    scrollBehavior = scrollBehavior,
-                    progressiveBlur = backdrop != null,
-                    bandBrush = bandBrush,
-                    bandOverhang = GlassTopAppBarDefaults.BandOverhang,
-                    actions = actions,
-                )
-            },
-        ) { innerPadding ->
-            val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
-            Box(modifier = Modifier.fillMaxSize()) {
-                content(innerPadding.calculateTopPadding(), backdropModifier, scrollBehavior)
-                if (bottomTransitionHeight > 0.dp) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(bottomTransitionHeight)
-                            .then(
-                                backdrop?.let { Modifier.progressiveBottomBarBlur(it) }
-                                    ?: Modifier.background(
-                                        Brush.verticalGradient(
-                                            0f to surfaceColor.copy(alpha = 0f),
-                                            1f to surfaceColor.copy(alpha = 0.8f),
-                                        ),
-                                    ),
-                            ),
-                    )
-                }
-            }
         }
     }
 }

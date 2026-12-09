@@ -24,10 +24,6 @@ internal class ThemePreferencesRepositoryImpl(
     override val initialized: StateFlow<Boolean> = _initialized.asStateFlow()
     private val _enableBlur = MutableStateFlow(ThemePreferenceKeys.EnableBlur.default)
     override val enableBlur: StateFlow<Boolean> = _enableBlur.asStateFlow()
-    private val _enableFloatingBottomBar = MutableStateFlow(false)
-    override val enableFloatingBottomBar: StateFlow<Boolean> = _enableFloatingBottomBar.asStateFlow()
-    private val _enableFloatingBottomBarBlur = MutableStateFlow(false)
-    override val enableFloatingBottomBarBlur: StateFlow<Boolean> = _enableFloatingBottomBarBlur.asStateFlow()
     private val _navRailExpanded = MutableStateFlow(ThemePreferenceKeys.NavRailExpanded.default)
     override val navRailExpanded: StateFlow<Boolean> = _navRailExpanded.asStateFlow()
     private val _enablePredictiveBack = MutableStateFlow(ThemePreferenceKeys.EnablePredictiveBack.default)
@@ -52,12 +48,6 @@ internal class ThemePreferencesRepositoryImpl(
     init {
         val arrivals = listOf(
             observe("enableBlur", preferences.observe(ThemePreferenceKeys.EnableBlur)) { _enableBlur.value = it },
-            observe("enableFloatingBottomBar", preferences.observe(ThemePreferenceKeys.EnableFloatingBottomBar)) {
-                _enableFloatingBottomBar.value = it
-            },
-            observe("enableFloatingBottomBarBlur", preferences.observe(ThemePreferenceKeys.EnableFloatingBottomBarBlur)) {
-                _enableFloatingBottomBarBlur.value = it
-            },
             observe("navRailExpanded", preferences.observe(ThemePreferenceKeys.NavRailExpanded)) {
                 _navRailExpanded.value = it
             },
@@ -118,11 +108,6 @@ internal class ThemePreferencesRepositoryImpl(
     }
 
     override suspend fun setEnableBlur(value: Boolean) = preferences.put(ThemePreferenceKeys.EnableBlur, value)
-    override suspend fun setEnableFloatingBottomBar(value: Boolean) = preferences.put(ThemePreferenceKeys.EnableFloatingBottomBar, value)
-
-    override suspend fun setEnableFloatingBottomBarBlur(value: Boolean) =
-        preferences.put(ThemePreferenceKeys.EnableFloatingBottomBarBlur, value)
-
     override suspend fun setNavRailExpanded(value: Boolean) = preferences.put(ThemePreferenceKeys.NavRailExpanded, value)
     override suspend fun setEnablePredictiveBack(value: Boolean) =
         preferences.put(ThemePreferenceKeys.EnablePredictiveBack, value)

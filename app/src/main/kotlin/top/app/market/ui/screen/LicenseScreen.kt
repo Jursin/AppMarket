@@ -1,6 +1,5 @@
 package top.app.market.ui.screen
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +49,6 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
-@SuppressLint("LocalContextResourcesRead")
 @Composable
 fun LicenseScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -58,11 +56,7 @@ fun LicenseScreen(onBack: () -> Unit) {
     val backdrop = rememberBlurBackdrop()
     val dialogBackdrop = LocalGlassBackdrop.current
     val libs by produceLibraries {
-        runCatching {
-            context.assets.open("aboutlibraries.json").bufferedReader().use { it.readText() }
-        }.getOrElse {
-            context.resources.openRawResource(R.raw.aboutlibraries).bufferedReader().use { it.readText() }
-        }
+        context.assets.open("aboutlibraries.json").bufferedReader().use { it.readText() }
     }
     val libraries = remember(libs) {
         libs?.libraries?.sortedBy { it.name.lowercase() }.orEmpty()
