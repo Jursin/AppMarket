@@ -10,7 +10,6 @@ object UpdatePreferenceKeys {
     val FilterQuickGames = BooleanPreferenceKey(NS, "filter_quick_games")
     val FilterReservationApps = BooleanPreferenceKey(NS, "filter_reservation_apps")
     val ShowAppComments = BooleanPreferenceKey(NS, "show_app_comments")
-    val StripAppNameSubtitle = BooleanPreferenceKey(NS, "strip_app_name_subtitle")
     val ShowSameDeveloper = BooleanPreferenceKey(NS, "show_same_developer")
     val ShowPromotions = BooleanPreferenceKey(NS, "show_promotions")
     val SearchSources = StringPreferenceKey(NS, "search_sources")

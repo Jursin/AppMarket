@@ -201,7 +201,7 @@ fun CategoryTab(
                         modifier = Modifier
                             .fillMaxSize()
                             .scrollEndHaptic()
-                            .overScrollVertical()
+                            .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                             .nestedScroll(scrollBehavior.nestedScrollConnection),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = contentPadding,

@@ -22,7 +22,7 @@ fun Modifier.progressiveBottomBarBlur(
 ): Modifier = this.progressiveTextureBlur(
     backdrop = backdrop,
     shape = RectangleShape,
-    blurRadius = 10f,
+    blurRadius = 6f,
     gradient = ProgressiveBlur.Bottom.copy(curve = 2.2f),
     colors = BlurColors(
         blendColors = listOf(
@@ -37,10 +37,6 @@ fun rememberBlurEnabled(): State<Boolean> {
     return remember(enabled) { mutableStateOf(enabled && isRuntimeShaderSupported()) }
 }
 
-/**
- * 页面背景采样层。[forceGradient] 为 true 时不跟随模糊开关、只要支持 RuntimeShader 就启用，
- * 用于图标/名称等始终需要渐变着色的视觉元素；卡片模糊仍由 blurEnabled 单独控制。
- */
 @Composable
 fun rememberBlurBackdrop(forceGradient: Boolean = false): LayerBackdrop? {
     val blurEnabled = rememberBlurEnabled().value

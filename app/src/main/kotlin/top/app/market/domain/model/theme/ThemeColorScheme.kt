@@ -6,25 +6,7 @@ enum class ThemeColorMode(val key: String) {
     DARK("dark");
 
     companion object {
-        fun fromKey(key: String?): ThemeColorMode = when (key) {
-            LIGHT.key -> LIGHT
-            DARK.key -> DARK
-            else -> SYSTEM
-        }
-    }
-}
-
-enum class ThemeColorSource(val key: String) {
-    DEFAULT("default"),
-    MONET("monet"),
-    CUSTOM("custom");
-
-    companion object {
-        fun fromKey(key: String?): ThemeColorSource = when (key) {
-            MONET.key -> MONET
-            CUSTOM.key -> CUSTOM
-            else -> DEFAULT
-        }
+        fun fromKey(key: String?): ThemeColorMode = entries.firstOrNull { it.key == key } ?: SYSTEM
     }
 }
 
@@ -39,23 +21,24 @@ enum class ThemePaletteStyle(val key: String) {
     FIDELITY("fidelity"),
     CONTENT("content");
 
-    /** Material 色彩算法只为这四种风格定义了 2025 规格，其余风格选 2021 / 2025 结果完全一致。 */
-    val supportsSpec2025: Boolean
-        get() = this == TONAL_SPOT || this == NEUTRAL || this == VIBRANT || this == EXPRESSIVE
-
     companion object {
         fun fromKey(key: String?): ThemePaletteStyle = entries.firstOrNull { it.key == key } ?: TONAL_SPOT
     }
 }
 
-enum class ThemeColorSpec(val key: String) {
-    SPEC_2021("spec_2021"),
-    SPEC_2025("spec_2025");
+/** 强调色种子色，Default 表示跟随系统取色。 */
+enum class ThemeAccentColor(val key: String, val seedColor: Long?) {
+    DEFAULT("default", null),
+    BLUE("blue", 0xFF3482FF),
+    PURPLE("purple", 0xFF6750A4),
+    PINK("pink", 0xFFB0006D),
+    RED("red", 0xFFBA1A1A),
+    ORANGE("orange", 0xFFB65D00),
+    YELLOW("yellow", 0xFF7D5700),
+    GREEN("green", 0xFF006D3B),
+    TEAL("teal", 0xFF006A6A);
 
     companion object {
-        fun fromKey(key: String?): ThemeColorSpec = when (key) {
-            SPEC_2025.key -> SPEC_2025
-            else -> SPEC_2021
-        }
+        fun fromKey(key: String?): ThemeAccentColor = entries.firstOrNull { it.key == key } ?: DEFAULT
     }
 }

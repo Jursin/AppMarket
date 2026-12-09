@@ -72,6 +72,7 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
@@ -90,6 +91,12 @@ val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
  */
 val LocalSearchBarTransition = staticCompositionLocalOf<Modifier> { Modifier }
 
+@Composable
+private fun rememberTopBarBandBrush(): Brush {
+    val surfaceColor = MiuixTheme.colorScheme.surface
+    return remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
+}
+
 /**
  * Glass top app bar: large collapsible title on phones; pinned compact bar on wide screens
  * where the side navigation rail replaces the bottom bar and vertical space is scarce.
@@ -107,6 +114,7 @@ fun AdaptiveTopAppBar(
     bottomContent: @Composable () -> Unit = {},
 ) {
     val wideScreen = rememberIsWideScreen()
+    val bandBrush = rememberTopBarBandBrush()
     GlassTopAppBar(
         title = title,
         contentModifier = modifier.then(LocalSearchBarTransition.current),
@@ -114,7 +122,9 @@ fun AdaptiveTopAppBar(
         titleAlpha = titleAlpha,
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
-        progressiveBlur = true,
+        progressiveBlur = backdrop != null,
+        bandBrush = bandBrush,
+        bandOverhang = GlassTopAppBarDefaults.BandOverhang,
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = bottomContent,
@@ -508,6 +518,7 @@ fun CompactMainTabScaffold(
     content: @Composable (topPadding: Dp, backdropModifier: Modifier, scrollBehavior: ScrollBehavior) -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
+    val bandBrush = rememberTopBarBandBrush()
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Scaffold(
@@ -518,7 +529,9 @@ fun CompactMainTabScaffold(
                     expandable = false,
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
-                    progressiveBlur = true,
+                    progressiveBlur = backdrop != null,
+                    bandBrush = bandBrush,
+                    bandOverhang = GlassTopAppBarDefaults.BandOverhang,
                     actions = actions,
                     bottomContent = bottomContent,
                 )
@@ -542,6 +555,7 @@ fun HidingMainTabScaffold(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val surfaceColor = MiuixTheme.colorScheme.surface
+    val bandBrush = rememberTopBarBandBrush()
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Scaffold(
@@ -552,7 +566,9 @@ fun HidingMainTabScaffold(
                     contentModifier = LocalSearchBarTransition.current,
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
-                    progressiveBlur = true,
+                    progressiveBlur = backdrop != null,
+                    bandBrush = bandBrush,
+                    bandOverhang = GlassTopAppBarDefaults.BandOverhang,
                     actions = actions,
                 )
             },

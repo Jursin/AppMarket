@@ -1,8 +1,5 @@
 ﻿package top.app.market.ui.util
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.compositionLocalOf
 import top.app.market.domain.model.market.AppSource
 
 data class AppDisplayName(
@@ -33,10 +30,3 @@ fun String.splitAppDisplayName(source: AppSource?): AppDisplayName {
         else -> unchanged
     }
 }
-
-val LocalStripAppNameSubtitle = compositionLocalOf { false }
-
-@Composable
-@ReadOnlyComposable
-fun appDisplayName(raw: String, source: AppSource?): String =
-    if (LocalStripAppNameSubtitle.current) raw.splitAppDisplayName(source).appName else raw

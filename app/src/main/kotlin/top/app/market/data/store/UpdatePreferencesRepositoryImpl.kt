@@ -53,8 +53,6 @@ internal class UpdatePreferencesRepositoryImpl(
     override val showSameDeveloper: StateFlow<Boolean> = _showSameDeveloper.asStateFlow()
     private val _showPromotions = MutableStateFlow(false)
     override val showPromotions: StateFlow<Boolean> = _showPromotions.asStateFlow()
-    private val _stripAppNameSubtitle = MutableStateFlow(false)
-    override val stripAppNameSubtitle: StateFlow<Boolean> = _stripAppNameSubtitle.asStateFlow()
 
     private val _searchSources = MutableStateFlow(AppSource.Default)
     override val searchSources: StateFlow<Set<AppSource>> = _searchSources.asStateFlow()
@@ -82,9 +80,6 @@ internal class UpdatePreferencesRepositoryImpl(
             observe("showAppComments", preferences.observe(UpdatePreferenceKeys.ShowAppComments)) { _showAppComments.value = it },
             observe("showSameDeveloper", preferences.observe(UpdatePreferenceKeys.ShowSameDeveloper)) { _showSameDeveloper.value = it },
             observe("showPromotions", preferences.observe(UpdatePreferenceKeys.ShowPromotions)) { _showPromotions.value = it },
-            observe("stripAppNameSubtitle", preferences.observe(UpdatePreferenceKeys.StripAppNameSubtitle)) {
-                _stripAppNameSubtitle.value = it
-            },
             observe("searchSources", preferences.observe(UpdatePreferenceKeys.SearchSources)) {
                 _searchSources.value = AppSource.parse(it)
             },
@@ -147,9 +142,6 @@ internal class UpdatePreferencesRepositoryImpl(
 
     override suspend fun setShowPromotions(value: Boolean) =
         preferences.put(UpdatePreferenceKeys.ShowPromotions, value)
-
-    override suspend fun setStripAppNameSubtitle(value: Boolean) =
-        preferences.put(UpdatePreferenceKeys.StripAppNameSubtitle, value)
 
     override suspend fun setSearchSources(value: Set<AppSource>) =
         preferences.put(UpdatePreferenceKeys.SearchSources, AppSource.serialize(value.ifEmpty { AppSource.Default }))

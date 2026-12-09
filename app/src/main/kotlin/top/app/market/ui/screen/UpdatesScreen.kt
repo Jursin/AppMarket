@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -66,7 +65,6 @@ import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.UpdateAllProgressButton
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.model.AppActionKind
-import top.app.market.ui.util.appDisplayName
 import top.app.market.ui.util.formatSize
 import top.app.market.ui.util.localDateOf
 import top.app.market.viewmodel.UpdatesViewModel
@@ -101,21 +99,23 @@ fun UpdatesScreen(
         onBack = onBack,
         backdrop = backdrop,
         actions = {
-            GlassIconButton(onClick = onNavigateIgnored) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Prohibit),
-                    contentDescription = stringResource(R.string.ignored_apps),
-                    tint = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(30.dp),
-                )
-            }
-            GlassIconButton(onClick = onNavigateUpdateHistory) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Waiting),
-                    contentDescription = stringResource(R.string.update_history),
-                    tint = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp),
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassIconButton(onClick = onNavigateIgnored) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Prohibit),
+                        contentDescription = stringResource(R.string.ignored_apps),
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+                GlassIconButton(onClick = onNavigateUpdateHistory) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Waiting),
+                        contentDescription = stringResource(R.string.update_history),
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         },
     ) { innerPadding, backdropModifier, scrollBehavior ->
@@ -176,7 +176,7 @@ fun UpdatesScreen(
                         modifier = Modifier
                             .fillMaxHeight()
                             .scrollEndHaptic()
-                            .overScrollVertical()
+                            .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                             .nestedScroll(scrollBehavior.nestedScrollConnection)
                     )
                 }
@@ -347,12 +347,12 @@ private fun UpdateItemRow(
             ) {
                 AppIcon(
                     url = app.icon,
-                    contentDescription = appDisplayName(app.displayName, app.source),
+                    contentDescription = app.displayName,
                     size = 48.dp,
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = appDisplayName(app.displayName, app.source),
+                        text = app.displayName,
                         color = MiuixTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -413,8 +413,6 @@ private fun UpdateItemRow(
                 onResumeDownload = onAction,
                 onInstallDownloaded = onInstallDownloaded,
                 onCancel = onCancel,
-                modifier = Modifier.widthIn(min = 72.dp),
-                minHeight = 34.dp,
             )
         }
         Box(Modifier.fillMaxWidth()) {
@@ -503,8 +501,6 @@ internal fun updateSizeText(app: MarketAppInfo) = buildAnnotatedString {
         return@buildAnnotatedString
     }
 
-    append(formatSize(app.deltaSize))
-    append("  ")
     val fullSizeStart = length
     append(fullSize)
     addStyle(
@@ -512,6 +508,8 @@ internal fun updateSizeText(app: MarketAppInfo) = buildAnnotatedString {
         fullSizeStart,
         length,
     )
+    append("  ")
+    append(formatSize(app.deltaSize))
 }
 
 @Composable

@@ -132,10 +132,8 @@ import top.app.market.ui.component.appOutlinedButtonColors
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.actionKind
-import top.app.market.ui.util.LocalStripAppNameSubtitle
 import top.app.market.ui.util.allowColorSampling
 import top.app.market.ui.util.animatedRect
-import top.app.market.ui.util.appDisplayName
 import top.app.market.ui.util.formatCount
 import top.app.market.ui.util.formatSize
 import top.app.market.ui.util.installActionText
@@ -238,21 +236,13 @@ fun AppDetailScreen(
         AppActionKind.RESERVE -> reserveText
         null -> ""
     }
-    val collapsedTitle = current?.app
-        ?.let { appDisplayName(it.displayName, it.source) }
+    val collapsedTitle = current?.app?.displayName
         ?: stringResource(R.string.app_detail)
 
     val imageSaveScope = rememberCoroutineScope()
     val savedText = stringResource(R.string.image_saved)
     val saveFailedText = stringResource(R.string.image_save_failed)
     val saveUnsupportedText = stringResource(R.string.image_save_unsupported)
-    val noOtherAppStoreText = stringResource(R.string.no_other_app_store)
-    val canOpenOtherAppStore = uiPlatform.packageInstallationSupported
-    val openInOtherAppStore: (String) -> Unit = { targetPackageName ->
-        if (!uiPlatform.openInOtherAppStore(targetPackageName)) {
-            uiPlatform.showToast(noOtherAppStoreText)
-        }
-    }
     val saveImage: (String, String) -> Unit = { url, fileName ->
         imageSaveScope.launch {
             val message = when (uiPlatform.saveImageToPictures(url, fileName)) {
@@ -469,13 +459,9 @@ fun AppDetailScreen(
                 onDismissRequest = { topBarMoreMenu = false },
                 anchor = topBarMoreAnchor,
                 backdrop = backdrop,
-                canOpenOtherAppStore = canOpenOtherAppStore,
                 canRedownload = canRedownload,
                 canCancelDownload = canCancelDownload,
                 onShare = shareApp,
-                onOpenOtherAppStore = {
-                    current?.app?.packageName?.let { openInOtherAppStore(it) }
-                },
                 onRedownload = { current?.app?.let { viewModel.redownload(it) } },
                 onClearDownload = { current?.app?.packageName?.let { viewModel.clearDownload(it) } },
             )
@@ -534,7 +520,6 @@ private fun AppDetailContent(
     val versionLabel = stringResource(R.string.app_version)
     val updateTimeLabel = stringResource(R.string.app_update_time)
     val introduction = current.introduction.ifBlank { current.brief }
-    val stripNameSubtitle = LocalStripAppNameSubtitle.current
     val uriHandler = LocalUriHandler.current
     var showCommentsSheet by rememberSaveable(current.app.appId) { mutableStateOf(false) }
     var showPromotionSheet by rememberSaveable(current.app.appId) { mutableStateOf(false) }
@@ -546,7 +531,7 @@ private fun AppDetailContent(
         modifier = Modifier
             .fillMaxSize()
             .scrollEndHaptic()
-            .overScrollVertical()
+            .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -714,7 +699,7 @@ private fun AppDetailContent(
                             onOpenApp = onOpenDetail,
                             title = { app -> app.displayName.splitAppDisplayName(app.source).appName },
                             summary = { app ->
-                                (if (stripNameSubtitle) "" else app.displayName.splitAppDisplayName(app.source).description)
+                                app.displayName.splitAppDisplayName(app.source).description
                                     .ifBlank { app.publisherName }
                             },
                             colors = CardDefaults.defaultColors(),
@@ -732,7 +717,6 @@ private fun AppDetailContent(
                                 onResumeDownload = { viewModel.install(app) },
                                 onInstallDownloaded = viewModel::installDownloaded,
                                 onCancel = viewModel::cancelDownload,
-                                minHeight = 34.dp,
                             )
                         }
                     }
@@ -1386,7 +1370,7 @@ private fun AppDetailHeading(
         ) {
             AppIcon(
                 url = detail.app.icon,
-                contentDescription = appDisplayName(detail.app.displayName, detail.app.source),
+                contentDescription = detail.app.displayName,
                 size = 96.dp,
             )
         }
@@ -1396,7 +1380,7 @@ private fun AppDetailHeading(
             horizontalAlignment = Alignment.Start,
         ) {
             Text(
-                text = appDisplayName(detail.app.displayName, detail.app.source),
+                text = detail.app.displayName,
                 modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                 color = MiuixTheme.colorScheme.onSurface,
                 style = MiuixTheme.textStyles.title2.copy(lineHeight = 30.sp),
@@ -1467,11 +1451,9 @@ private fun BoxScope.DetailMoreMenuPopup(
     onDismissRequest: () -> Unit,
     anchor: GlassPopupAnchor,
     backdrop: Backdrop?,
-    canOpenOtherAppStore: Boolean,
     canRedownload: Boolean,
     canCancelDownload: Boolean,
     onShare: () -> Unit,
-    onOpenOtherAppStore: () -> Unit,
     onRedownload: () -> Unit,
     onClearDownload: () -> Unit,
 ) {
@@ -1496,15 +1478,6 @@ private fun BoxScope.DetailMoreMenuPopup(
                 onShare()
             },
         )
-        if (canOpenOtherAppStore) {
-            GlassPopupItem(
-                text = stringResource(R.string.open_in_other_app_store),
-                onClick = {
-                    onDismissRequest()
-                    onOpenOtherAppStore()
-                },
-            )
-        }
         if (canRedownload) {
             GlassPopupItem(
                 text = stringResource(R.string.reinstall),
@@ -1538,7 +1511,7 @@ private fun DetailActionButton(
     onResumeDownload: () -> Unit,
     onInstallDownloaded: (String) -> Unit,
     onCancel: (String) -> Unit,
-    minHeight: Dp,
+    minHeight: Dp = 32.dp,
     cornerRadius: Dp = 100.dp,
     filled: Boolean = false,
 ) {
@@ -1552,7 +1525,6 @@ private fun DetailActionButton(
                 colors = ButtonDefaults.buttonColorsPrimary(),
                 cornerRadius = cornerRadius,
                 minHeight = minHeight,
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 modifier = modifier,
             )
         } else {
@@ -1571,7 +1543,6 @@ private fun DetailActionButton(
                 },
                 cornerRadius = cornerRadius,
                 minHeight = minHeight,
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 modifier = modifier.appOutlinedButtonBorder(
                     enabled && actionKind != AppActionKind.RESERVE,
                     cornerRadius,
@@ -1590,7 +1561,6 @@ private fun DetailActionButton(
             onInstallDownloaded = onInstallDownloaded,
             onCancel = onCancel,
             minHeight = minHeight,
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
             cornerRadius = cornerRadius,
             filled = filled,
             modifier = modifier,

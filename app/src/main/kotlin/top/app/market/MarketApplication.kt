@@ -13,7 +13,6 @@ import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import top.app.market.data.platform.DebugLogging
-import top.app.market.data.platform.ThemePlatformPreferenceContract
 import top.app.market.di.dataModules
 import top.app.market.di.uiPlatformModule
 import top.app.market.di.viewModelModule
@@ -24,20 +23,6 @@ import top.app.market.install.androidInstallPlatformModule
 import top.app.market.platform.setupImageLoader
 
 class MarketApplication : Application(), KoinComponent {
-    companion object {
-        private fun setEnableOnBackInvokedCallback(appInfo: ApplicationInfo, enabled: Boolean) {
-            try {
-                val method = ApplicationInfo::class.java.getDeclaredMethod(
-                    "setEnableOnBackInvokedCallback",
-                    Boolean::class.javaPrimitiveType,
-                )
-                method.isAccessible = true
-                method.invoke(appInfo, enabled)
-            } catch (_: Throwable) {
-            }
-        }
-    }
-
     private val downloads: DownloadRepository by inject()
     private val notifications: InstallNotificationCoordinator by inject()
     private val httpClient: HttpClient by inject()
@@ -48,13 +33,6 @@ class MarketApplication : Application(), KoinComponent {
         DebugLogging.enabled = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             HiddenApiBypass.addHiddenApiExemptions("")
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val predictiveBackEnabled = getSharedPreferences(
-                ThemePlatformPreferenceContract.PREFERENCES_NAME,
-                MODE_PRIVATE,
-            ).getBoolean(ThemePlatformPreferenceContract.PREDICTIVE_BACK_KEY, false)
-            setEnableOnBackInvokedCallback(applicationInfo, predictiveBackEnabled)
         }
         val applicationModule = module {
             single<Context> { this@MarketApplication.applicationContext }

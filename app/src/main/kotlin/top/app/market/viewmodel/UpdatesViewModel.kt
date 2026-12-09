@@ -73,9 +73,6 @@ class UpdatesViewModel(
     val showSameDeveloper: StateFlow<Boolean> = prefs.showSameDeveloper
     val showPromotions: StateFlow<Boolean> = prefs.showPromotions
 
-    // 全局应用名精简开关；App 根部经 CompositionLocal 下发，这里仅供设置页读写。
-    val stripAppNameSubtitle: StateFlow<Boolean> = prefs.stripAppNameSubtitle
-
     // Visible list = pure function of the raw result + preference flows; filtered off-main via flowOn.
     val uiState: StateFlow<UpdatesUiState> =
         combine(
@@ -140,7 +137,6 @@ class UpdatesViewModel(
     fun setShowAppComments(value: Boolean) = persist { prefs.setShowAppComments(value) }
     fun setShowSameDeveloper(value: Boolean) = persist { prefs.setShowSameDeveloper(value) }
     fun setShowPromotions(value: Boolean) = persist { prefs.setShowPromotions(value) }
-    fun setStripAppNameSubtitle(value: Boolean) = persist { prefs.setStripAppNameSubtitle(value) }
     fun setSearchSource(value: AppSource) = persist { prefs.setSearchSources(setOf(value)) }
     fun setCategorySource(value: AppSource) = persist { prefs.setCategorySource(value) }
     fun setUpdateSource(value: AppSource) = persist { prefs.setUpdateSource(value) }

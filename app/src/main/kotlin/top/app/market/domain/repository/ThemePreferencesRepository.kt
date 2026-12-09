@@ -1,9 +1,8 @@
 package top.app.market.domain.repository
 
 import kotlinx.coroutines.flow.StateFlow
+import top.app.market.domain.model.theme.ThemeAccentColor
 import top.app.market.domain.model.theme.ThemeColorMode
-import top.app.market.domain.model.theme.ThemeColorSource
-import top.app.market.domain.model.theme.ThemeColorSpec
 import top.app.market.domain.model.theme.ThemePaletteStyle
 
 /** Persisted appearance and navigation preferences shared by all UI targets. */
@@ -18,14 +17,10 @@ interface ThemePreferencesRepository {
     val enabledTabs: StateFlow<Set<String>>
     val appLanguage: StateFlow<String?>
     val colorMode: StateFlow<ThemeColorMode>
-
-    val colorSource: StateFlow<ThemeColorSource>
-
-    val seedColor: StateFlow<Long?>
+    val useMonet: StateFlow<Boolean>
     val paletteStyle: StateFlow<ThemePaletteStyle>
-    val colorSpec: StateFlow<ThemeColorSpec>
-
-    val amoledDark: StateFlow<Boolean>
+    val accentColor: StateFlow<ThemeAccentColor>
+    val pureBlack: StateFlow<Boolean>
 
     suspend fun setEnableBlur(value: Boolean)
     suspend fun setEnableFloatingBottomBar(value: Boolean)
@@ -36,9 +31,8 @@ interface ThemePreferencesRepository {
     suspend fun setEnabledTabs(value: Set<String>)
     suspend fun setAppLanguage(value: String?)
     suspend fun setColorMode(value: ThemeColorMode)
-    suspend fun setColorSource(value: ThemeColorSource)
-    suspend fun setSeedColor(value: Long?)
+    suspend fun setUseMonet(value: Boolean)
     suspend fun setPaletteStyle(value: ThemePaletteStyle)
-    suspend fun setColorSpec(value: ThemeColorSpec)
-    suspend fun setAmoledDark(value: Boolean)
+    suspend fun setAccentColor(value: ThemeAccentColor)
+    suspend fun setPureBlack(value: Boolean)
 }

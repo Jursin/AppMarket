@@ -3,12 +3,9 @@ package top.app.market.platform
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -84,34 +81,6 @@ class AndroidUiPlatform(
         return runCatching { context.startActivity(intent) }.isSuccess || openAppSettings()
     }
 
-    override fun openInOtherAppStore(packageName: String): Boolean {
-        if (packageName.isBlank()) return false
-        val marketIntent = Intent(
-            Intent.ACTION_VIEW,
-            "market://details?id=${Uri.encode(packageName)}".toUri(),
-        )
-        val targets = queryIntentActivities(marketIntent)
-            .asSequence()
-            .filter { it.activityInfo.packageName != context.packageName }
-            .distinctBy { it.activityInfo.packageName to it.activityInfo.name }
-            .map { target ->
-                Intent(marketIntent)
-                    .setComponent(ComponentName(target.activityInfo.packageName, target.activityInfo.name))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
-            .toList()
-        if (targets.isEmpty()) return false
-
-        val launchIntent = if (targets.size == 1) {
-            targets.single()
-        } else {
-            Intent.createChooser(targets.first(), null)
-                .putExtra(Intent.EXTRA_INITIAL_INTENTS, targets.drop(1).toTypedArray())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        return runCatching { context.startActivity(launchIntent) }.isSuccess
-    }
-
     override fun requestInstalledAppsPermission(onResult: (Boolean) -> Unit): Boolean =
         permissions.requestInstalledApps(onResult)
 
@@ -183,14 +152,4 @@ class AndroidUiPlatform(
         }
     }
 
-    private fun queryIntentActivities(intent: Intent): List<ResolveInfo> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.packageManager.queryIntentActivities(
-                intent,
-                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        }
 }

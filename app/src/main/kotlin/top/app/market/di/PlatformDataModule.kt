@@ -29,8 +29,6 @@ import top.app.market.data.install.storage.SavedPackageIndex
 import top.app.market.data.install.task.InstallTaskStore
 import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.local.PreferencesDataSourceImpl
-import top.app.market.data.platform.AndroidThemePlatformPreferences
-import top.app.market.data.platform.ThemePlatformPreferences
 import top.app.market.data.platform.createAndroidHttpClient
 import top.app.market.data.remote.fdroid.DefaultFDroidIndexSource
 import top.app.market.data.remote.fdroid.FDroidIndexSource
@@ -57,7 +55,6 @@ internal val platformDataModule: Module = module {
     single { createAndroidHttpClient() }
     single<FDroidIndexSource> { DefaultFDroidIndexSource(get(), get<Context>().cacheDir) }
     singleOf(::PreferencesDataSourceImpl) { bind<PreferencesDataSource>() }
-    singleOf(::AndroidThemePlatformPreferences) { bind<ThemePlatformPreferences>() }
     singleOf(::AndroidDeviceDefaultsDataSource) { bind<DeviceDefaultsDataSource>() }
     singleOf(::AndroidXiaomiDeviceIdentityDataSource) { bind<XiaomiDeviceIdentityDataSource>() }
     singleOf(::AndroidInstalledPackagesRepositoryImpl) { bind<InstalledPackagesRepository>() }

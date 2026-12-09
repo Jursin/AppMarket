@@ -71,7 +71,7 @@ fun InstallerSettingsScreen(
                 .fillMaxSize()
                 .then(backdropModifier)
                 .scrollEndHaptic()
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(

@@ -46,9 +46,6 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-// App-wide replacement for miuix Button/TextButton: same API surface, but labels render at
-// body2 (14.sp) instead of the stock 17.sp button style, shrinking down to 8.sp before
-// ellipsizing when the button is narrower than its text.
 private val AppButtonMinFontSize = 8.sp
 
 @Composable
@@ -136,7 +133,6 @@ fun AppTextButton(
     }
 }
 
-/** Standalone button label for custom [AppButton] content; color defaults to the button's content color. */
 @Composable
 fun AppButtonText(
     text: String,
@@ -178,7 +174,6 @@ private data class DescendingSpAutoSize(
     }
 }
 
-// Compact action-button metrics, matching the payload_extract_gui look.
 private val ActionButtonMinHeight = 32.dp
 private val ActionButtonInsideMargin = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
 private val ActiveDownloadPhases = setOf(
@@ -194,7 +189,6 @@ private val CancelableDownloadPhases = setOf(
     DownloadPhase.AWAITING_USER_ACTION,
 )
 
-/** 线框按钮配色：透明/极淡底 + 主色描边与文字，用于安装/下载类动作按钮。 */
 @Composable
 fun appOutlinedButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
     color = Color.Transparent,
@@ -203,10 +197,6 @@ fun appOutlinedButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
     disabledContentColor = MiuixTheme.colorScheme.disabledPrimaryButton,
 )
 
-/**
- * 给按钮施加线框描边。[AppButton] 内部的 squircleSurface 透明时不绘制填充，
- * 因此在该 modifier 中绘制描边即可得到线框外观。
- */
 @Composable
 fun Modifier.appOutlinedButtonBorder(
     enabled: Boolean,
@@ -251,7 +241,6 @@ fun AppCompactButton(
 private fun tintedContainerColor(): Color =
     MiuixTheme.colorScheme.primary.copy(alpha = if (isSystemInDarkTheme()) 0.2f else 0.08f)
 
-/** 不透明的淡色底：用于 squircleSurface，避免半透明底让进度填充透出底层内容。 */
 @Composable
 private fun opaqueTintedContainerColor(): Color =
     tintedContainerColor().compositeOver(MiuixTheme.colorScheme.surface)
@@ -273,7 +262,6 @@ fun AppActionButton(
     onInstallDownloaded: (String) -> Unit,
     onCancel: (String) -> Unit,
 ) {
-    // 无账号体系可执行预约,按钮仅作状态展示。
     if (actionKind == AppActionKind.RESERVE) {
         AppCompactButton(
             text = actionText,
@@ -289,12 +277,11 @@ fun AppActionButton(
     }
 
     val activePhase = downloadState?.phase in ActiveDownloadPhases
-    // Active transfer or install: the button itself becomes the progress indicator.
     if (downloadState != null && activePhase) {
         val percent = downloadState.progress
         DownloadProgressButton(
             label = when (downloadState.phase) {
-                DownloadPhase.PAUSED -> stringResource(R.string.download_paused)
+                DownloadPhase.PAUSED -> stringResource(R.string.resume)
                 DownloadPhase.INSTALLING -> stringResource(R.string.installing_short)
                 DownloadPhase.AWAITING_USER_ACTION -> stringResource(R.string.waiting_install_confirmation)
                 else -> percent?.let { "$it%" } ?: stringResource(R.string.downloading_short)
@@ -316,13 +303,11 @@ fun AppActionButton(
     }
 
     val buttonText = when {
-        // Downloaded and waiting for the user to install it.
         downloadState?.isComplete == true -> stringResource(R.string.install)
         else -> actionText
     }
     val click: () -> Unit =
         if (downloadState?.isComplete == true) ({ onInstallDownloaded(packageName) }) else onAction
-    // 安装/更新等动作按钮统一线框样式；"打开"保持中性线框。
     val neutral = downloadState == null && actionKind == AppActionKind.OPEN
     AppCompactButton(
         text = buttonText,
@@ -345,12 +330,6 @@ fun AppActionButton(
     )
 }
 
-/**
- * Download button whose solid-primary fill grows left -> right with [fraction] over a translucent
- * base. The percentage label is rendered twice — once in the base-contrast color, once in the
- * fill-contrast color clipped to the filled region — so the text auto-splits between black/white
- * at the moving fill boundary. The fast-changing [fraction] is read only inside draw blocks.
- */
 @Composable
 private fun DownloadProgressButton(
     label: String,
@@ -384,7 +363,6 @@ private fun DownloadProgressButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        // Solid fill (draw phase reads the animated fraction).
         Box(
             Modifier.matchParentSize().drawBehind {
                 val filledWidth = size.width * animatedFraction.value
@@ -394,14 +372,11 @@ private fun DownloadProgressButton(
                 )
             },
         )
-        // Base label — visible over the translucent (unfilled) area. Size-defining child.
         AppButtonText(
             text = label,
             color = baseTextColor,
             modifier = Modifier.padding(insideMargin),
         )
-        // Same label in the fill-contrast color, clipped to the filled region so it covers the
-        // base label only where the fill has reached.
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -421,11 +396,6 @@ private fun DownloadProgressButton(
     }
 }
 
-/**
- * 占据整行的批量更新按钮。视觉与 [AppActionButton] 的更新态一致：
- * 空闲为线框 + 主色文字，下载中/暂停为 tinted 底 + 主色进度填充 + 双层对比文字；
- * 仅文字标签和尺寸不同。
- */
 @Composable
 fun UpdateAllProgressButton(
     label: String,
@@ -438,7 +408,6 @@ fun UpdateAllProgressButton(
 ) {
     val primary = MiuixTheme.colorScheme.primary
     val base = opaqueTintedContainerColor()
-    // 与 AppActionButton 相同的文字取色：下载态用对比色，空闲态用主色。
     val baseTextColor = if (downloading) {
         contrastColor(
             foreground = primary,
@@ -467,10 +436,10 @@ fun UpdateAllProgressButton(
                     Modifier.squircleBorder(width = 1.dp, color = primary, cornerRadius = cornerRadius)
                 }
             )
+            .squircleClip(cornerRadius)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        // 主色进度填充，裁剪成 squircle 圆角（与 DownloadProgressButton 一致）。
         Box(
             Modifier
                 .matchParentSize()
@@ -480,13 +449,11 @@ fun UpdateAllProgressButton(
                     if (filledWidth > 0f) drawRect(color = primary, size = Size(filledWidth, size.height))
                 },
         )
-        // 未填充区域文本。
         AppButtonText(
             text = label,
             color = baseTextColor,
             modifier = Modifier.padding(PaddingValues(horizontal = 16.dp, vertical = 6.dp)),
         )
-        // 填充区域文本，裁剪到填充宽度内覆盖（仅下载态需要）。
         if (downloading) {
             Box(
                 modifier = Modifier

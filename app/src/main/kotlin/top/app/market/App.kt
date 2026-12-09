@@ -1,6 +1,5 @@
 ﻿package top.app.market
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -35,22 +33,16 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import top.app.market.domain.model.install.InstallUserAction
 import top.app.market.domain.model.market.MarketLink
-import top.app.market.domain.model.theme.ThemeColorMode
-import top.app.market.domain.model.theme.ThemeColorSource
-import top.app.market.domain.model.theme.ThemeColorSpec
-import top.app.market.domain.model.theme.ThemePaletteStyle
 import top.app.market.domain.repository.DownloadRepository
 import top.app.market.domain.repository.ProfileRepository
 import top.app.market.domain.repository.ThemePreferencesRepository
-import top.app.market.domain.repository.UpdatePreferencesRepository
-import top.app.market.platform.ApplyPredictiveBackPreference
 import top.app.market.platform.UiPlatform
 import top.app.market.ui.component.AppUpdateDialog
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.navigation.AppNavigation
+import top.app.market.ui.theme.AppTheme
 import top.app.market.ui.theme.LocalEnableBlur
 import top.app.market.ui.util.AppLocaleProvider
-import top.app.market.ui.util.LocalStripAppNameSubtitle
 import top.app.market.viewmodel.AppUpdateViewModel
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -59,12 +51,8 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.ThemeColorSpec as MiuixColorSpec
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle as MiuixPaletteStyle
 
 @Composable
 fun App(
@@ -79,19 +67,16 @@ fun App(
     val profileStore = koinInject<ProfileRepository>()
     val downloads = koinInject<DownloadRepository>()
     val uiPlatform = koinInject<UiPlatform>()
-    val updatePrefs = koinInject<UpdatePreferencesRepository>()
     val themePrefs = koinInject<ThemePreferencesRepository>()
     val appLanguage by themePrefs.appLanguage.collectAsStateWithLifecycle()
     val themeColorMode by themePrefs.colorMode.collectAsStateWithLifecycle()
-    val themeColorSource by themePrefs.colorSource.collectAsStateWithLifecycle()
-    val themeSeedColor by themePrefs.seedColor.collectAsStateWithLifecycle()
+    val useMonet by themePrefs.useMonet.collectAsStateWithLifecycle()
     val themePaletteStyle by themePrefs.paletteStyle.collectAsStateWithLifecycle()
-    val themeColorSpec by themePrefs.colorSpec.collectAsStateWithLifecycle()
-    val amoledDark by themePrefs.amoledDark.collectAsStateWithLifecycle()
+    val themeAccentColor by themePrefs.accentColor.collectAsStateWithLifecycle()
+    val pureBlack by themePrefs.pureBlack.collectAsStateWithLifecycle()
     val enableBlur by themePrefs.enableBlur.collectAsStateWithLifecycle()
     val enablePredictiveBack by themePrefs.enablePredictiveBack.collectAsStateWithLifecycle()
     val pageScale by themePrefs.pageScale.collectAsStateWithLifecycle()
-    val stripAppNameSubtitle by updatePrefs.stripAppNameSubtitle.collectAsStateWithLifecycle()
     val pendingUserAction by downloads.pendingUserAction.collectAsStateWithLifecycle(
         minActiveState = Lifecycle.State.RESUMED,
     )
@@ -127,75 +112,20 @@ fun App(
         } catch (_: Throwable) {
         }
     }
-    val controller = remember(themeColorMode, themeColorSource, themeSeedColor, themePaletteStyle, themeColorSpec) {
-        val darkMode = when (themeColorMode) {
-            ThemeColorMode.SYSTEM -> ColorSchemeMode.System
-            ThemeColorMode.LIGHT -> ColorSchemeMode.Light
-            ThemeColorMode.DARK -> ColorSchemeMode.Dark
-        }
-        val monetMode = when (themeColorMode) {
-            ThemeColorMode.SYSTEM -> ColorSchemeMode.MonetSystem
-            ThemeColorMode.LIGHT -> ColorSchemeMode.MonetLight
-            ThemeColorMode.DARK -> ColorSchemeMode.MonetDark
-        }
-        val paletteStyle = when (themePaletteStyle) {
-            ThemePaletteStyle.TONAL_SPOT -> MiuixPaletteStyle.TonalSpot
-            ThemePaletteStyle.NEUTRAL -> MiuixPaletteStyle.Neutral
-            ThemePaletteStyle.VIBRANT -> MiuixPaletteStyle.Vibrant
-            ThemePaletteStyle.EXPRESSIVE -> MiuixPaletteStyle.Expressive
-            ThemePaletteStyle.RAINBOW -> MiuixPaletteStyle.Rainbow
-            ThemePaletteStyle.FRUIT_SALAD -> MiuixPaletteStyle.FruitSalad
-            ThemePaletteStyle.MONOCHROME -> MiuixPaletteStyle.Monochrome
-            ThemePaletteStyle.FIDELITY -> MiuixPaletteStyle.Fidelity
-            ThemePaletteStyle.CONTENT -> MiuixPaletteStyle.Content
-        }
-        val colorSpec = when (themeColorSpec) {
-            ThemeColorSpec.SPEC_2021 -> MiuixColorSpec.Spec2021
-            ThemeColorSpec.SPEC_2025 -> MiuixColorSpec.Spec2025
-        }
-        return@remember when (themeColorSource) {
-            ThemeColorSource.DEFAULT -> ThemeController(
-                colorSchemeMode = darkMode,
-                paletteStyle = paletteStyle,
-                colorSpec = colorSpec,
-            )
-
-            else -> ThemeController(
-                colorSchemeMode = monetMode,
-                keyColor = Color(themeSeedColor ?: DEFAULT_SEED_COLOR),
-                paletteStyle = paletteStyle,
-                colorSpec = colorSpec,
-            )
-        }
-    }
-    ApplyPredictiveBackPreference(enablePredictiveBack)
-    AppLocaleProvider(localeTag = appLanguage) {
-        val systemDark = isSystemInDarkTheme()
-        val themeIsDark = when (controller.colorSchemeMode) {
-            ColorSchemeMode.Dark, ColorSchemeMode.MonetDark -> true
-            ColorSchemeMode.Light, ColorSchemeMode.MonetLight -> false
-            ColorSchemeMode.System, ColorSchemeMode.MonetSystem -> systemDark
-        }
-        val baseColors = controller.currentColors()
-        val themeColors = if (amoledDark && themeIsDark) {
-            baseColors.copy(
-                background = Color.Black,
-                surface = Color.Black,
-                surfaceContainer = Color.Black,
-                surfaceContainerHigh = Color(0xFF0C0C0C),
-                surfaceContainerHighest = Color(0xFF151515),
-            )
-        } else {
-            baseColors
-        }
-        MiuixTheme(colors = themeColors) {
+    AppTheme(
+        colorMode = themeColorMode,
+        useMonet = useMonet,
+        paletteStyle = themePaletteStyle,
+        accentColor = themeAccentColor,
+        pureBlack = pureBlack,
+    ) {
+        AppLocaleProvider(localeTag = appLanguage) {
             val systemDensity = LocalDensity.current
             val scaledDensity = remember(systemDensity, pageScale) {
                 Density(systemDensity.density * pageScale, systemDensity.fontScale)
             }
             CompositionLocalProvider(
                 LocalContentColor provides MiuixTheme.colorScheme.onBackground,
-                LocalStripAppNameSubtitle provides stripAppNameSubtitle,
                 LocalDensity provides scaledDensity,
                 LocalEnableBlur provides enableBlur,
             ) {
@@ -211,6 +141,7 @@ fun App(
                     ) {
                         AppNavigation(
                             appUpdateViewModel = appUpdateViewModel,
+                            predictiveBackEnabled = enablePredictiveBack,
                             externalDetailLink = externalDetailLink,
                             externalDetailQuery = externalDetailQuery,
                             onExternalDetailConsumed = onExternalDetailConsumed,
@@ -325,4 +256,3 @@ private fun UnknownSourcesPermissionDialog(
     }
 }
 
-private const val DEFAULT_SEED_COLOR = 0xFF5B7CFFL

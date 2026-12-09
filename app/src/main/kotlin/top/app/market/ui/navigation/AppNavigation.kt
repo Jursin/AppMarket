@@ -7,9 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import top.app.market.domain.model.market.AppSource
@@ -47,13 +48,26 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
-import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
+private fun PredictiveBackInterceptor(
+    intercept: Boolean,
+    onBack: () -> Unit,
+) {
+    val state = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = state,
+        isBackEnabled = intercept,
+        onBackCompleted = onBack,
+    )
+}
+
+@Composable
 fun AppNavigation(
     appUpdateViewModel: AppUpdateViewModel,
+    predictiveBackEnabled: Boolean = true,
     externalDetailLink: MarketLink? = null,
     externalDetailQuery: String? = null,
     onExternalDetailConsumed: (MarketLink) -> Unit = {},
@@ -70,11 +84,7 @@ fun AppNavigation(
     val searchViewModel = koinViewModel<SearchViewModel>()
     val installerSettingsViewModel = koinViewModel<InstallerSettingsViewModel>()
     val categoryViewModel = koinViewModel<CategoryViewModel>()
-    val swipeBackDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
-        NavSwipeDirection.RightToLeft
-    } else {
-        NavSwipeDirection.LeftToRight
-    }
+    val interceptPredictiveBack = !predictiveBackEnabled && backStack.size > 1
 
     LaunchedEffect(externalDetailLink, externalDetailQuery) {
         val link = externalDetailLink ?: return@LaunchedEffect
@@ -119,7 +129,8 @@ fun AppNavigation(
                     onPendingSearchConsumed = { pendingSearchKeyword = null },
                 )
             }
-            entry<Route.AppDetail>(swipeDismiss = swipeBackDirection) { route ->
+            entry<Route.AppDetail> { route ->
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val vm = koinViewModel<AppDetailViewModel>()
                 AppDetailScreen(
                     viewModel = vm,
@@ -149,7 +160,8 @@ fun AppNavigation(
                     onBack = { navigator.pop() },
                 )
             }
-            entry<Route.HistoricalVersions>(swipeDismiss = swipeBackDirection) { route ->
+            entry<Route.HistoricalVersions> { route ->
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val vm = koinViewModel<HistoricalVersionsViewModel>()
                 HistoricalVersionsScreen(
                     viewModel = vm,
@@ -158,14 +170,13 @@ fun AppNavigation(
                     onBack = { navigator.pop() },
                 )
             }
-            entry<Route.DeviceProfile>(
-                transition = NavTransitions.Expansion,
-                swipeDismiss = swipeBackDirection,
-            ) {
+            entry<Route.DeviceProfile>(transition = NavTransitions.Expansion) {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val vm = koinViewModel<DeviceProfileViewModel>()
                 DeviceProfileScreen(vm, onBack = { navigator.pop() })
             }
-            entry<Route.IgnoredApps>(swipeDismiss = swipeBackDirection) {
+            entry<Route.IgnoredApps> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val vm = koinViewModel<IgnoredAppsViewModel>()
                 IgnoredAppsScreen(
                     viewModel = vm,
@@ -176,7 +187,8 @@ fun AppNavigation(
                     onBack = { navigator.pop() },
                 )
             }
-            entry<Route.UpdateHistory>(swipeDismiss = swipeBackDirection) {
+            entry<Route.UpdateHistory> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val vm = koinViewModel<UpdateHistoryViewModel>()
                 UpdateHistoryScreen(
                     viewModel = vm,
@@ -193,7 +205,8 @@ fun AppNavigation(
                     onBack = { navigator.pop() },
                 )
             }
-            entry<Route.DownloadingApps>(swipeDismiss = swipeBackDirection) {
+            entry<Route.DownloadingApps> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val vm = koinViewModel<DownloadingAppsViewModel>()
                 DownloadingAppsScreen(
                     viewModel = vm,
@@ -213,7 +226,8 @@ fun AppNavigation(
                     onBack = { navigator.pop() },
                 )
             }
-            entry<Route.AppUpdates>(swipeDismiss = swipeBackDirection) {
+            entry<Route.AppUpdates> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 UpdatesScreen(
                     viewModel = updatesViewModel,
                     onBack = { navigator.pop() },
@@ -231,24 +245,28 @@ fun AppNavigation(
                     },
                 )
             }
-            entry<Route.AppSources>(swipeDismiss = swipeBackDirection) {
+            entry<Route.AppSources> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 AppSourcesScreen(
                     viewModel = updatesViewModel,
                     onBack = { navigator.pop() },
                     appManagementSupported = koinInject<UiPlatform>().packageInstallationSupported,
                 )
             }
-            entry<Route.UpdateSettings>(swipeDismiss = swipeBackDirection) {
+            entry<Route.UpdateSettings> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 UpdateSettingsScreen(
                     updatesViewModel = updatesViewModel,
                     installerSettingsViewModel = installerSettingsViewModel,
                     onBack = { navigator.pop() },
                 )
             }
-            entry<Route.InstallerSettings>(swipeDismiss = swipeBackDirection) {
+            entry<Route.InstallerSettings> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 InstallerSettingsScreen(installerSettingsViewModel, onBack = { navigator.pop() })
             }
-            entry<Route.InstalledApps>(swipeDismiss = swipeBackDirection) {
+            entry<Route.InstalledApps> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val vm = koinViewModel<InstalledAppsViewModel>()
                 InstalledAppsScreen(
                     viewModel = vm,
@@ -256,7 +274,8 @@ fun AppNavigation(
                     onBack = { navigator.pop() },
                 )
             }
-            entry<Route.About>(swipeDismiss = swipeBackDirection) {
+            entry<Route.About> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val uriHandler = LocalUriHandler.current
                 AboutScreen(
                     updateViewModel = appUpdateViewModel,
@@ -265,12 +284,14 @@ fun AppNavigation(
                     onOpenLicenses = { navigator.push(Route.License) },
                 )
             }
-            entry<Route.License>(swipeDismiss = swipeBackDirection) {
+            entry<Route.License> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 LicenseScreen(onBack = { navigator.pop() })
             }
-            entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
+            entry<Route.ThemeSettings> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val vm = koinViewModel<ThemeSettingsViewModel>()
-                ThemeSettingsScreen(vm, updatesViewModel, onBack = { navigator.pop() })
+                ThemeSettingsScreen(vm, onBack = { navigator.pop() })
             }
         }
     }
@@ -287,11 +308,6 @@ internal fun ignoredDetailRoute(entry: IgnoredUpdate, activeSource: AppSource): 
     )
 }
 
-/**
- * 打开商店链接对应的详情页：链接指明的来源优先，未指明（通用 market://、Google Play 等）时用小米。
- * 小米详情沿用链接原有查询参数（含 ref 等），其余来源按包名 / 站内 id 加载。
- * vivo / OPPO / 三星 / 豌豆荚的详情需要站内 id，只带包名时按包名查不到，改由小米打开。
- */
 internal fun Navigator.openMarketLink(link: MarketLink, xiaomiQuery: String? = null) {
     if (link.packageName.isBlank() && link.storeAppId <= 0L) return
     val source = link.source

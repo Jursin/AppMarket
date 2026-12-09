@@ -77,7 +77,8 @@ fun ProfileTab(
         title = stringResource(R.string.nav_profile),
     ) { topPadding, backdropModifier, scrollBehavior ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().then(backdropModifier).scrollEndHaptic().overScrollVertical()
+            modifier = Modifier.fillMaxSize().then(backdropModifier).scrollEndHaptic()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 top = topPadding + PageVerticalPadding,
@@ -159,7 +160,6 @@ fun ProfileTab(
                 CardSegmentContainer(isFirst = true, isLast = false) {
                     ArrowPreference(
                         title = stringResource(R.string.profile_sources),
-                        summary = stringResource(R.string.profile_sources_summary),
                         onClick = onNavigateSources,
                     )
                 }
@@ -169,8 +169,7 @@ fun ProfileTab(
                     CardSegmentContainer(isFirst = false, isLast = false) {
                         ArrowPreference(
                             title = stringResource(R.string.update_settings),
-                            summary = stringResource(R.string.profile_update_settings_summary),
-                            onClick = onNavigateUpdateSettings,
+                                onClick = onNavigateUpdateSettings,
                         )
                     }
                 }
@@ -180,8 +179,7 @@ fun ProfileTab(
                     CardSegmentContainer(isFirst = false, isLast = false) {
                         ArrowPreference(
                             title = stringResource(R.string.installer_section),
-                            summary = stringResource(R.string.installer_section_summary),
-                            onClick = onNavigateInstaller,
+                                onClick = onNavigateInstaller,
                         )
                     }
                 }
@@ -190,7 +188,6 @@ fun ProfileTab(
                 CardSegmentContainer(isFirst = false, isLast = true) {
                     ArrowPreference(
                         title = stringResource(R.string.theme),
-                        summary = stringResource(R.string.theme_summary),
                         onClick = onNavigateAppearance,
                     )
                 }
@@ -199,7 +196,6 @@ fun ProfileTab(
                 CardSegmentContainer(isFirst = true, isLast = true, modifier = Modifier.padding(top = 12.dp)) {
                     ArrowPreference(
                         title = stringResource(R.string.about),
-                        summary = stringResource(R.string.about_summary),
                         onClick = onNavigateAbout,
                     )
                 }

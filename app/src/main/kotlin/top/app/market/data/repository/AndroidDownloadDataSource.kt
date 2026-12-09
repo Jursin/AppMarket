@@ -487,7 +487,11 @@ internal class AndroidDownloadDataSource(
     }
 
     private fun publishState(record: InstallTaskRecord) {
-        publishTransientState(record.toDownloadState())
+        var state = record.toDownloadState()
+        if (state.phase == DownloadPhase.PAUSED && state.progress == null) {
+            mutableTaskStates.value[state.taskKey]?.progress?.let { state = state.copy(progress = it) }
+        }
+        publishTransientState(state)
     }
 
     private fun publishTransientState(state: DownloadState) {

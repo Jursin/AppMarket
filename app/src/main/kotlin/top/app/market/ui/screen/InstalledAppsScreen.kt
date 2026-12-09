@@ -162,31 +162,33 @@ fun InstalledAppsScreen(
             onBack = onBack,
             backdrop = glassBackdrop,
             actions = {
-                GlassIconButton(
-                    onClick = {
-                        searchQuery = ""
-                        searchOverlayExpanded = true
-                        sortMenu = false
-                        topBarMoreMenu = false
-                    },
-                ) {
-                    Icon(
-                        imageVector = MiuixIcons.Symbol.Search.toImageVector(),
-                        contentDescription = stringResource(R.string.search_hint),
-                        tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-                GlassIconButton(
-                    onClick = { topBarMoreMenu = true },
-                    modifier = Modifier.glassPopupAnchor(topBarMoreAnchor, cornerRadius = 100.dp),
-                ) {
-                    Icon(
-                        imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-                        contentDescription = stringResource(R.string.more_options),
-                        tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(28.dp).glassPopupAnchorContent(topBarMoreAnchor),
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassIconButton(
+                        onClick = {
+                            searchQuery = ""
+                            searchOverlayExpanded = true
+                            sortMenu = false
+                            topBarMoreMenu = false
+                        },
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                            contentDescription = stringResource(R.string.search_hint),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    GlassIconButton(
+                        onClick = { topBarMoreMenu = true },
+                        modifier = Modifier.glassPopupAnchor(topBarMoreAnchor, cornerRadius = 100.dp),
+                    ) {
+                        Icon(
+                            imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
+                            contentDescription = stringResource(R.string.more_options),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(28.dp).glassPopupAnchorContent(topBarMoreAnchor),
+                        )
+                    }
                 }
             },
             bottomContent = {
@@ -301,7 +303,7 @@ fun InstalledAppsScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .scrollEndHaptic()
-                                .overScrollVertical()
+                                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                                 .nestedScroll(scrollBehavior.nestedScrollConnection),
                             contentPadding = contentPadding,
                         ) {

@@ -10,18 +10,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.local.preferences.ThemePreferenceKeys
-import top.app.market.data.platform.ThemePlatformPreferences
 import top.app.market.data.platform.debugLog
+import top.app.market.domain.model.theme.ThemeAccentColor
 import top.app.market.domain.model.theme.ThemeColorMode
-import top.app.market.domain.model.theme.ThemeColorSource
-import top.app.market.domain.model.theme.ThemeColorSpec
 import top.app.market.domain.model.theme.ThemePaletteStyle
 import top.app.market.domain.repository.ThemePreferencesRepository
 
 internal class ThemePreferencesRepositoryImpl(
     private val preferences: PreferencesDataSource,
     private val scope: CoroutineScope,
-    private val platformPreferences: ThemePlatformPreferences,
 ) : ThemePreferencesRepository {
     private val _initialized = MutableStateFlow(false)
     override val initialized: StateFlow<Boolean> = _initialized.asStateFlow()
@@ -43,16 +40,14 @@ internal class ThemePreferencesRepositoryImpl(
     override val appLanguage: StateFlow<String?> = _appLanguage.asStateFlow()
     private val _colorMode = MutableStateFlow(ThemeColorMode.SYSTEM)
     override val colorMode: StateFlow<ThemeColorMode> = _colorMode.asStateFlow()
-    private val _colorSource = MutableStateFlow(ThemeColorSource.DEFAULT)
-    override val colorSource: StateFlow<ThemeColorSource> = _colorSource.asStateFlow()
-    private val _seedColor = MutableStateFlow<Long?>(null)
-    override val seedColor: StateFlow<Long?> = _seedColor.asStateFlow()
+    private val _useMonet = MutableStateFlow(ThemePreferenceKeys.UseMonet.default)
+    override val useMonet: StateFlow<Boolean> = _useMonet.asStateFlow()
     private val _paletteStyle = MutableStateFlow(ThemePaletteStyle.TONAL_SPOT)
     override val paletteStyle: StateFlow<ThemePaletteStyle> = _paletteStyle.asStateFlow()
-    private val _colorSpec = MutableStateFlow(ThemeColorSpec.SPEC_2021)
-    override val colorSpec: StateFlow<ThemeColorSpec> = _colorSpec.asStateFlow()
-    private val _amoledDark = MutableStateFlow(false)
-    override val amoledDark: StateFlow<Boolean> = _amoledDark.asStateFlow()
+    private val _accentColor = MutableStateFlow(ThemeAccentColor.DEFAULT)
+    override val accentColor: StateFlow<ThemeAccentColor> = _accentColor.asStateFlow()
+    private val _pureBlack = MutableStateFlow(ThemePreferenceKeys.PureBlack.default)
+    override val pureBlack: StateFlow<Boolean> = _pureBlack.asStateFlow()
 
     init {
         val arrivals = listOf(
@@ -68,7 +63,6 @@ internal class ThemePreferencesRepositoryImpl(
             },
             observe("enablePredictiveBack", preferences.observe(ThemePreferenceKeys.EnablePredictiveBack)) {
                 _enablePredictiveBack.value = it
-                platformPreferences.setPredictiveBackEnabled(it)
             },
             observe("pageScale", preferences.observe(ThemePreferenceKeys.PageScale)) {
                 _pageScale.value = it?.toFloatOrNull()?.coerceIn(0.8f, 1.1f) ?: 1f
@@ -82,20 +76,17 @@ internal class ThemePreferencesRepositoryImpl(
             observe("colorMode", preferences.observe(ThemePreferenceKeys.ColorMode)) {
                 _colorMode.value = ThemeColorMode.fromKey(it)
             },
-            observe("colorSource", preferences.observe(ThemePreferenceKeys.ColorSource)) {
-                _colorSource.value = ThemeColorSource.fromKey(it)
-            },
-            observe("seedColor", preferences.observe(ThemePreferenceKeys.SeedColor)) { raw ->
-                _seedColor.value = raw?.toLongOrNull()
+            observe("useMonet", preferences.observe(ThemePreferenceKeys.UseMonet)) {
+                _useMonet.value = it
             },
             observe("paletteStyle", preferences.observe(ThemePreferenceKeys.PaletteStyle)) {
                 _paletteStyle.value = ThemePaletteStyle.fromKey(it)
             },
-            observe("colorSpec", preferences.observe(ThemePreferenceKeys.ColorSpec)) {
-                _colorSpec.value = ThemeColorSpec.fromKey(it)
+            observe("accentColor", preferences.observe(ThemePreferenceKeys.AccentColor)) {
+                _accentColor.value = ThemeAccentColor.fromKey(it)
             },
-            observe("amoledDark", preferences.observe(ThemePreferenceKeys.AmoledDark)) {
-                _amoledDark.value = it
+            observe("pureBlack", preferences.observe(ThemePreferenceKeys.PureBlack)) {
+                _pureBlack.value = it
             },
         )
         scope.launch {
@@ -133,16 +124,14 @@ internal class ThemePreferencesRepositoryImpl(
         preferences.put(ThemePreferenceKeys.EnableFloatingBottomBarBlur, value)
 
     override suspend fun setNavRailExpanded(value: Boolean) = preferences.put(ThemePreferenceKeys.NavRailExpanded, value)
-    override suspend fun setEnablePredictiveBack(value: Boolean) {
-        platformPreferences.setPredictiveBackEnabled(value)
+    override suspend fun setEnablePredictiveBack(value: Boolean) =
         preferences.put(ThemePreferenceKeys.EnablePredictiveBack, value)
-    }
 
     override suspend fun setPageScale(value: Float) =
         preferences.put(ThemePreferenceKeys.PageScale, value.coerceIn(0.8f, 1.1f).toString())
 
     override suspend fun setEnabledTabs(value: Set<String>) {
-        val safe = value.filter { it in ALLOWED_TABS }.toSet().ifEmpty { DEFAULT_TABS }
+        val safe = value.filter { it in DEFAULT_TABS }.toSet().ifEmpty { DEFAULT_TABS }
         preferences.put(ThemePreferenceKeys.EnabledTabs, safe.joinToString(","))
     }
 
@@ -157,33 +146,22 @@ internal class ThemePreferencesRepositoryImpl(
     override suspend fun setColorMode(value: ThemeColorMode) =
         preferences.put(ThemePreferenceKeys.ColorMode, value.key)
 
-    override suspend fun setColorSource(value: ThemeColorSource) =
-        preferences.put(ThemePreferenceKeys.ColorSource, value.key)
-
-    override suspend fun setSeedColor(value: Long?) {
-        if (value == null) {
-            preferences.remove(ThemePreferenceKeys.SeedColor)
-        } else {
-            preferences.put(ThemePreferenceKeys.SeedColor, value.toString())
-        }
-    }
+    override suspend fun setUseMonet(value: Boolean) = preferences.put(ThemePreferenceKeys.UseMonet, value)
 
     override suspend fun setPaletteStyle(value: ThemePaletteStyle) =
         preferences.put(ThemePreferenceKeys.PaletteStyle, value.key)
 
-    override suspend fun setColorSpec(value: ThemeColorSpec) =
-        preferences.put(ThemePreferenceKeys.ColorSpec, value.key)
+    override suspend fun setAccentColor(value: ThemeAccentColor) =
+        preferences.put(ThemePreferenceKeys.AccentColor, value.key)
 
-    override suspend fun setAmoledDark(value: Boolean) =
-        preferences.put(ThemePreferenceKeys.AmoledDark, value)
+    override suspend fun setPureBlack(value: Boolean) = preferences.put(ThemePreferenceKeys.PureBlack, value)
 
     private companion object {
         val DEFAULT_TABS = setOf("apps", "games", "updates")
-        val ALLOWED_TABS = DEFAULT_TABS
 
         fun parseTabs(raw: String?): Set<String> {
             if (raw.isNullOrBlank()) return DEFAULT_TABS
-            val parsed = raw.split(',').map { it.trim().lowercase() }.filter { it in ALLOWED_TABS }.toSet()
+            val parsed = raw.split(',').map { it.trim().lowercase() }.filter { it in DEFAULT_TABS }.toSet()
             return parsed.ifEmpty { DEFAULT_TABS }
         }
     }

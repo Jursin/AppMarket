@@ -83,7 +83,7 @@ fun HistoricalVersionsScreen(
                 .fillMaxSize()
                 .then(backdropModifier)
                 .scrollEndHaptic()
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 start = innerPadding.calculateStartPadding(layoutDirection),
@@ -200,7 +200,7 @@ private fun HistoricalVersionRow(
 
                 downloadState?.phase == DownloadPhase.INSTALLING -> stringResource(R.string.installing_short)
                 downloadState?.phase in ActiveHistoricalTransferPhases -> stringResource(R.string.downloading_short)
-                downloadState?.phase == DownloadPhase.PAUSED -> stringResource(R.string.download_paused)
+                downloadState?.phase == DownloadPhase.PAUSED -> stringResource(R.string.resume)
                 else -> stringResource(R.string.download)
             },
             onClick = {

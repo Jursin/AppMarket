@@ -78,6 +78,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -115,6 +116,8 @@ fun AboutScreen(
     }
 
     val backdrop = rememberBlurBackdrop()
+    val surfaceColor = colorScheme.surface
+    val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
 
     Scaffold(
         topBar = {
@@ -123,7 +126,9 @@ fun AboutScreen(
                 expandable = false,
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
-                progressiveBlur = true,
+                progressiveBlur = backdrop != null,
+                bandBrush = bandBrush,
+                bandOverhang = GlassTopAppBarDefaults.BandOverhang,
                 titleAlpha = { ((scrollProgress.value - 0.35f) / 0.65f).coerceIn(0f, 1f) },
                 navigationIcon = {
                     val layoutDirection = LocalLayoutDirection.current
@@ -345,7 +350,7 @@ private fun AboutContent(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollEndHaptic()
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 top = scrollPadding.calculateTopPadding(),

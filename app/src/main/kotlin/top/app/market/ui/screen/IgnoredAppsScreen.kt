@@ -34,7 +34,6 @@ import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.SectionTitle
-import top.app.market.ui.util.appDisplayName
 import top.app.market.viewmodel.IgnoredAppsViewModel
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
@@ -61,7 +60,7 @@ fun IgnoredAppsScreen(
                 .fillMaxSize()
                 .then(backdropModifier)
                 .scrollEndHaptic()
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 start = innerPadding.calculateStartPadding(layoutDirection),
@@ -149,12 +148,12 @@ private fun IgnoredAppRow(
     ) {
         AppIcon(
             url = entry.icon,
-            contentDescription = appDisplayName(entry.displayName, entry.source),
+            contentDescription = entry.displayName,
             size = 48.dp,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
-                text = appDisplayName(entry.displayName, entry.source),
+                text = entry.displayName,
                 style = MiuixTheme.textStyles.headline1,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,

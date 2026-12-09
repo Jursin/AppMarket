@@ -59,7 +59,6 @@ import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.isDownloadBlocked
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.util.allowColorSampling
-import top.app.market.ui.util.appDisplayName
 import top.app.market.ui.util.appSourceLabel
 import top.app.market.ui.util.dominantImageColor
 import top.app.market.ui.util.formatSize
@@ -228,7 +227,7 @@ fun RelatedAppRow(
     ) {
         AppIcon(
             url = app.icon,
-            contentDescription = appDisplayName(app.displayName, app.source),
+            contentDescription = app.displayName,
             size = 48.dp,
         )
         Spacer(Modifier.width(8.dp))
@@ -239,7 +238,7 @@ fun RelatedAppRow(
                     .fillMaxWidth(),
             ) {
                 Text(
-                    text = appDisplayName(title, app.source),
+                    text = title,
                     color = MiuixTheme.colorScheme.onSurface,
                     style = MiuixTheme.textStyles.headline1,
                     fontWeight = FontWeight.Medium,
@@ -332,7 +331,7 @@ fun AppRow(
             ) {
                 AppIcon(
                     url = app.icon,
-                    contentDescription = appDisplayName(app.displayName, app.source),
+                    contentDescription = app.displayName,
                     size = if (grouped) 48.dp else 52 * spSize,
                     modifier = Modifier
                         .padding(
@@ -344,7 +343,7 @@ fun AppRow(
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            appDisplayName(app.displayName, app.source),
+                            app.displayName,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MiuixTheme.textStyles.headline1,
@@ -412,8 +411,6 @@ fun AppRow(
                     onResumeDownload = onResumeDownload,
                     onInstallDownloaded = onInstallDownloaded,
                     onCancel = onCancel,
-                    minHeight = 34.dp,
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                     modifier = Modifier.padding(top = (29 * spSize - 17.dp)),
                 )
             }

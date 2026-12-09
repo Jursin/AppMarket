@@ -50,7 +50,7 @@ fun AppSourcesScreen(
                 .fillMaxSize()
                 .then(backdropModifier)
                 .scrollEndHaptic()
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 start = innerPadding.calculateStartPadding(layoutDirection),

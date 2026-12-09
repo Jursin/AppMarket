@@ -22,10 +22,13 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
@@ -33,6 +36,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import top.app.market.R
@@ -217,6 +222,84 @@ fun DeviceProfileScreen(
     )
 }
 
+private fun profileFieldLabelRes(name: String): Int? = when (name) {
+    "co", "countryCode" -> R.string.profile_field_country
+    "la", "language", "lang" -> R.string.profile_field_language
+    "lo" -> R.string.profile_field_region
+    "user-region" -> R.string.profile_field_user_region
+    "system-locale" -> R.string.profile_field_system_locale
+    "supported-locales" -> R.string.profile_field_supported_locales
+    "locale" -> R.string.profile_field_locale
+    "cpuArchitecture" -> R.string.profile_field_cpu_arch
+    "cpu" -> R.string.profile_field_cpu
+    "device" -> R.string.profile_field_device
+    "model" -> R.string.profile_field_model
+    "spreadModelName" -> R.string.profile_field_marketing_name
+    "os" -> R.string.profile_field_os
+    "osV2", "osVer" -> R.string.profile_field_os_version
+    "androidVersion" -> R.string.profile_field_android_version
+    "androidApiVersion" -> R.string.profile_field_android_api_version
+    "sdk" -> R.string.profile_field_sdk_version
+    "resolution" -> R.string.profile_field_resolution
+    "densityDpi" -> R.string.profile_field_density_dpi
+    "densityScaleFactor" -> R.string.profile_field_density_scale
+    "dpi" -> R.string.profile_field_dpi
+    "miuiBigVersionCode" -> R.string.profile_field_miui_version_code
+    "miuiBigVersionName" -> R.string.profile_field_miui_version_name
+    "osBigVersionCode" -> R.string.profile_field_os_version_code
+    "osBigVersionName" -> R.string.profile_field_os_version_name
+    "marketVersion" -> R.string.profile_field_market_version
+    "pageConfigVersion" -> R.string.profile_field_page_config_version
+    "webResVersion" -> R.string.profile_field_web_res_version
+    "hybridFrameworkVersion" -> R.string.profile_field_hybrid_version
+    "buildId" -> R.string.profile_field_build_id
+    "instanceId" -> R.string.profile_field_instance_id
+    "hasGMSCore" -> R.string.profile_field_has_gms
+    "supportGms" -> R.string.profile_field_support_gms
+    "supportedIslandVersion" -> R.string.profile_field_island_version
+    "hman" -> R.string.profile_field_manufacturer
+    "htype" -> R.string.profile_field_device_type
+    "deliveryCountry" -> R.string.profile_field_delivery_country
+    "roamingCountry" -> R.string.profile_field_roaming_country
+    "magicVersion" -> R.string.profile_field_magic_version
+    "apkVer" -> R.string.profile_field_apk_version
+    "apkVerName" -> R.string.profile_field_apk_version_name
+    "terminalType" -> R.string.profile_field_terminal_type
+    "mcc" -> R.string.profile_field_mcc
+    "mnc" -> R.string.profile_field_mnc
+    "csc" -> R.string.profile_field_csc
+    else -> null
+}
+
+@Composable
+private fun profileFieldLabel(name: String): String =
+    profileFieldLabelRes(name)?.let { stringResource(it) } ?: name
+
+@Composable
+private fun ProfileTextField(
+    value: String,
+    label: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    key(value) {
+        val textState = rememberTextFieldState(initialText = value)
+        val currentOnValueChange by rememberUpdatedState(onValueChange)
+        LaunchedEffect(textState) {
+            snapshotFlow { textState.text.toString() }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { text -> currentOnValueChange(text) }
+        }
+        GlassTextField(
+            state = textState,
+            label = label,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            modifier = modifier,
+        )
+    }
+}
+
 @Composable
 private fun DeviceProfileSourcePage(
     viewModel: DeviceProfileViewModel,
@@ -245,7 +328,7 @@ private fun DeviceProfileSourcePage(
         modifier = Modifier
             .fillMaxSize()
             .scrollEndHaptic()
-            .overScrollVertical()
+            .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(
@@ -294,41 +377,29 @@ private fun DeviceProfileSourcePage(
         }
         if (appSource == OPPO) {
             items(oppoRequestValues, key = { "oppo-header-${it.first}" }) { [name, value] ->
-                val textState = rememberTextFieldState(initialText = value)
-                LaunchedEffect(textState.text) {
-                    viewModel.updateOppoRequestContext(name, textState.text.toString())
-                }
-                GlassTextField(
-                    state = textState,
-                    label = name,
-                    lineLimits = TextFieldLineLimits.SingleLine,
+                ProfileTextField(
+                    value = value,
+                    onValueChange = { viewModel.updateOppoRequestContext(name, it) },
+                    label = profileFieldLabel(name),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
         if (appSource == SAMSUNG) {
             items(samsungRequestValues, key = { "samsung-header-${it.first}" }) { [name, value] ->
-                val textState = rememberTextFieldState(initialText = value)
-                LaunchedEffect(textState.text) {
-                    viewModel.updateSamsungRequestContext(name, textState.text.toString())
-                }
-                GlassTextField(
-                    state = textState,
-                    label = name,
-                    lineLimits = TextFieldLineLimits.SingleLine,
+                ProfileTextField(
+                    value = value,
+                    onValueChange = { viewModel.updateSamsungRequestContext(name, it) },
+                    label = profileFieldLabel(name),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
         items(DeviceProfileViewModel.fieldsFor(appSource), key = { it }) { name ->
-            val textState = rememberTextFieldState(initialText = DeviceProfileViewModel.valueOf(profile, name))
-            LaunchedEffect(textState.text) {
-                viewModel.update(appSource, name, textState.text.toString())
-            }
-            GlassTextField(
-                state = textState,
-                label = name,
-                lineLimits = TextFieldLineLimits.SingleLine,
+            ProfileTextField(
+                value = DeviceProfileViewModel.valueOf(profile, name),
+                onValueChange = { viewModel.update(appSource, name, it) },
+                label = profileFieldLabel(name),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

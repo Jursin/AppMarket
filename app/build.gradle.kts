@@ -39,7 +39,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "top.nkbe.appmarket"
+        applicationId = "top.jursin.appmarket"
         minSdk = 26
         targetSdk = 37
         versionCode = appVersionCode

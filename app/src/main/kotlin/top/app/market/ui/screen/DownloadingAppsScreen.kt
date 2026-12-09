@@ -32,7 +32,6 @@ import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.model.AppActionKind
-import top.app.market.ui.util.appDisplayName
 import top.app.market.viewmodel.DownloadingAppsViewModel
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -58,7 +57,7 @@ fun DownloadingAppsScreen(
                 .fillMaxSize()
                 .then(backdropModifier)
                 .scrollEndHaptic()
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + PageVerticalPadding,
@@ -119,12 +118,12 @@ private fun DownloadingAppRow(
     ) {
         AppIcon(
             url = state.icon,
-            contentDescription = appDisplayName(state.displayName, state.source),
+            contentDescription = state.displayName,
             size = 48.dp,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = appDisplayName(state.displayName, state.source),
+                text = state.displayName,
                 color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -147,8 +146,6 @@ private fun DownloadingAppRow(
             onResumeDownload = onResume,
             onInstallDownloaded = onInstallDownloaded,
             onCancel = onCancel,
-            minHeight = 34.dp,
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
             modifier = Modifier.width(70.dp),
         )
     }

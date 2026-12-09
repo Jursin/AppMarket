@@ -15,7 +15,6 @@ interface UpdatePreferencesRepository {
     val showAppComments: StateFlow<Boolean>
     val showSameDeveloper: StateFlow<Boolean>
     val showPromotions: StateFlow<Boolean>
-    val stripAppNameSubtitle: StateFlow<Boolean>
     val searchSources: StateFlow<Set<AppSource>>
     val categorySource: StateFlow<AppSource>
     val updateSource: StateFlow<AppSource>
@@ -29,7 +28,6 @@ interface UpdatePreferencesRepository {
     suspend fun setShowAppComments(value: Boolean)
     suspend fun setShowSameDeveloper(value: Boolean)
     suspend fun setShowPromotions(value: Boolean)
-    suspend fun setStripAppNameSubtitle(value: Boolean)
     suspend fun setSearchSources(value: Set<AppSource>)
     suspend fun setCategorySource(value: AppSource)
     suspend fun setUpdateSource(value: AppSource)
