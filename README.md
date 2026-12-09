@@ -5,7 +5,7 @@
 > 基于 [YXBwbWFya2V0/AppMarket](https://github.com/HSSkyBoy/AppMarket) 二次开发
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-blue.svg?logo=kotlin)](https://kotlinlang.org)
-![Miuix](https://img.shields.io/badge/Miuix-0.9.5--rc04-orange?logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2ODAgNjgwIj48ZGVmcz48cGF0aCBpZD0iaCIgZD0iTS4wOTctMS4wNjcuOTAzLS42NDVRMS0uNTk0IDEtLjQ4NFYuNDg0UTEgLjU5NC45MDMuNjQ1TC4wOTcgMS4wNjdRMCAxLjExOC0uMDk3IDEuMDY3TC0uOTAzLjY0NVEtMSAuNTk0LTEgLjQ4NFYtLjQ4NFEtMS0uNTk0LS45MDMtLjY0NUwtLjA5Ny0xLjA2N1EwLTEuMTE4LjA5Ny0xLjA2N1oiLz48Y2xpcFBhdGggaWQ9ImNsaXAiPjx1c2UgaHJlZj0iI2giIHRyYW5zZm9ybT0ic2NhbGUoMjI5KSIvPjwvY2xpcFBhdGg+PGNsaXBQYXRoIGlkPSJyaW5nIj48cGF0aCBkPSJNMjIuMzEyLTI0NC4zMyAyMDYuNjg4LTE0Ny43MThRMjI5LTEzNi4wMjYgMjI5LTExMC44MzZWMTEwLjgzNlEyMjkgMTM2LjAyNiAyMDYuNjg4IDE0Ny43MThMMjIuMzEyIDI0NC4zM1EwIDI1Ni4wMjItMjIuMzEyIDI0NC4zM0wtMjA2LjY4OCAxNDcuNzE4US0yMjkgMTM2LjAyNi0yMjkgMTEwLjgzNlYtMTEwLjgzNlEtMjI5LTEzNi4wMjYtMjA2LjY4OC0xNDcuNzE4TC0yMi4zMTItMjQ0LjMzUTAtMjU2LjAyMiAyMi4zMTItMjQ0LjMzWk04Ljk2NC05OC4xNTkgODMuMDM2LTU5LjM0NVE5Mi01NC42NDggOTItNDQuNTI4VjQ0LjUyOFE5MiA1NC42NDggODMuMDM2IDU5LjM0NUw4Ljk2NCA5OC4xNTlRMCAxMDIuODU2LTguOTY0IDk4LjE1OUwtODMuMDM2IDU5LjM0NVEtOTIgNTQuNjQ4LTkyIDQ0LjUyOFYtNDQuNTI4US05Mi01NC42NDgtODMuMDM2LTU5LjM0NUwtOC45NjQtOTguMTU5UTAtMTAyLjg1NiA4Ljk2NC05OC4xNTlaIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiLz48L2NsaXBQYXRoPjxyYWRpYWxHcmFkaWVudCBpZD0iZlRvcCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGN4PSIwIiBjeT0iLTI1NiIgcj0iMzAwIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzQUE2RkYiLz48c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjMzM5MUY3Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMkU2QkU1Ii8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImZMZWZ0IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY3g9Ii0yMjkiIGN5PSIxMzYiIHI9IjMwMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzU4M0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzJGNzFFQiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJENjZERiIvPjwvcmFkaWFsR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJmUmlnaHQiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMjI5IiBjeT0iMTM2IiByPSIzMDAiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzM0ODJGRiIvPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiMyRjZGRTkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyQzY0REIiLz48L3JhZGlhbEdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0ibmF2eSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIwIiB5MT0iLTE1NSIgeDI9IjAiIHkyPSIxNTUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJDNEE5MyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJGNTM5QiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM0MCAzNDApIj48ZyBjbGlwLXBhdGg9InVybCgjY2xpcCkiPjxwYXRoIGQ9Ik0wLTI1NiAyMjktMTM2IDAgMC0yMjktMTM2WiIgZmlsbD0idXJsKCNmVG9wKSIvPjxwYXRoIGQ9Ik0tMjI5LTEzNiAwIDBWMjU2TC0yMjkgMTM2WiIgZmlsbD0idXJsKCNmTGVmdCkiLz48cGF0aCBkPSJNMjI5LTEzNlYxMzZMMCAyNTZWMFoiIGZpbGw9InVybCgjZlJpZ2h0KSIvPjx1c2UgaHJlZj0iI2giIHRyYW5zZm9ybT0ic2NhbGUoMTM2KSIgZmlsbD0idXJsKCNuYXZ5KSIvPjx1c2UgaHJlZj0iI2giIHRyYW5zZm9ybT0ic2NhbGUoOTIpIiBmaWxsPSIjRTlGM0ZGIi8+PHBhdGggZD0iTTAgMC0yMjktMTM2TTAgMCAyMjktMTM2TTAgMFYyNTYiIGNsaXAtcGF0aD0idXJsKCNyaW5nKSIgc3Ryb2tlPSIjMkE1RkQwIiBzdHJva2Utb3BhY2l0eT0iLjM1IiBzdHJva2Utd2lkdGg9IjIuNSIgZmlsbD0ibm9uZSIvPjwvZz48L2c+PC9zdmc+)
+![Miuix](https://img.shields.io/badge/Miuix-0.9.5--rc05-orange?logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2ODAgNjgwIj48ZGVmcz48cGF0aCBpZD0iaCIgZD0iTS4wOTctMS4wNjcuOTAzLS42NDVRMS0uNTk0IDEtLjQ4NFYuNDg0UTEgLjU5NC45MDMuNjQ1TC4wOTcgMS4wNjdRMCAxLjExOC0uMDk3IDEuMDY3TC0uOTAzLjY0NVEtMSAuNTk0LTEgLjQ4NFYtLjQ4NFEtMS0uNTk0LS45MDMtLjY0NUwtLjA5Ny0xLjA2N1EwLTEuMTE4LjA5Ny0xLjA2N1oiLz48Y2xpcFBhdGggaWQ9ImNsaXAiPjx1c2UgaHJlZj0iI2giIHRyYW5zZm9ybT0ic2NhbGUoMjI5KSIvPjwvY2xpcFBhdGg+PGNsaXBQYXRoIGlkPSJyaW5nIj48cGF0aCBkPSJNMjIuMzEyLTI0NC4zMyAyMDYuNjg4LTE0Ny43MThRMjI5LTEzNi4wMjYgMjI5LTExMC44MzZWMTEwLjgzNlEyMjkgMTM2LjAyNiAyMDYuNjg4IDE0Ny43MThMMjIuMzEyIDI0NC4zM1EwIDI1Ni4wMjItMjIuMzEyIDI0NC4zM0wtMjA2LjY4OCAxNDcuNzE4US0yMjkgMTM2LjAyNi0yMjkgMTEwLjgzNlYtMTEwLjgzNlEtMjI5LTEzNi4wMjYtMjA2LjY4OC0xNDcuNzE4TC0yMi4zMTItMjQ0LjMzUTAtMjU2LjAyMiAyMi4zMTItMjQ0LjMzWk04Ljk2NC05OC4xNTkgODMuMDM2LTU5LjM0NVE5Mi01NC42NDggOTItNDQuNTI4VjQ0LjUyOFE5MiA1NC42NDggODMuMDM2IDU5LjM0NUw4Ljk2NCA5OC4xNTlRMCAxMDIuODU2LTguOTY0IDk4LjE1OUwtODMuMDM2IDU5LjM0NVEtOTIgNTQuNjQ4LTkyIDQ0LjUyOFYtNDQuNTI4US05Mi01NC42NDgtODMuMDM2LTU5LjM0NUwtOC45NjQtOTguMTU5UTAtMTAyLjg1NiA4Ljk2NC05OC4xNTlaIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiLz48L2NsaXBQYXRoPjxyYWRpYWxHcmFkaWVudCBpZD0iZlRvcCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGN4PSIwIiBjeT0iLTI1NiIgcj0iMzAwIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzQUE2RkYiLz48c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjMzM5MUY3Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMkU2QkU1Ii8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImZMZWZ0IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY3g9Ii0yMjkiIGN5PSIxMzYiIHI9IjMwMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzU4M0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzJGNzFFQiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJENjZERiIvPjwvcmFkaWFsR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJmUmlnaHQiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMjI5IiBjeT0iMTM2IiByPSIzMDAiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzM0ODJGRiIvPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiMyRjZGRTkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyQzY0REIiLz48L3JhZGlhbEdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0ibmF2eSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIwIiB5MT0iLTE1NSIgeDI9IjAiIHkyPSIxNTUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJDNEE5MyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJGNTM5QiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM0MCAzNDApIj48ZyBjbGlwLXBhdGg9InVybCgjY2xpcCkiPjxwYXRoIGQ9Ik0wLTI1NiAyMjktMTM2IDAgMC0yMjktMTM2WiIgZmlsbD0idXJsKCNmVG9wKSIvPjxwYXRoIGQ9Ik0tMjI5LTEzNiAwIDBWMjU2TC0yMjkgMTM2WiIgZmlsbD0idXJsKCNmTGVmdCkiLz48cGF0aCBkPSJNMjI5LTEzNlYxMzZMMCAyNTZWMFoiIGZpbGw9InVybCgjZlJpZ2h0KSIvPjx1c2UgaHJlZj0iI2giIHRyYW5zZm9ybT0ic2NhbGUoMTM2KSIgZmlsbD0idXJsKCNuYXZ5KSIvPjx1c2UgaHJlZj0iI2giIHRyYW5zZm9ybT0ic2NhbGUoOTIpIiBmaWxsPSIjRTlGM0ZGIi8+PHBhdGggZD0iTTAgMC0yMjktMTM2TTAgMCAyMjktMTM2TTAgMFYyNTYiIGNsaXAtcGF0aD0idXJsKCNyaW5nKSIgc3Ryb2tlPSIjMkE1RkQwIiBzdHJva2Utb3BhY2l0eT0iLjM1IiBzdHJva2Utd2lkdGg9IjIuNSIgZmlsbD0ibm9uZSIvPjwvZz48L2c+PC9zdmc+)
 ![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-brightgreen.svg?logo=android)
 
 > [!IMPORTANT]
@@ -55,17 +55,18 @@
 | 应用源                     |     标识     | 搜索 / 详情 | 更新检查 | 增量更新 | 历史版本 |     分区浏览     | 真实评论 | 过滤净化 |
 |:---------------------------|:------------:|:-----------:|:--------:|:--------:|:--------:|:----------------:|:--------:|:--------:|
 | **小米应用商店** (Xiaomi)  |   `xiaomi`   |     ✅      |    ✅    |    ✅    |    ❌    |   ✅ (细分类)    |    ✅    |    ✅    |
-| **vivo 应用商店** (vivo)   |    `vivo`    |     ✅      |    ✅    |    ✅    |    ❌    |        ❌        |    ❌    |    ✅    |
 | **OPPO 软件商店** (OPPO)   |    `oppo`    |     ✅      |    ✅    |    ✅    |    ❌    |  ✅ (动态大类)   |    ✅    |    ✅    |
-| **TapTap**                 |   `taptap`   |     ✅      |    ✅    |    ✅    |    ❌    |  ✅ (仅游戏榜)   |    ❌    |    —     |
+| **vivo 应用商店** (vivo)   |    `vivo`    |     ✅      |    ✅    |    ✅    |    ❌    |        ❌        |    ❌    |    ✅    |
 | **华为应用市场** (Huawei)  |   `huawei`   |     ✅      |    ✅    |    ✅    |    ❌    | ✅ (应用/游戏榜) |    ❌    |    ✅    |
 | **荣耀应用市场** (Honor)   |   `honor`    |     ✅      |    ✅    |    ✅    |    ❌    |        ❌        |    ❌    |    ✅    |
 | **三星应用商店** (Samsung) |  `samsung`   |     ✅      |    ✅    |    ❌    |    ❌    |        ❌        |    ❌    |    —     |
-| **豌豆荚** (Wandoujia)     | `wandoujia`  |     ✅      |    ❌    |    ❌    |    ✅    |        ❌        |    ❌    |    —     |
-| **7723 游戏盒** (7723)     |    `7723`    |     ✅      |    ❌    |    ❌    |    ❌    |        ❌        |    ❌    |    —     |
-| **F-Droid** (开源镜像源)   |   `fdroid`   |     ✅      |    ❌    |    ❌    |    ❌    |        ❌        |    ❌    |    —     |
 | **应用宝** (Tencent)       |  `tencent`   |     ✅      |    ✅    |    ❌    |    ❌    |        ❌        |    ❌    |    —     |
+| **豌豆荚** (Wandoujia)     | `wandoujia`  |     ✅      |    ❌    |    ❌    |    ✅    |        ❌        |    ❌    |    —     |
+| **酷安** (CoolApk)         |   `coolapk`  |     ✅      |    ❌    |    ❌    |    ❌    | ✅ (应用/游戏榜) |    ❌    |    —     |
+| **F-Droid** (开源镜像源)   |   `fdroid`   |     ✅      |    ❌    |    ❌    |    ❌    |        ❌        |    ❌    |    —     |
 | **Google Play** (实验性)   | `googleplay` |     ✅      |    ✅    |    ❌    |    ❌    |        ❌        |    ❌    |    —     |
+| **7723 游戏盒** (7723)     |    `7723`    |     ✅      |    ❌    |    ❌    |    ❌    |        ❌        |    ❌    |    —     |
+| **TapTap**                 |   `taptap`   |     ✅      |    ✅    |    ✅    |    ❌    |  ✅ (仅游戏榜)   |    ❌    |    —     |
 
 > _注：更新来源只能选声明了「更新检查」的来源；豌豆荚 / 7723 / F-Droid 无原生批量更新元数据协议，不作为更新来源。_
 > _F-Droid 的更新检查在本地比对镜像索引，且仅推荐签名与本机已装版本一致的更新（F-Droid 会给 APK 重新签名）。_
@@ -154,15 +155,16 @@ AppMarket 能解析各家应用商店的应用详情链接，并在应用内打�
 | 三星               | `samsungapps://`                              | `galaxystore.samsung.com`、`apps.samsung.com`                                 |
 | TapTap             | `taptap://`                                   | `taptap.cn`、`taptap.com`、`taptap.io`                                        |
 | 豌豆荚             | `wandoujia://`                                | `wandoujia.com`                                                               |
-| 其他（无对应来源） | `market://`                                   | `play.google.com`、`market.android.com`、`coolapk.com`                        |
+| 酷安               | `coolmarket://`                               | `coolapk.com`                                                                 |
+| 其他（无对应来源） | `market://`                                   | `play.google.com`、`market.android.com`                                       |
 
 华为分享链接常只带 `C` 开头的应用 id（如 `appgallery.huawei.com/app/C100404489`），同样可以识别，打开时按站内 id 直接加载详情。只有域名匹配、但链接里既没有包名也取不到站内 id 的链接不会被识别。
 
 ### 打开到哪个来源
 
-- 小米、华为、荣耀、TapTap：仅凭包名即可加载详情，在链接指明的来源中打开；华为、TapTap 只带站内 id 时也可打开。
+- 小米、华为、荣耀、TapTap、酷安：仅凭包名即可加载详情，在链接指明的来源中打开；华为、TapTap 只带站内 id 时也可打开。
 - vivo、OPPO、三星、豌豆荚：仅凭包名查不到详情，改由小米打开（TapTap 带站内 id 时除外）。
-- Google Play、酷安、通用 `market://`：无对应来源，由小米打开。
+- Google Play、通用 `market://`：无对应来源，由小米打开。
 
 ### 系统打开方式（Android）
 

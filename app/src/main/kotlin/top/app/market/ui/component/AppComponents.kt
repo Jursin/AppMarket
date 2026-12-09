@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.times
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.app.market.R
@@ -88,13 +89,14 @@ fun AppAsyncImage(
     onDominantColor: ((Color) -> Unit)? = null,
     onLoaded: ((CoilImage) -> Unit)? = null,
     placeholderMemoryCacheUrl: String? = null,
+    fadeIn: Boolean = false,
     showLoadingIndicator: Boolean = false,
     loadingIndicatorAlignment: Alignment = Alignment.Center,
     loadingIndicatorColor: Color = Color.Gray,
 ) {
     val platformContext = LocalPlatformContext.current
-    val model = remember(url, platformContext, onDominantColor != null, placeholderMemoryCacheUrl) {
-        if (onDominantColor == null && placeholderMemoryCacheUrl == null) {
+    val model = remember(url, platformContext, onDominantColor != null, placeholderMemoryCacheUrl, fadeIn) {
+        if (onDominantColor == null && placeholderMemoryCacheUrl == null && !fadeIn) {
             url
         } else {
             ImageRequest.Builder(platformContext)
@@ -102,12 +104,12 @@ fun AppAsyncImage(
                 .apply {
                     if (onDominantColor != null) allowColorSampling()
                     if (placeholderMemoryCacheUrl != null) placeholderMemoryCacheKey(placeholderMemoryCacheUrl)
+                    if (fadeIn) crossfade(200)
                 }
                 .build()
         }
     }
     var loading by remember(url) { mutableStateOf(true) }
-    // onSuccess 在主线程，而取色要做整图位图拷贝
     var sampledImage by remember(url) { mutableStateOf<CoilImage?>(null) }
     val currentOnDominantColor by rememberUpdatedState(onDominantColor)
     val currentOnLoaded by rememberUpdatedState(onLoaded)
@@ -286,9 +288,7 @@ fun AppRow(
     onIgnorePermanent: (() -> Unit)? = null,
     showUpdateLog: Boolean = false,
     showSearchTags: Boolean = false,
-    /** 搜索结果只显示公司 + 大小，不重复显示版本。 */
     showVersion: Boolean = true,
-    /** 单源没有歧义，只在多源时标来源。 */
     showSourceTag: Boolean = false,
     initialChangeLogExpanded: Boolean = false,
     grouped: Boolean = false,

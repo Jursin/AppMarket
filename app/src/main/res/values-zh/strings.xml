@@ -152,7 +152,7 @@
     <string name="category_source">游戏与应用来源</string>
     <string name="category_source_summary">游戏、应用页的内容来源</string>
     <string name="update_system_app_standard_hint">系统应用在标准安装下可能被系统拒绝，建议在安装器设置中改用 Root 或 Shizuku</string>
-    <string name="source_xiaomi">Xiaomi</string>
+    <string name="source_xiaomi">小米</string>
     <string name="source_vivo">vivo</string>
     <string name="source_wandoujia">豌豆荚</string>
     <string name="source_oppo">OPPO</string>
@@ -164,6 +164,7 @@
     <string name="source_fdroid">F-Droid</string>
     <string name="source_google_play">Google Play</string>
     <string name="source_tencent">应用宝</string>
+    <string name="source_coolapk">酷安</string>
     <string name="fdroid_mirror">F-Droid 镜像源</string>
     <string name="fdroid_mirror_summary">选择 F-Droid 应用下载与元数据所使用的源</string>
     <string name="fdroid_mirror_nju">南京大学 (NJU)</string>
@@ -278,6 +279,8 @@
     <string name="installer_delete_after_install">安装完成删除安装包</string>
     <string name="installer_delete_after_install_summary">仅在安装成功后删除 Download 中的安装包</string>
     <string name="app_detail">应用详情</string>
+    <string name="prefetch_app_details">预加载应用详情</string>
+    <string name="prefetch_app_details_summary">浏览列表时提前缓存可见应用的详情，加快打开速度</string>
     <string name="preview">预览</string>
     <string name="video_play">播放视频</string>
     <string name="video_pause">暂停</string>
@@ -347,6 +350,7 @@
     <string name="update_download_mirror">加速下载</string>
     <string name="update_download_official">官方下载</string>
     <string name="update_later">稍后再说</string>
+    <string name="update_default_release_notes">修复已知问题并优化体验</string>
     <string name="pull_refresh">下拉刷新</string>
     <string name="pull_release">松开刷新</string>
     <string name="pull_refreshing">正在刷新…</string>

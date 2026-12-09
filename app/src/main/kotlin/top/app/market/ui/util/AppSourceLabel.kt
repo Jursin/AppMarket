@@ -19,4 +19,5 @@ fun appSourceLabel(source: AppSource): String = when (source) {
     AppSource.FDROID -> stringResource(R.string.source_fdroid)
     AppSource.GOOGLE_PLAY -> stringResource(R.string.source_google_play)
     AppSource.TENCENT -> stringResource(R.string.source_tencent)
+    AppSource.COOLAPK -> stringResource(R.string.source_coolapk)
 }

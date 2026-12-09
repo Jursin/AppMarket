@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -181,7 +182,7 @@ private fun AboutContent(
     val alreadyLatestMsg = stringResource(R.string.already_latest_version)
     val checkFailedMsg = stringResource(R.string.check_update_failed)
 
-    androidx.compose.runtime.LaunchedEffect(updateViewModel) {
+    LaunchedEffect(updateViewModel, alreadyLatestMsg, checkFailedMsg) {
         updateViewModel.events.collect { event ->
             when (event) {
                 is AppUpdateEvent.AlreadyLatest -> uiPlatform.showToast(alreadyLatestMsg)

@@ -80,6 +80,7 @@ fun AppNavigation(
     val navigator = remember { Navigator(backStack) }
     var pendingSearchKeyword by remember { mutableStateOf<String?>(null) }
 
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val updatesViewModel = koinViewModel<UpdatesViewModel>()
     val searchViewModel = koinViewModel<SearchViewModel>()
     val installerSettingsViewModel = koinViewModel<InstallerSettingsViewModel>()
@@ -139,6 +140,7 @@ fun AppNavigation(
                     externalQuery = route.externalQuery,
                     source = route.source,
                     onOpenDetail = {
+                        preloadManager.rememberPreview(it)
                         navigator.push(
                             Route.AppDetail(
                                 it.appId,
@@ -234,6 +236,7 @@ fun AppNavigation(
                     onNavigateIgnored = { navigator.push(Route.IgnoredApps) },
                     onNavigateUpdateHistory = { navigator.push(Route.UpdateHistory) },
                     onOpenDetail = {
+                        preloadManager.rememberPreview(it)
                         navigator.push(
                             Route.AppDetail(
                                 it.appId,
@@ -324,7 +327,13 @@ internal fun Navigator.openMarketLink(link: MarketLink, xiaomiQuery: String? = n
 }
 
 /** 仅凭包名即可加载详情的来源（已用真实请求验证）。 */
-private val PackageResolvableSources = setOf(AppSource.XIAOMI, AppSource.HUAWEI, AppSource.HONOR, AppSource.TAPTAP)
+private val PackageResolvableSources = setOf(
+    AppSource.XIAOMI,
+    AppSource.HUAWEI,
+    AppSource.HONOR,
+    AppSource.TAPTAP,
+    AppSource.COOLAPK,
+)
 
 internal fun Navigator.openInstalledPackageDetail(
     pkg: top.app.market.domain.model.installed.InstalledPackage,

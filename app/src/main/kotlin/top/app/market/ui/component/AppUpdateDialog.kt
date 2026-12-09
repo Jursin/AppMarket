@@ -46,7 +46,7 @@ fun AppUpdateDialog(
                     .verticalScroll(rememberScrollState()),
             ) {
                 Text(
-                    text = releaseInfo.releaseNotes.ifBlank { "修復已知問題並最佳化體驗" },
+                    text = releaseInfo.releaseNotes.ifBlank { stringResource(R.string.update_default_release_notes) },
                     color = MiuixTheme.colorScheme.onSurface,
                     fontSize = 14.sp,
                 )

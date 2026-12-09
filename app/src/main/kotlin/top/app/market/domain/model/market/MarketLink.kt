@@ -1,16 +1,10 @@
 package top.app.market.domain.model.market
 
-/**
- * 从商店链接解析出的应用定位。[source] 为 null 表示链接不指向任何已接入的商店（如 Google Play、酷安），
- * 由调用方决定默认来源；[storeAppId] 仅在链接只带站内 id（TapTap、华为 `C` 开头的应用 id）时有值，
- * 此时 [packageName] 为空。
- */
 data class MarketLink(
     val packageName: String,
     val source: AppSource?,
     val storeAppId: Long = 0L,
 ) {
-    /** AppMarket 统一格式，可被本应用的链接解析还原。 */
     fun toUnifiedUri(): String = buildString {
         append(UNIFIED_SCHEME).append("://details")
         val params = buildList {
@@ -22,15 +16,12 @@ data class MarketLink(
     }
 
     companion object {
-        /** 与华为应用市场的 `appmarket://details?id=` 兼容：不带 `source` 时按华为处理。 */
         const val UNIFIED_SCHEME = "appmarket"
     }
 }
 
-/** 统一的商店链接解析：支持 AppMarket 统一格式、各家商店的 scheme 与网页链接。 */
 object MarketLinkParser {
 
-    /** 解析单个 URI。 */
     fun parse(uri: String): MarketLink? {
         val parsed = ParsedUri.of(uri.trim()) ?: return null
         val source = parsed.source() ?: if (parsed.isKnownStoreWithoutSource()) null else return null
@@ -38,7 +29,6 @@ object MarketLinkParser {
         if (packageName != null) {
             return MarketLink(packageName, source, parsed.tapTapAppId().takeIf { source == AppSource.TAPTAP } ?: 0L)
         }
-        // TapTap、华为的分享链接只带站内 id，详情页可按 id 加载
         val storeAppId = when (source) {
             AppSource.TAPTAP -> parsed.tapTapAppId()
             AppSource.HUAWEI -> parsed.huaweiAppId()
@@ -58,6 +48,7 @@ object MarketLinkParser {
             "samsungapps" -> return AppSource.SAMSUNG
             "taptap" -> return AppSource.TAPTAP
             "wandoujia" -> return AppSource.WANDOUJIA
+            "coolmarket" -> return AppSource.COOLAPK
         }
         if (scheme != "http" && scheme != "https") return null
         return when {
@@ -70,14 +61,14 @@ object MarketLinkParser {
             host.matches("galaxystore.samsung.com", "apps.samsung.com") -> AppSource.SAMSUNG
             host.matches("taptap.cn", "taptap.com", "taptap.io") -> AppSource.TAPTAP
             host.matches("wandoujia.com") -> AppSource.WANDOUJIA
+            host.matches("coolapk.com") -> AppSource.COOLAPK
             else -> null
         }
     }
 
-    /** 不对应已接入商店、但链接里带包名的常见来源（通用 market://、Google Play、酷安）。 */
     private fun ParsedUri.isKnownStoreWithoutSource(): Boolean = when (scheme) {
         "market" -> true
-        "http", "https" -> host.matches("play.google.com", "market.android.com", "coolapk.com")
+        "http", "https" -> host.matches("play.google.com", "market.android.com")
         else -> false
     }
 
@@ -95,7 +86,6 @@ object MarketLinkParser {
         return pathSegments.getOrNull(index + 1)?.toLongOrNull()?.takeIf { index >= 0 && it > 0L }
     }
 
-    /** 华为应用 id 形如 `C100404489`；返回去掉 `C` 的数字部分。路径里必须带 `C` 前缀，避免把任意数字当成 id。 */
     private fun ParsedUri.huaweiAppId(): Long? {
         listOf("appId", "appid", "app_id", "id").firstNotNullOfOrNull { query(it)?.asHuaweiAppId(prefixRequired = false) }
             ?.let { return it }
@@ -119,7 +109,6 @@ object MarketLinkParser {
 
 }
 
-/** 合法的 Android 包名：至少两段，每段以字母开头；排除 `detail.html` 这类文件名。 */
 internal fun String.asPackageName(): String? {
     val value = trim()
     if (value.length !in 3..255) return null
@@ -134,7 +123,6 @@ internal fun String.asPackageName(): String? {
 
 private val FileExtensions = setOf("html", "htm", "php", "jsp", "asp", "aspx", "as", "do", "apk", "json", "shtml")
 
-/** 极简 URI 拆解：只取本解析器需要的 scheme / host / 路径段 / 查询参数（含 # 后的参数）。 */
 private class ParsedUri(
     val scheme: String,
     val host: String,
@@ -157,7 +145,6 @@ private class ParsedUri(
             val authorityAndPath = rest.substringBefore('?')
             val host = authorityAndPath.substringBefore('/').substringAfterLast('@').substringBefore(':').lowercase()
             val path = authorityAndPath.substringAfter('/', "")
-            // 单页应用常把参数放在 # 之后，如 #/details?appId=、#page=detail&id=
             val fragmentQuery = fragment.substringAfter('?', fragment)
             val params = LinkedHashMap<String, String>()
             (query.split('&') + fragmentQuery.split('&')).forEach { pair ->

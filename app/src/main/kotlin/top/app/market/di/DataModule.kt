@@ -13,6 +13,7 @@ import top.app.market.data.download.RecordingDownloadRepositoryImpl
 import top.app.market.data.platform.debugLog
 import top.app.market.data.remote.box7723.Box7723Api
 import top.app.market.data.remote.box7723.Box7723ApiConfig
+import top.app.market.data.remote.coolapk.CoolApkApi
 import top.app.market.data.remote.fdroid.FDroidApi
 import top.app.market.data.remote.googleplay.GooglePlayApi
 import top.app.market.data.remote.googleplay.GooglePlayConfig
@@ -38,6 +39,7 @@ import top.app.market.data.remote.xiaomi.XiaomiHttpClient
 import top.app.market.data.repository.AnonymousAccountRepositoryImpl
 import top.app.market.data.repository.AppUpdateRepositoryImpl
 import top.app.market.data.repository.Box7723RepositoryImpl
+import top.app.market.data.repository.CoolApkRepositoryImpl
 import top.app.market.data.repository.FDroidRepositoryImpl
 import top.app.market.data.repository.GooglePlayRepositoryImpl
 import top.app.market.data.repository.HonorRepositoryImpl
@@ -59,6 +61,7 @@ import top.app.market.data.store.UpdatePreferencesRepositoryImpl
 import top.app.market.domain.repository.AccountRepository
 import top.app.market.domain.repository.AppUpdateRepository
 import top.app.market.domain.repository.Box7723Repository
+import top.app.market.domain.repository.CoolApkRepository
 import top.app.market.domain.repository.DownloadRepository
 import top.app.market.domain.repository.FDroidRepository
 import top.app.market.domain.repository.GooglePlayRepository
@@ -129,6 +132,8 @@ private val commonDataModule = module {
     singleOf(::FDroidRepositoryImpl) { bind<FDroidRepository>() }
     singleOf(::TencentApi)
     singleOf(::TencentRepositoryImpl) { bind<TencentRepository>() }
+    singleOf(::CoolApkApi)
+    singleOf(::CoolApkRepositoryImpl) { bind<CoolApkRepository>() }
     single { GooglePlayConfig() }
     singleOf(::GooglePlaySessionProvider)
     singleOf(::GooglePlayApi)

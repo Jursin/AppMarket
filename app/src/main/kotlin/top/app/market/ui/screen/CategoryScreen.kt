@@ -25,6 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import top.app.market.R
 import top.app.market.domain.model.market.AppCategory
@@ -39,9 +41,11 @@ import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.LocalGlassBackdrop
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.model.AppActionKind
+import top.app.market.ui.navigation.AppDetailPreloadManager
 import top.app.market.ui.util.installActionText
 import top.app.market.viewmodel.CategoryViewModel
 import top.app.market.viewmodel.of
+import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Text
@@ -56,6 +60,7 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun CategoryTab(
@@ -70,6 +75,7 @@ fun CategoryTab(
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val options by viewModel.options.collectAsStateWithLifecycle()
     val categorySource by viewModel.categorySource.collectAsStateWithLifecycle()
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
     val state = sections.of(category, selection)
     val listState = rememberLazyListState()
@@ -86,6 +92,18 @@ fun CategoryTab(
     // 切到本页（或切换子分类 / 榜单）时才发起首屏请求，避免未访问的页签空耗网络
     LaunchedEffect(category, selection, isCurrentPage) {
         if (isCurrentPage) viewModel.ensureLoaded(category)
+    }
+    val itemsByKey = remember(state.items) { state.items.associate { it.app.packageName as Any to it.app } }
+    LaunchedEffect(isCurrentPage, listState, itemsByKey) {
+        if (!isCurrentPage || itemsByKey.isEmpty()) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.mapNotNull { itemsByKey[it.key] } }
+            .distinctUntilChanged()
+            .collectLatest { visibleApps ->
+                if (visibleApps.isNotEmpty()) {
+                    delay(250L.milliseconds)
+                    preloadManager.prefetchVisible(visibleApps)
+                }
+            }
     }
     LaunchedEffect(listState, category, selection) {
         snapshotFlow {
@@ -130,7 +148,8 @@ fun CategoryTab(
             // 子分类取自小米分类体系；华为只有单一应用榜
             // 游戏：TapTap 提供榜单，小米提供细分类，华为只有单一游戏榜
             when {
-                category == AppCategory.APPS && !dynamicOptions && categorySource != AppSource.HUAWEI ->
+                category == AppCategory.APPS && !dynamicOptions &&
+                        categorySource != AppSource.HUAWEI && categorySource != AppSource.COOLAPK ->
                     SelectionChips(
                         items = AppSubCategory.entries,
                         selected = selection.appSubCategory,

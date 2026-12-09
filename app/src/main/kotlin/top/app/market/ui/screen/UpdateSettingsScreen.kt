@@ -34,6 +34,7 @@ fun UpdateSettingsScreen(
     val updatesState by updatesViewModel.uiState.collectAsStateWithLifecycle()
     val installerState by installerSettingsViewModel.uiState.collectAsStateWithLifecycle()
     val selectedUpdateSource by updatesViewModel.updateSource.collectAsStateWithLifecycle()
+    val prefetchAppDetails by updatesViewModel.prefetchAppDetails.collectAsStateWithLifecycle()
     val showDeltaOptions = installerState.deltaUpdateSupported &&
             selectedUpdateSource.capabilities.supportsDeltaUpdates
 
@@ -57,12 +58,22 @@ fun UpdateSettingsScreen(
             ),
         ) {
             item(key = "system-apps") {
-                CardSegmentContainer(isFirst = true, isLast = !showDeltaOptions) {
+                CardSegmentContainer(isFirst = true, isLast = false) {
                     SwitchPreference(
                         title = stringResource(R.string.show_system_apps),
                         summary = stringResource(R.string.show_system_apps_summary),
                         checked = updatesState.showSystemUpdates,
                         onCheckedChange = updatesViewModel::setShowSystemUpdates,
+                    )
+                }
+            }
+            item(key = "prefetch") {
+                CardSegmentContainer(isFirst = false, isLast = !showDeltaOptions) {
+                    SwitchPreference(
+                        title = stringResource(R.string.prefetch_app_details),
+                        summary = stringResource(R.string.prefetch_app_details_summary),
+                        checked = prefetchAppDetails,
+                        onCheckedChange = updatesViewModel::setPrefetchAppDetails,
                     )
                 }
             }

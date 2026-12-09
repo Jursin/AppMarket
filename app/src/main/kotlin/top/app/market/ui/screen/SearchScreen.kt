@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import top.app.market.R
 import top.app.market.domain.model.download.DownloadState
@@ -52,10 +53,12 @@ import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.glass.MarketSearchOverlay
 import top.app.market.ui.component.glass.MarketSearchOverlayDefaults
 import top.app.market.ui.model.AppActionKind
+import top.app.market.ui.navigation.AppDetailPreloadManager
 import top.app.market.ui.theme.LocalEnableBlur
 import top.app.market.ui.util.installActionText
 import top.app.market.viewmodel.SearchUiState
 import top.app.market.viewmodel.SearchViewModel
+import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -80,9 +83,23 @@ fun SearchOverlay(
     onOpenDetail: (MarketAppInfo) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
     val overlayListState = rememberLazyListState()
+
+    val itemsByKey = remember(state.results) { state.results.associate { it.app.packageName as Any to it.app } }
+    LaunchedEffect(overlayListState, itemsByKey) {
+        if (itemsByKey.isEmpty()) return@LaunchedEffect
+        snapshotFlow { overlayListState.layoutInfo.visibleItemsInfo.mapNotNull { itemsByKey[it.key] } }
+            .distinctUntilChanged()
+            .collectLatest { visibleApps ->
+                if (visibleApps.isNotEmpty()) {
+                    delay(250L.milliseconds)
+                    preloadManager.prefetchVisible(visibleApps)
+                }
+            }
+    }
     val enableBlur = LocalEnableBlur.current
     // 仅用于历史项点击回填输入框：不跟随实时输入，避免防抖期间把输入框回退到旧词。
     var historyQuery by remember { mutableStateOf<String?>(null) }

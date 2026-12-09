@@ -25,4 +25,6 @@ data class SourceCapabilities(
     val supportsPromotions: Boolean = false,
     /** 是否能在下载时协商增量补丁；与更新列表是否提前报告大小独立。 */
     val supportsDeltaUpdates: Boolean = reportsDeltaSize,
+    /** 是否允许列表可见项在后台静默预取详情；高风控或易触发限流的来源应关闭。 */
+    val supportsBackgroundPrefetch: Boolean = true,
 )

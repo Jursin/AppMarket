@@ -111,10 +111,10 @@ fun MainPage(
 ) {
     val uiPlatform = koinInject<UiPlatform>()
     val themePreferences = koinInject<ThemePreferencesRepository>()
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val preferencesInitialized by themePreferences.initialized.collectAsStateWithLifecycle()
     val appManagementSupported = uiPlatform.packageInstallationSupported
     val tabs = listOf(MainTab.Apps, MainTab.Games, MainTab.Profile)
-    // 启动页与返回首页固定为「应用」。
     val homeIndex = 0
     val pagerState = rememberPagerState(
         initialPage = homeIndex,
@@ -124,7 +124,6 @@ fun MainPage(
     val selectedPage = mainPagerState.selectedPage
     val isWideScreen = rememberIsWideScreen()
     var notificationPermissionRequested by remember { mutableStateOf(false) }
-    // 搜索不是页签，只是一层覆盖全页的 Glass 浮层；页面与顶栏动画对齐 Demo
     var searchExpanded by remember { mutableStateOf(false) }
     val searchBarAlpha = rememberGlassSearchBarAlpha(searchExpanded)
     val searchTransition = Modifier.glassSearchBarTransition(
@@ -167,6 +166,7 @@ fun MainPage(
     MainScreenBackHandler(mainPagerState, navigator, homeIndex, enabled = !searchExpanded)
 
     val openDetail: (MarketAppInfo) -> Unit = { app ->
+        preloadManager.rememberPreview(app)
         // 搜索页可能给出 vivo 条目，详情要打对应源的接口
         navigator.push(Route.AppDetail(app.appId, app.packageName, app.displayName, source = app.source))
     }
@@ -306,7 +306,6 @@ fun MainPage(
                         .graphicsLayer { alpha = searchBarAlpha.value }
                         .then(if (searchExpanded) Modifier.clearAndSetSemantics { } else Modifier),
                     bottomBar = {
-                        // 与 Miuix Demo 一致：页面左右安全区 + 24.dp 外边距，窄屏铺满、宽屏限宽
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()

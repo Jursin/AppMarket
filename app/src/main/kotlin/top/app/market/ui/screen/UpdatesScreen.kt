@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -48,6 +49,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.datetime.number
 import org.koin.compose.koinInject
 import top.app.market.R
@@ -65,6 +69,7 @@ import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.UpdateAllProgressButton
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.model.AppActionKind
+import top.app.market.ui.navigation.AppDetailPreloadManager
 import top.app.market.ui.util.formatSize
 import top.app.market.ui.util.localDateOf
 import top.app.market.viewmodel.UpdatesViewModel
@@ -79,6 +84,7 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun UpdatesScreen(
@@ -89,9 +95,23 @@ fun UpdatesScreen(
     onNavigateUpdateHistory: () -> Unit,
 ) {
     val uiPlatform = koinInject<UiPlatform>()
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+
+    val updatesByKey = remember(state.updates) { state.updates.associateBy { it.packageName as Any } }
+    LaunchedEffect(listState, updatesByKey) {
+        if (updatesByKey.isEmpty()) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.mapNotNull { updatesByKey[it.key] } }
+            .distinctUntilChanged()
+            .collectLatest { visibleApps ->
+                if (visibleApps.isNotEmpty()) {
+                    delay(250L.milliseconds)
+                    preloadManager.prefetchVisible(visibleApps)
+                }
+            }
+    }
     val backdrop = rememberBlurBackdrop()
 
     MarketScaffold(

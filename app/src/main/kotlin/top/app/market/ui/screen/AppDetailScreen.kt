@@ -94,8 +94,6 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.number
@@ -178,9 +176,8 @@ import kotlin.time.Duration.Companion.milliseconds
 private val PREVIEW_ITEM_HEIGHT = 200.dp
 private val PROMOTION_PREVIEW_WIDTH = 256.dp
 private const val PORTRAIT_SCREENSHOT_RATIO = 5f / 9f
-private const val SCREENSHOT_RATIO_TIMEOUT_MS = 5_000L
+private const val SCREENSHOT_VIEWER_RATIO_TIMEOUT_MS = 1_200L
 private const val SCREENSHOT_RATIO_SAMPLE_PX = 256
-private const val SCREENSHOT_RATIO_CONCURRENCY = 3
 
 private const val SCREENSHOT_VIEWER_ANIM_MS = 400
 private const val SCREENSHOT_CORNER_DP = 16f
@@ -270,42 +267,12 @@ fun AppDetailScreen(
         state.errorMessage.isNotEmpty() -> DetailPhase.Error
         else -> DetailPhase.Loading
     }
-    // 预取截图真实宽高比；只要比例，故限解码尺寸与并发
-    val platformContext = LocalPlatformContext.current
-    val screenshotRatios = remember(current?.app?.appId) { mutableStateMapOf<String, Float>() }
-    LaunchedEffect(current?.screenshots) {
-        val screenshots = current?.screenshots ?: return@LaunchedEffect
-        val imageLoader = SingletonImageLoader.get(platformContext)
-        val slots = Semaphore(SCREENSHOT_RATIO_CONCURRENCY)
-        for ([url, orientation] in screenshots) {
-            if (screenshotRatios.containsKey(url)) continue
-            launch {
-                val image = slots.withPermit {
-                    withTimeoutOrNull(SCREENSHOT_RATIO_TIMEOUT_MS.milliseconds) {
-                        imageLoader.execute(
-                            ImageRequest.Builder(platformContext)
-                                .data(url)
-                                .size(SCREENSHOT_RATIO_SAMPLE_PX)
-                                .build()
-                        ).image
-                    }
-                }
-                screenshotRatios[url] = if (image != null && image.width > 0 && image.height > 0) {
-                    image.width.toFloat() / image.height
-                } else {
-                    screenshotAspectRatio(orientation)
-                }
-            }
-        }
-    }
-
     var expandedScreenshot by rememberSaveable(appId) { mutableIntStateOf(-1) }
     val screenshotCardBounds = remember { mutableStateMapOf<String, Rect>() }
     var playingVideo by remember(appId) { mutableStateOf<AppVideo?>(null) }
     val videoCardBounds = remember { mutableStateMapOf<String, Rect>() }
 
     val backdrop = rememberBlurBackdrop()
-    // ⋮ 菜单：锚点在顶栏，弹窗提升到页面根 Box（与 Demo 的 GlassPageHost 一致）
     val topBarMoreAnchor = rememberGlassPopupAnchor()
     var topBarMoreMenu by remember { mutableStateOf(false) }
 
@@ -363,6 +330,7 @@ fun AppDetailScreen(
                         DetailPhase.Content -> current?.let { detail ->
                             AppDetailContent(
                                 current = detail,
+                                isPlaceholder = state.isPlaceholder && state.loading,
                                 downloadStates = downloadStates,
                                 showComments = showComments,
                                 showSameDeveloper = showSameDeveloper,
@@ -374,7 +342,6 @@ fun AppDetailScreen(
                                 saveImage = saveImage,
                                 onOpenDetail = onOpenDetail,
                                 onOpenHistory = onOpenHistory,
-                                screenshotRatios = screenshotRatios,
                                 hiddenScreenshot = expandedScreenshot,
                                 onExpandScreenshot = { expandedScreenshot = it },
                                 onScreenshotCardPositioned = { url, bounds ->
@@ -391,7 +358,6 @@ fun AppDetailScreen(
                 }
             }
 
-            // 底部悬浮整行安装按钮：圆角/边距与项目统一，下边距对齐底部导航。
             if (phase == DetailPhase.Content && current != null && actionKind != null) {
                 Box(
                     modifier = Modifier
@@ -435,7 +401,6 @@ fun AppDetailScreen(
             current?.takeIf { expandedScreenshot >= 0 && it.screenshots.isNotEmpty() }?.let { detail ->
                 ScreenshotViewer(
                     screenshots = detail.screenshots,
-                    screenshotRatios = screenshotRatios,
                     cardBounds = screenshotCardBounds,
                     initialPage = expandedScreenshot.coerceIn(0, detail.screenshots.lastIndex),
                     onPageChange = { expandedScreenshot = it },
@@ -474,6 +439,7 @@ private enum class DetailPhase { Loading, Error, Content }
 @Composable
 private fun AppDetailContent(
     current: AppDetail,
+    isPlaceholder: Boolean,
     downloadStates: State<Map<String, DownloadState>>,
     showComments: Boolean,
     showSameDeveloper: Boolean,
@@ -485,7 +451,6 @@ private fun AppDetailContent(
     saveImage: (String, String) -> Unit,
     onOpenDetail: (MarketAppInfo) -> Unit,
     onOpenHistory: (MarketAppInfo) -> Unit,
-    screenshotRatios: Map<String, Float>,
     hiddenScreenshot: Int,
     onExpandScreenshot: (Int) -> Unit,
     onScreenshotCardPositioned: (String, Rect?) -> Unit,
@@ -563,14 +528,14 @@ private fun AppDetailContent(
         }
 
         val showPromotionsSection = showPromotions && current.promotions.isNotEmpty()
-        if (showPromotionsSection || current.videos.isNotEmpty() || current.screenshots.isNotEmpty() || introduction.isNotBlank() || current.changeLog.isNotBlank()) {
+        if (isPlaceholder || showPromotionsSection || current.videos.isNotEmpty() || current.screenshots.isNotEmpty() || introduction.isNotBlank() || current.changeLog.isNotBlank()) {
             item(key = "preview") {
                 PreviewAndIntroductionSection(
                     current = current,
+                    isPlaceholder = isPlaceholder,
                     showPromotions = showPromotionsSection,
                     promotionsTitle = promotionsTitle,
                     screenshotsTitle = previewTitle,
-                    screenshotRatios = screenshotRatios,
                     hiddenScreenshot = hiddenScreenshot,
                     onExpandScreenshot = onExpandScreenshot,
                     onScreenshotCardPositioned = onScreenshotCardPositioned,
@@ -909,10 +874,10 @@ private fun DetailStatDivider() {
 @Composable
 private fun PreviewAndIntroductionSection(
     current: AppDetail,
+    isPlaceholder: Boolean,
     showPromotions: Boolean,
     promotionsTitle: String,
     screenshotsTitle: String,
-    screenshotRatios: Map<String, Float>,
     hiddenScreenshot: Int,
     onExpandScreenshot: (Int) -> Unit,
     onScreenshotCardPositioned: (String, Rect?) -> Unit,
@@ -952,70 +917,104 @@ private fun PreviewAndIntroductionSection(
             }
         }
 
-        if (current.videos.isNotEmpty() || current.screenshots.isNotEmpty()) {
+        if (isPlaceholder || current.videos.isNotEmpty() || current.screenshots.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallTitle(
                     text = screenshotsTitle,
                     insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
                 )
-                val readyPrefix = current.screenshots
-                    .indexOfFirst { !screenshotRatios.containsKey(it.url) }
-                    .let { if (it < 0) current.screenshots.size else it }
                 LazyRow(
                     modifier = Modifier.height(PREVIEW_ITEM_HEIGHT),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
-                    itemsIndexed(
-                        current.videos,
-                        key = { _, video -> video.url },
-                    ) { _, video ->
-                        VideoPreviewCard(
-                            video = video,
-                            hidden = video.url == playingVideoUrl,
-                            onClick = { onPlayVideo(video) },
-                            onPositioned = { bounds -> onVideoCardPositioned(video.url, bounds) },
-                        )
-                    }
-                    itemsIndexed(
-                        current.screenshots.take(readyPrefix),
-                        key = { _, shot -> shot.url }) { index, shot ->
-                        SaveableImageBox(
-                            url = shot.expandedUrl,
-                            fileName = "${current.app.packageName}_screenshot_${index + 1}",
-                            onClick = { onExpandScreenshot(index) },
-                            onSaveImage = onSaveImage,
-                        ) {
-                            // 滚出视口即移除记录，收回动画据此判断目标是否在场
-                            DisposableEffect(shot.url) {
-                                onDispose { onScreenshotCardPositioned(shot.url, null) }
-                            }
-                            Screenshot(
-                                screenshot = shot,
-                                ratio = screenshotRatios.getValue(shot.url),
+                    if (isPlaceholder && current.videos.isEmpty() && current.screenshots.isEmpty()) {
+                        items(3, key = { "skeleton_$it" }) {
+                            Box(
                                 modifier = Modifier
-                                    // positionInRoot 不受父容器裁剪影响；boundsInRoot 会把半可见卡片裁成半张
-                                    .onGloballyPositioned {
-                                        onScreenshotCardPositioned(shot.url, Rect(it.positionInRoot(), it.size.toSize()))
-                                    }
-                                    .graphicsLayer { alpha = if (index == hiddenScreenshot) 0f else 1f }
-                                    .squircleClip(16.dp),
+                                    .width(PREVIEW_ITEM_HEIGHT * PORTRAIT_SCREENSHOT_RATIO)
+                                    .height(PREVIEW_ITEM_HEIGHT)
+                                    .squircleSurface(
+                                        color = MiuixTheme.colorScheme.surfaceContainer,
+                                        cornerRadius = 16.dp,
+                                    ),
                             )
+                        }
+                    } else {
+                        itemsIndexed(
+                            current.videos,
+                            key = { _, video -> video.url },
+                        ) { _, video ->
+                            VideoPreviewCard(
+                                video = video,
+                                hidden = video.url == playingVideoUrl,
+                                onClick = { onPlayVideo(video) },
+                                onPositioned = { bounds -> onVideoCardPositioned(video.url, bounds) },
+                            )
+                        }
+                        itemsIndexed(
+                            current.screenshots,
+                            key = { _, shot -> shot.url },
+                        ) { index, shot ->
+                            SaveableImageBox(
+                                url = shot.expandedUrl,
+                                fileName = "${current.app.packageName}_screenshot_${index + 1}",
+                                onClick = { onExpandScreenshot(index) },
+                                onSaveImage = onSaveImage,
+                            ) {
+                                DisposableEffect(shot.url) {
+                                    onDispose { onScreenshotCardPositioned(shot.url, null) }
+                                }
+                                Screenshot(
+                                    screenshot = shot,
+                                    modifier = Modifier
+                                        .onGloballyPositioned {
+                                            onScreenshotCardPositioned(
+                                                shot.url,
+                                                Rect(it.positionInRoot(), it.size.toSize()),
+                                            )
+                                        }
+                                        .graphicsLayer { alpha = if (index == hiddenScreenshot) 0f else 1f }
+                                        .squircleClip(16.dp),
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        if (introduction.isNotBlank()) {
+        if (isPlaceholder || introduction.isNotBlank()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallTitle(
                     text = stringResource(R.string.introduction),
                     insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
                 )
-                IntroductionSummary(
-                    text = introduction,
-                )
+                if (isPlaceholder && introduction.isBlank()) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                        cornerRadius = CardCornerRadius,
+                        insideMargin = PaddingValues(16.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val lineColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                            listOf(1f, 0.92f, 0.65f).forEach { fraction ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(fraction)
+                                        .height(14.dp)
+                                        .squircleBackground(color = lineColor, cornerRadius = 6.dp),
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    IntroductionSummary(
+                        text = introduction,
+                    )
+                }
             }
         }
 
@@ -1063,6 +1062,7 @@ private fun VideoPreviewCard(
             url = video.coverUrl,
             contentDescription = video.title.takeIf { it.isNotBlank() },
             contentScale = ContentScale.Crop,
+            fadeIn = true,
             modifier = Modifier.matchParentSize(),
         )
         Box(
@@ -1411,7 +1411,6 @@ private fun DetailMoreMenuButton(
         .size(28.dp)
         .glassPopupAnchorContent(anchor)
     val anchorModifier = modifier.glassPopupAnchor(anchor, cornerRadius = 100.dp)
-    // 顶栏对齐 Demo：使用 GlassIconButton（自动继承顶栏玻璃材质），图标 28dp + onSurface。
     if (glass) {
         GlassIconButton(
             onClick = { onShowMenuChange(true) },
@@ -1628,16 +1627,18 @@ private fun SaveableImageBox(
 @Composable
 private fun Screenshot(
     screenshot: AppScreenshot,
-    ratio: Float,
     modifier: Modifier = Modifier,
 ) {
     AppAsyncImage(
         url = screenshot.url,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier
+        fadeIn = true,
+        modifier = Modifier
             .height(PREVIEW_ITEM_HEIGHT)
-            .aspectRatio(ratio),
+            .aspectRatio(screenshotAspectRatio(screenshot.orientation))
+            .then(modifier)
+            .background(MiuixTheme.colorScheme.surfaceContainer),
     )
 }
 
@@ -1645,23 +1646,48 @@ private fun Screenshot(
 @Composable
 private fun ScreenshotViewer(
     screenshots: List<AppScreenshot>,
-    screenshotRatios: Map<String, Float>,
     cardBounds: Map<String, Rect>,
     initialPage: Int,
     onPageChange: (Int) -> Unit,
     onClosed: () -> Unit,
 ) {
+    val platformContext = LocalPlatformContext.current
+    val viewerRatios = remember(screenshots) { mutableStateMapOf<String, Float>() }
+    suspend fun ensureRatio(shot: AppScreenshot) {
+        if (viewerRatios.containsKey(shot.url)) return
+        val imageLoader = SingletonImageLoader.get(platformContext)
+        val image = withTimeoutOrNull(SCREENSHOT_VIEWER_RATIO_TIMEOUT_MS.milliseconds) {
+            imageLoader.execute(
+                ImageRequest.Builder(platformContext)
+                    .data(shot.url)
+                    .size(SCREENSHOT_RATIO_SAMPLE_PX)
+                    .build()
+            ).image
+        }
+        viewerRatios[shot.url] = if (image != null && image.width > 0 && image.height > 0) {
+            image.width.toFloat() / image.height
+        } else {
+            screenshotAspectRatio(shot.orientation)
+        }
+    }
+
     val pagerState = rememberPagerState(initialPage = initialPage) { screenshots.size }
     val currentOnPageChange by rememberUpdatedState(onPageChange)
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }.collect { currentOnPageChange(it) }
+    LaunchedEffect(pagerState, screenshots) {
+        snapshotFlow { pagerState.currentPage }.collect { page ->
+            currentOnPageChange(page)
+            listOf(page - 1, page, page + 1)
+                .filter { it in screenshots.indices }
+                .forEach { index -> this@LaunchedEffect.launch { ensureRatio(screenshots[index]) } }
+        }
     }
 
     // 0 = 卡片位置，1 = 全屏
     val progress = remember { Animatable(0f) }
     var browsing by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(screenshots, initialPage) {
+        ensureRatio(screenshots[initialPage])
         progress.animateTo(1f, tween(SCREENSHOT_VIEWER_ANIM_MS))
         browsing = true
     }
@@ -1714,7 +1740,7 @@ private fun ScreenshotViewer(
                     contentScale = ContentScale.Fit,
                     placeholderMemoryCacheUrl = shot.url,
                     modifier = Modifier.aspectRatio(
-                        screenshotRatios[shot.url] ?: screenshotAspectRatio(shot.orientation)
+                        viewerRatios[shot.url] ?: screenshotAspectRatio(shot.orientation)
                     ),
                 )
             }
@@ -1722,7 +1748,7 @@ private fun ScreenshotViewer(
 
         if (!browsing) {
             val shot = screenshots[pagerState.currentPage]
-            val ratio = screenshotRatios[shot.url] ?: screenshotAspectRatio(shot.orientation)
+            val ratio = viewerRatios[shot.url] ?: screenshotAspectRatio(shot.orientation)
             val containerWidth = constraints.maxWidth.toFloat()
             val containerHeight = constraints.maxHeight.toFloat()
             val fitWidth = minOf(containerWidth, containerHeight * ratio)

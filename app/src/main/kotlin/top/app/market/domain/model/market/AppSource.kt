@@ -1,6 +1,5 @@
 package top.app.market.domain.model.market
 
-/** 搜索结果来源。[MarketAppInfo.appId] 语义随来源而变，均为对应商店的站内应用 id。 */
 enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
     XIAOMI(
         "xiaomi",
@@ -16,28 +15,6 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsPromotions = true,
         ),
     ),
-    VIVO(
-        "vivo",
-        SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = true,
-            reportsDeltaSize = true,
-            supportsUpdates = true,
-            supportsSearchAdsFilter = true,
-        ),
-    ),
-    WANDOUJIA(
-        "wandoujia",
-        SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = true,
-            reportsDeltaSize = true,
-            // 豌豆荚无原生更新元数据协议，更新下载与手动更新均回退小米，不提供独立更新来源
-            supportsUpdates = false,
-        ),
-    ),
     OPPO(
         "oppo",
         SourceCapabilities(
@@ -49,22 +26,12 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSearchAdsFilter = true,
         ),
     ),
-    SAMSUNG(
-        "samsung",
+    VIVO(
+        "vivo",
         SourceCapabilities(
             supportsComments = false,
             supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = false,
-            reportsDeltaSize = false,
-            supportsUpdates = true,
-        ),
-    ),
-    HONOR(
-        "honor",
-        SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = false,
+            prefersOpenLinkLaunch = true,
             reportsDeltaSize = true,
             supportsUpdates = true,
             supportsSearchAdsFilter = true,
@@ -81,14 +48,77 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsSearchAdsFilter = true,
         ),
     ),
-    TAPTAP(
-        "taptap",
+    HONOR(
+        "honor",
+        SourceCapabilities(
+            supportsComments = false,
+            supportsSameDeveloperApps = false,
+            prefersOpenLinkLaunch = false,
+            reportsDeltaSize = true,
+            supportsUpdates = true,
+            supportsSearchAdsFilter = true,
+        ),
+    ),
+    SAMSUNG(
+        "samsung",
         SourceCapabilities(
             supportsComments = false,
             supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
-            supportsDeltaUpdates = true,
+            supportsUpdates = true,
+        ),
+    ),
+    TENCENT(
+        "tencent",
+        SourceCapabilities(
+            supportsComments = false,
+            supportsSameDeveloperApps = false,
+            prefersOpenLinkLaunch = true,
+            reportsDeltaSize = false,
+            supportsUpdates = true,
+            supportsBackgroundPrefetch = false,
+        ),
+    ),
+    WANDOUJIA(
+        "wandoujia",
+        SourceCapabilities(
+            supportsComments = false,
+            supportsSameDeveloperApps = false,
+            prefersOpenLinkLaunch = true,
+            reportsDeltaSize = true,
+            // 豌豆荚无原生更新元数据协议，更新下载与手动更新均回退小米，不提供独立更新来源
+            supportsUpdates = false,
+        ),
+    ),
+    COOLAPK(
+        "coolapk",
+        SourceCapabilities(
+            supportsComments = false,
+            supportsSameDeveloperApps = false,
+            prefersOpenLinkLaunch = false,
+            reportsDeltaSize = false,
+            supportsUpdates = false,
+            supportsBackgroundPrefetch = false,
+        ),
+    ),
+    FDROID(
+        "fdroid",
+        SourceCapabilities(
+            supportsComments = false,
+            supportsSameDeveloperApps = false,
+            prefersOpenLinkLaunch = true,
+            reportsDeltaSize = false,
+            supportsUpdates = false,
+        ),
+    ),
+    GOOGLE_PLAY(
+        "googleplay",
+        SourceCapabilities(
+            supportsComments = false,
+            supportsSameDeveloperApps = false,
+            prefersOpenLinkLaunch = true,
+            reportsDeltaSize = false,
             supportsUpdates = true,
         ),
     ),
@@ -102,33 +132,14 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsUpdates = false,
         ),
     ),
-    FDROID(
-        "fdroid",
+    TAPTAP(
+        "taptap",
         SourceCapabilities(
             supportsComments = false,
             supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = true,
+            prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
-            supportsUpdates = false,
-        ),
-    ),
-    TENCENT(
-        "tencent",
-        SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = true,
-            reportsDeltaSize = false,
-            supportsUpdates = true,
-        ),
-    ),
-    GOOGLE_PLAY(
-        "googleplay",
-        SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = true,
-            reportsDeltaSize = false,
+            supportsDeltaUpdates = true,
             supportsUpdates = true,
         ),
     );
@@ -140,7 +151,7 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
         val DefaultCategorySource: AppSource = XIAOMI
 
         /** 提供原生分区内容的来源，仅这些值有意义。 */
-        val CategorySources: List<AppSource> = listOf(XIAOMI, TAPTAP, HUAWEI, OPPO)
+        val CategorySources: List<AppSource> = listOf(XIAOMI, OPPO, HUAWEI, COOLAPK, TAPTAP)
 
         /** 更新来源默认值；须为声明了 [SourceCapabilities.supportsUpdates] 的源。 */
         val DefaultUpdateSource: AppSource = XIAOMI

@@ -53,6 +53,8 @@ internal class UpdatePreferencesRepositoryImpl(
     override val showSameDeveloper: StateFlow<Boolean> = _showSameDeveloper.asStateFlow()
     private val _showPromotions = MutableStateFlow(false)
     override val showPromotions: StateFlow<Boolean> = _showPromotions.asStateFlow()
+    private val _prefetchAppDetails = MutableStateFlow(UpdatePreferenceKeys.PrefetchAppDetails.default)
+    override val prefetchAppDetails: StateFlow<Boolean> = _prefetchAppDetails.asStateFlow()
 
     private val _searchSources = MutableStateFlow(AppSource.Default)
     override val searchSources: StateFlow<Set<AppSource>> = _searchSources.asStateFlow()
@@ -80,6 +82,7 @@ internal class UpdatePreferencesRepositoryImpl(
             observe("showAppComments", preferences.observe(UpdatePreferenceKeys.ShowAppComments)) { _showAppComments.value = it },
             observe("showSameDeveloper", preferences.observe(UpdatePreferenceKeys.ShowSameDeveloper)) { _showSameDeveloper.value = it },
             observe("showPromotions", preferences.observe(UpdatePreferenceKeys.ShowPromotions)) { _showPromotions.value = it },
+            observe("prefetchAppDetails", preferences.observe(UpdatePreferenceKeys.PrefetchAppDetails)) { _prefetchAppDetails.value = it },
             observe("searchSources", preferences.observe(UpdatePreferenceKeys.SearchSources)) {
                 _searchSources.value = AppSource.parse(it)
             },
@@ -142,6 +145,9 @@ internal class UpdatePreferencesRepositoryImpl(
 
     override suspend fun setShowPromotions(value: Boolean) =
         preferences.put(UpdatePreferenceKeys.ShowPromotions, value)
+
+    override suspend fun setPrefetchAppDetails(value: Boolean) =
+        preferences.put(UpdatePreferenceKeys.PrefetchAppDetails, value)
 
     override suspend fun setSearchSources(value: Set<AppSource>) =
         preferences.put(UpdatePreferenceKeys.SearchSources, AppSource.serialize(value.ifEmpty { AppSource.Default }))

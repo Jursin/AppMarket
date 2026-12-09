@@ -72,6 +72,7 @@ class UpdatesViewModel(
     val showAppComments: StateFlow<Boolean> = prefs.showAppComments
     val showSameDeveloper: StateFlow<Boolean> = prefs.showSameDeveloper
     val showPromotions: StateFlow<Boolean> = prefs.showPromotions
+    val prefetchAppDetails: StateFlow<Boolean> = prefs.prefetchAppDetails
 
     // Visible list = pure function of the raw result + preference flows; filtered off-main via flowOn.
     val uiState: StateFlow<UpdatesUiState> =
@@ -137,6 +138,7 @@ class UpdatesViewModel(
     fun setShowAppComments(value: Boolean) = persist { prefs.setShowAppComments(value) }
     fun setShowSameDeveloper(value: Boolean) = persist { prefs.setShowSameDeveloper(value) }
     fun setShowPromotions(value: Boolean) = persist { prefs.setShowPromotions(value) }
+    fun setPrefetchAppDetails(value: Boolean) = persist { prefs.setPrefetchAppDetails(value) }
     fun setSearchSource(value: AppSource) = persist { prefs.setSearchSources(setOf(value)) }
     fun setCategorySource(value: AppSource) = persist { prefs.setCategorySource(value) }
     fun setUpdateSource(value: AppSource) = persist { prefs.setUpdateSource(value) }
