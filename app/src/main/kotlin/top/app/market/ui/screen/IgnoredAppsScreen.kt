@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,13 +30,11 @@ import top.app.market.R
 import top.app.market.domain.model.update.IgnoredUpdate
 import top.app.market.ui.component.AppCompactButton
 import top.app.market.ui.component.AppIcon
-import top.app.market.ui.component.CardCornerRadius
 import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.SectionTitle
 import top.app.market.viewmodel.IgnoredAppsViewModel
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -55,6 +54,7 @@ fun IgnoredAppsScreen(
 
     MarketScaffold(title = stringResource(R.string.ignored_apps), onBack = onBack) { innerPadding, backdropModifier, scrollBehavior ->
         val layoutDirection = LocalLayoutDirection.current
+        val hasEntries = state.permanent.isNotEmpty() || state.once.isNotEmpty()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -62,30 +62,45 @@ fun IgnoredAppsScreen(
                 .scrollEndHaptic()
                 .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding() + PageVerticalPadding,
-                bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
-            ),
+            contentPadding = if (hasEntries) {
+                PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding() + PageVerticalPadding,
+                    bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
+                )
+            } else {
+                PaddingValues()
+            },
         ) {
-            ignoredSection(
-                title = permanentTitle,
-                entries = state.permanent,
-                emptyHint = emptyHint,
-                systemTag = systemTag,
-                isFirst = true,
-                onOpenDetail = onOpenDetail,
-                onRestore = { viewModel.removePermanent(it.packageName) },
-            )
-            ignoredSection(
-                title = onceTitle,
-                entries = state.once,
-                emptyHint = emptyHint,
-                systemTag = systemTag,
-                onOpenDetail = onOpenDetail,
-                onRestore = { viewModel.removeOnce(it.packageName) },
-            )
+            if (hasEntries) {
+                ignoredSection(
+                    title = permanentTitle,
+                    entries = state.permanent,
+                    systemTag = systemTag,
+                    isFirst = true,
+                    onOpenDetail = onOpenDetail,
+                    onRestore = { viewModel.removePermanent(it.packageName) },
+                )
+                ignoredSection(
+                    title = onceTitle,
+                    entries = state.once,
+                    systemTag = systemTag,
+                    isFirst = state.permanent.isEmpty(),
+                    onOpenDetail = onOpenDetail,
+                    onRestore = { viewModel.removeOnce(it.packageName) },
+                )
+            } else {
+                item(key = "empty") {
+                    Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = emptyHint,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = MiuixTheme.textStyles.main,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -93,7 +108,6 @@ fun IgnoredAppsScreen(
 private fun LazyListScope.ignoredSection(
     title: String,
     entries: List<IgnoredUpdate>,
-    emptyHint: String,
     systemTag: String,
     onOpenDetail: (IgnoredUpdate) -> Unit,
     onRestore: (IgnoredUpdate) -> Unit,
@@ -102,31 +116,18 @@ private fun LazyListScope.ignoredSection(
     item(key = "title-$title") {
         SectionTitle(text = title, topPadding = if (isFirst) 0.dp else 20.dp)
     }
-    if (entries.isEmpty()) {
-        item(key = "card-$title") {
-            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), cornerRadius = CardCornerRadius) {
-                Text(
-                    text = emptyHint,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.main,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-        }
-    } else {
-        itemsIndexed(entries, key = { _, entry -> "$title:${entry.packageName}" }) { index, entry ->
-            CardSegmentContainer(
-                isFirst = index == 0,
-                isLast = index == entries.lastIndex,
-                modifier = Modifier.animateItem(placementSpec = null),
-            ) {
-                IgnoredAppRow(
-                    entry = entry,
-                    systemTag = systemTag,
-                    onOpenDetail = onOpenDetail,
-                    onRestore = onRestore,
-                )
-            }
+    itemsIndexed(entries, key = { _, entry -> "$title:${entry.packageName}" }) { index, entry ->
+        CardSegmentContainer(
+            isFirst = index == 0,
+            isLast = index == entries.lastIndex,
+            modifier = Modifier.animateItem(placementSpec = null),
+        ) {
+            IgnoredAppRow(
+                entry = entry,
+                systemTag = systemTag,
+                onOpenDetail = onOpenDetail,
+                onRestore = onRestore,
+            )
         }
     }
 }

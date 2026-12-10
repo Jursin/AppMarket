@@ -23,7 +23,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,7 +34,6 @@ import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.download.DownloadTaskKey
 import top.app.market.domain.model.market.HistoricalVersion
 import top.app.market.ui.component.AppCompactButton
-import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.MarketScaffold
@@ -85,12 +83,16 @@ fun HistoricalVersionsScreen(
                 .scrollEndHaptic()
                 .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding() + PageVerticalPadding,
-                bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
-            ),
+            contentPadding = if (!state.loading && state.items.isEmpty()) {
+                PaddingValues()
+            } else {
+                PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding() + PageVerticalPadding,
+                    bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
+                )
+            },
         ) {
             if (state.loading) {
                 item(key = "loading") { LoadingBox(Modifier.fillParentMaxSize()) }
@@ -108,20 +110,11 @@ fun HistoricalVersionsScreen(
 
             if (state.errorMessage.isNotBlank()) {
                 item(key = "error-${state.errorMessage}") {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             text = state.errorMessage,
-                            color = MiuixTheme.colorScheme.onErrorContainer,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             style = MiuixTheme.textStyles.main,
-                            textAlign = TextAlign.Center,
-                        )
-                        AppTextButton(
-                            text = stringResource(R.string.retry),
-                            onClick = { viewModel.retry(appId, packageName) },
                         )
                     }
                 }

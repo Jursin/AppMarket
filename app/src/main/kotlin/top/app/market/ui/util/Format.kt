@@ -22,6 +22,8 @@ fun formatSize(size: Long): String {
     return "${scaledGb / 10}.${scaledGb % 10}GB"
 }
 
+fun formatSpeed(bytesPerSecond: Long): String = if (bytesPerSecond <= 0L) "" else "${formatSize(bytesPerSecond)}/s"
+
 private val wanScale: Long get() = AppStrings.get(R.string.count_wan_scale).toLong()
 private val yiScale: Long get() = AppStrings.get(R.string.count_yi_scale).toLong()
 

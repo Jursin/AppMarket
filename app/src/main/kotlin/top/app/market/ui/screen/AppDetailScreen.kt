@@ -11,7 +11,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -143,23 +142,20 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.icon.symbol.Starred
 import top.yukonga.miuix.kmp.icon.symbol.Unstar
 import top.yukonga.miuix.kmp.squircle.squircleBackground
@@ -199,6 +195,7 @@ fun AppDetailScreen(
     source: AppSource = AppSource.XIAOMI,
     onOpenDetail: (MarketAppInfo) -> Unit,
     onOpenHistory: (MarketAppInfo) -> Unit,
+    onOpenDownloads: () -> Unit,
     onBack: () -> Unit,
 ) {
     val uiPlatform = koinInject<UiPlatform>()
@@ -221,10 +218,6 @@ fun AppDetailScreen(
     // 进度每变 1% 就是新值：只传 State，顶层仅订阅离散布尔，读取下沉到按钮与菜单
     val currentDownloadState = remember(currentPackageName) {
         derivedStateOf { currentPackageName?.let { downloadStates.value[it] } }
-    }
-    val canRedownload = current != null && currentActionKind == AppActionKind.OPEN
-    val canCancelDownload by remember(currentDownloadState) {
-        derivedStateOf { currentDownloadState.value?.isComplete == false }
     }
     val actionKind = currentActionKind ?: current?.app?.actionKind()
     val actionText = when (actionKind) {
@@ -251,6 +244,8 @@ fun AppDetailScreen(
             uiPlatform.showToast(message)
         }
     }
+    val shareText = stringResource(R.string.share)
+    val downloadsText = stringResource(R.string.downloading_apps)
     val shareFailedText = stringResource(R.string.share_failed)
     val shareApp: () -> Unit = {
 
@@ -274,8 +269,6 @@ fun AppDetailScreen(
     val videoCardBounds = remember { mutableStateMapOf<String, Rect>() }
 
     val backdrop = rememberBlurBackdrop()
-    val topBarMoreAnchor = rememberGlassPopupAnchor()
-    var topBarMoreMenu by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -287,12 +280,26 @@ fun AppDetailScreen(
                 titleOnlyWhenScrolled = true,
                 actions = {
                     if (current != null) {
-                        DetailMoreMenuButton(
-                            anchor = topBarMoreAnchor,
-                            showMenu = topBarMoreMenu,
-                            onShowMenuChange = { topBarMoreMenu = it },
-                            glass = true,
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TooltipBox(text = downloadsText) {
+                                GlassIconButton(onClick = onOpenDownloads) {
+                                    Icon(
+                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Download),
+                                        contentDescription = downloadsText,
+                                        tint = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                            TooltipBox(text = shareText) {
+                                GlassIconButton(onClick = shareApp) {
+                                    Icon(
+                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
+                                        contentDescription = shareText,
+                                        tint = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
                     }
                 },
             ) { innerPadding, backdropModifier, scrollBehavior ->
@@ -301,7 +308,6 @@ fun AppDetailScreen(
                     start = innerPadding.calculateStartPadding(layoutDirection),
                     end = innerPadding.calculateEndPadding(layoutDirection),
                     top = innerPadding.calculateTopPadding() + PageVerticalPadding,
-                    // 为底部悬浮整行安装按钮留出空间（按钮 48dp + 上下 12dp + 余量）。
                     bottom = innerPadding.calculateBottomPadding() + 84.dp,
                 )
                 Crossfade(
@@ -391,7 +397,6 @@ fun AppDetailScreen(
                         },
                         onInstallDownloaded = viewModel::installDownloaded,
                         onCancel = viewModel::cancelDownload,
-                        minHeight = 48.dp,
                         cornerRadius = CardCornerRadius,
                         filled = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -416,21 +421,6 @@ fun AppDetailScreen(
                     onClosed = { playingVideo = null },
                 )
             }
-
-        }
-        // ⋮ 菜单弹窗提升到根级 Box 宿主（GlassTransformPopup 需 BoxScope）
-        Box {
-            DetailMoreMenuPopup(
-                show = topBarMoreMenu,
-                onDismissRequest = { topBarMoreMenu = false },
-                anchor = topBarMoreAnchor,
-                backdrop = backdrop,
-                canRedownload = canRedownload,
-                canCancelDownload = canCancelDownload,
-                onShare = shareApp,
-                onRedownload = { current?.app?.let { viewModel.redownload(it) } },
-                onClearDownload = { current?.app?.packageName?.let { viewModel.clearDownload(it) } },
-            )
         }
     }
 }
@@ -1430,111 +1420,6 @@ private fun AppDetailHeading(
     }
 }
 
-/** 顶栏与展开头部共用的 ⋮ 菜单按钮（弹窗提升到页面根 Box）。 */
-@Composable
-private fun DetailMoreMenuButton(
-    anchor: GlassPopupAnchor,
-    showMenu: Boolean,
-    onShowMenuChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    glass: Boolean = false,
-) {
-    val iconTint = if (glass) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSecondaryVariant
-    val iconModifier = Modifier
-        .size(28.dp)
-        .glassPopupAnchorContent(anchor)
-    val anchorModifier = modifier.glassPopupAnchor(anchor, cornerRadius = 100.dp)
-    if (glass) {
-        TooltipBox(text = stringResource(R.string.more_options)) {
-            GlassIconButton(
-                onClick = { onShowMenuChange(true) },
-                modifier = anchorModifier,
-            ) {
-                Icon(
-                    imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-                    contentDescription = stringResource(R.string.more_options),
-                    tint = iconTint,
-                    modifier = iconModifier,
-                )
-            }
-        }
-    } else {
-        TooltipBox(text = stringResource(R.string.more_options)) {
-            IconButton(
-                onClick = { onShowMenuChange(true) },
-                holdDownState = showMenu,
-                backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
-                cornerRadius = 100.dp,
-                minHeight = 32.dp,
-                minWidth = 32.dp,
-                modifier = anchorModifier,
-            ) {
-                Icon(
-                    imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-                    contentDescription = stringResource(R.string.more_options),
-                    tint = iconTint,
-                    modifier = iconModifier,
-                )
-            }
-        }
-    }
-}
-
-/** ⋮ 菜单内容，在页面根 Box 宿主上渲染（锚定到对应按钮的窗口坐标）。 */
-@Composable
-private fun BoxScope.DetailMoreMenuPopup(
-    show: Boolean,
-    onDismissRequest: () -> Unit,
-    anchor: GlassPopupAnchor,
-    backdrop: Backdrop?,
-    canRedownload: Boolean,
-    canCancelDownload: Boolean,
-    onShare: () -> Unit,
-    onRedownload: () -> Unit,
-    onClearDownload: () -> Unit,
-) {
-    GlassTransformPopup(
-        show = show,
-        onDismissRequest = onDismissRequest,
-        anchor = anchor,
-        backdrop = backdrop,
-        anchorContent = {
-            Icon(
-                imageVector = remember { MiuixIcons.Symbol.More.toImageVector() },
-                contentDescription = stringResource(R.string.more_options),
-                tint = MiuixTheme.colorScheme.onSecondaryVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        },
-    ) {
-        GlassPopupItem(
-            text = stringResource(R.string.share),
-            onClick = {
-                onDismissRequest()
-                onShare()
-            },
-        )
-        if (canRedownload) {
-            GlassPopupItem(
-                text = stringResource(R.string.reinstall),
-                onClick = {
-                    onDismissRequest()
-                    onRedownload()
-                },
-            )
-        }
-        if (canCancelDownload) {
-            GlassPopupItem(
-                text = stringResource(R.string.cancel_download),
-                onClick = {
-                    onDismissRequest()
-                    onClearDownload()
-                },
-            )
-        }
-    }
-}
-
 @Composable
 private fun DetailActionButton(
     packageName: String,
@@ -1547,7 +1432,6 @@ private fun DetailActionButton(
     onResumeDownload: () -> Unit,
     onInstallDownloaded: (String) -> Unit,
     onCancel: (String) -> Unit,
-    minHeight: Dp = 32.dp,
     cornerRadius: Dp = 100.dp,
     filled: Boolean = false,
 ) {
@@ -1560,7 +1444,6 @@ private fun DetailActionButton(
                 enabled = enabled && actionKind != AppActionKind.RESERVE,
                 colors = ButtonDefaults.buttonColorsPrimary(),
                 cornerRadius = cornerRadius,
-                minHeight = minHeight,
                 modifier = modifier,
             )
         } else {
@@ -1578,7 +1461,6 @@ private fun DetailActionButton(
                     appOutlinedButtonColors()
                 },
                 cornerRadius = cornerRadius,
-                minHeight = minHeight,
                 modifier = modifier.appOutlinedButtonBorder(
                     enabled && actionKind != AppActionKind.RESERVE,
                     cornerRadius,
@@ -1596,7 +1478,6 @@ private fun DetailActionButton(
             onResumeDownload = onResumeDownload,
             onInstallDownloaded = onInstallDownloaded,
             onCancel = onCancel,
-            minHeight = minHeight,
             cornerRadius = cornerRadius,
             filled = filled,
             modifier = modifier,

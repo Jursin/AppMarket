@@ -23,6 +23,8 @@ internal data class InstallTaskRecord(
     val installAfterDownload: Boolean,
     val phase: DownloadPhase = DownloadPhase.QUEUED,
     val progress: Int? = null,
+    val downloadedBytes: Long? = null,
+    val totalBytes: Long? = null,
     val savedPackageId: String? = null,
     val sessionId: Int? = null,
     val externalInstallerPackage: String? = null,
@@ -105,6 +107,8 @@ internal class InstallTaskStore(
         put("installAfterDownload", installAfterDownload)
         put("phase", phase.name)
         progress?.let { put("progress", it) }
+        downloadedBytes?.let { put("downloadedBytes", it) }
+        totalBytes?.let { put("totalBytes", it) }
         savedPackageId?.let { put("savedPackageId", it) }
         sessionId?.let { put("sessionId", it) }
         externalInstallerPackage?.let { put("externalInstallerPackage", it) }
@@ -121,6 +125,8 @@ internal class InstallTaskStore(
             installAfterDownload = optBoolean("installAfterDownload", true),
             phase = runCatching { DownloadPhase.valueOf(optString("phase")) }.getOrDefault(DownloadPhase.QUEUED),
             progress = if (has("progress")) optInt("progress") else null,
+            downloadedBytes = if (has("downloadedBytes")) optLong("downloadedBytes") else null,
+            totalBytes = if (has("totalBytes")) optLong("totalBytes") else null,
             savedPackageId = optString("savedPackageId").takeIf { it.isNotBlank() },
             sessionId = if (has("sessionId")) optInt("sessionId") else null,
             externalInstallerPackage = optString("externalInstallerPackage").takeIf { it.isNotBlank() },

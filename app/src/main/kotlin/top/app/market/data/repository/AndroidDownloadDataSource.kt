@@ -82,6 +82,8 @@ internal class AndroidDownloadDataSource(
     override val pendingUserAction: StateFlow<InstallUserAction?> = mutablePendingUserAction.asStateFlow()
 
     private val activeJobs = ConcurrentHashMap<String, Job>()
+    private data class SpeedSample(val time: Long, val bytes: Long, val smoothed: Long)
+    private val speedSamples = ConcurrentHashMap<String, SpeedSample>()
     private val lifecycleMutex = Mutex()
     private val restored = CompletableDeferred<Unit>()
     private val downloadSlots = Semaphore(MAX_CONCURRENT_DOWNLOADS)
@@ -280,7 +282,7 @@ internal class AndroidDownloadDataSource(
             confirmInstall(taskId, effectiveMode)
         } catch (error: CancellationException) {
             withContext(NonCancellable) {
-                updateRecord(taskId) { it.copy(phase = DownloadPhase.PAUSED) }
+                updateRecord(taskId) { it.withTransientBytes().copy(phase = DownloadPhase.PAUSED) }
             }
             throw error
         } catch (error: Throwable) {
@@ -415,7 +417,11 @@ internal class AndroidDownloadDataSource(
 
     private suspend fun handleEvent(taskId: String, original: InstallTaskRecord, event: InstallEvent) {
         when (event) {
-            InstallEvent.Preparing -> updateRecord(taskId) { it.copy(phase = DownloadPhase.QUEUED) }
+            InstallEvent.Preparing -> {
+                speedSamples.remove(taskId)
+                updateRecord(taskId) { it.copy(phase = DownloadPhase.QUEUED) }
+            }
+
             is InstallEvent.Progress -> {
                 val percent = if (event.total > 0L) {
                     ((event.completed * 100L) / event.total).coerceIn(0L, 100L).toInt()
@@ -423,10 +429,21 @@ internal class AndroidDownloadDataSource(
                     null
                 }
                 val current = mutableTaskStates.value[original.taskKey] ?: original.toDownloadState()
-                if (current.progress != percent || current.phase != DownloadPhase.DOWNLOADING) {
+                val completed = event.completed.takeIf { it >= 0L }
+                val total = event.total.takeIf { it > 0L }
+                val speed = completed?.let { computeSpeed(taskId, it) }
+                if (current.progress != percent ||
+                    current.downloadedBytes != completed ||
+                    current.totalBytes != total ||
+                    current.speedBytesPerSecond != speed ||
+                    current.phase != DownloadPhase.DOWNLOADING
+                ) {
                     publishTransientState(
                         current.copy(
                             progress = percent,
+                            downloadedBytes = completed,
+                            totalBytes = total,
+                            speedBytesPerSecond = speed,
                             phase = DownloadPhase.DOWNLOADING,
                         )
                     )
@@ -490,8 +507,12 @@ internal class AndroidDownloadDataSource(
 
     private fun publishState(record: InstallTaskRecord) {
         var state = record.toDownloadState()
-        if (state.phase == DownloadPhase.PAUSED && state.progress == null) {
-            mutableTaskStates.value[state.taskKey]?.progress?.let { state = state.copy(progress = it) }
+        mutableTaskStates.value[state.taskKey]?.let { transient ->
+            if (state.phase == DownloadPhase.PAUSED && state.progress == null) {
+                state = state.copy(progress = transient.progress)
+            }
+            transient.downloadedBytes?.let { state = state.copy(downloadedBytes = it) }
+            transient.totalBytes?.let { state = state.copy(totalBytes = it) }
         }
         publishTransientState(state)
     }
@@ -504,6 +525,7 @@ internal class AndroidDownloadDataSource(
     }
 
     private fun removePublishedState(record: InstallTaskRecord) {
+        speedSamples.remove(record.id)
         val key = record.taskKey
         mutableTaskStates.update { it - key }
         val replacement = mutableTaskStates.value.values.lastOrNull { it.packageName == key.packageName }
@@ -580,17 +602,47 @@ saveToDownloads = preferences.mode() == InstallerMode.THIRD_PARTY && preferences
     private suspend fun pauseTask(taskId: String) {
         activeJobs[taskId]?.cancel()
         installer.cancel(taskId)
+        speedSamples.remove(taskId)
         updateRecord(taskId) { record ->
+            val withBytes = record.withTransientBytes()
             if (record.phase == DownloadPhase.AWAITING_USER_ACTION && record.savedPackageId != null) {
-                record.copy(
+                withBytes.copy(
                     phase = DownloadPhase.DOWNLOADED,
                     externalInstallerPackage = null,
                     errorMessage = "",
                 )
             } else {
-                record.copy(phase = DownloadPhase.PAUSED)
+                withBytes.copy(phase = DownloadPhase.PAUSED)
             }
         }
+    }
+
+    private fun InstallTaskRecord.withTransientBytes(): InstallTaskRecord {
+        val transient = mutableTaskStates.value[taskKey] ?: return this
+        return copy(
+            downloadedBytes = transient.downloadedBytes ?: downloadedBytes,
+            totalBytes = transient.totalBytes ?: totalBytes,
+        )
+    }
+
+    /** 基于相邻进度采样的字节增量与真实时间差估算瞬时速度，EMA 平滑后作为 B/s 上报。 */
+    private fun computeSpeed(taskId: String, completed: Long): Long? {
+        val now = System.currentTimeMillis()
+        val previous = speedSamples[taskId]
+        if (previous == null) {
+            speedSamples[taskId] = SpeedSample(now, completed, 0L)
+            return null
+        }
+        val elapsed = now - previous.time
+        val delta = completed - previous.bytes
+        val smoothed = if (elapsed <= 0L || delta < 0L) {
+            previous.smoothed
+        } else {
+            val instant = delta * 1000L / elapsed
+            if (previous.smoothed > 0L) (previous.smoothed * 7 + instant * 3) / 10 else instant
+        }.coerceAtLeast(0L)
+        speedSamples[taskId] = SpeedSample(now, completed, smoothed)
+        return smoothed.takeIf { it > 0L }
     }
 
     private suspend fun restoreTasks() {
@@ -699,6 +751,8 @@ saveToDownloads = preferences.mode() == InstallerMode.THIRD_PARTY && preferences
         packageName = request.packageName,
         displayName = request.displayName,
         progress = progress,
+        downloadedBytes = downloadedBytes,
+        totalBytes = totalBytes ?: request.artifacts.firstOrNull()?.transferSize?.takeIf { it > 0L },
         phase = phase,
         savedPackageId = savedPackageId,
         errorMessage = errorMessage,

@@ -32,8 +32,6 @@
     <string name="download">Download</string>
     <string name="update">Update</string>
     <string name="open">Open</string>
-    <string name="reinstall">Redownload</string>
-    <string name="cancel_download">Cancel download</string>
     <string name="more_options">More options</string>
     <string name="share">Share</string>
     <string name="share_failed">Couldn\\\'t share</string>
@@ -308,8 +306,8 @@
     <string name="package_name">Package name</string>
     <string name="ignored_apps">Ignored apps</string>
     <string name="ignored_permanent">Permanently ignored</string>
-    <string name="ignored_once">Ignored this version</string>
-    <string name="no_ignored">No ignored updates</string>
+    <string name="ignored_once">Ignored this time</string>
+    <string name="no_ignored">No ignored apps</string>
     <string name="ignore_once">Ignore this version</string>
     <string name="ignore_permanent">Ignore permanently</string>
     <string name="system_app_tag">System app</string>
@@ -513,4 +511,8 @@
     <string name="err_saved_pkg_unavailable">Saved package is unavailable</string>
     <string name="err_http_status_short">HTTP %1$d</string>
     <string name="err_github_http">GitHub API HTTP %1$d</string>
+    <string name="resume_all">Resume all</string>
+    <string name="pause_all">Pause all</string>
+    <string name="cancel_download_title">Cancel download</string>
+    <string name="cancel_download_confirm">Cancel download of "%1$s"?</string>
 </resources>

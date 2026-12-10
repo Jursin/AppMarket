@@ -159,6 +159,7 @@ fun AppNavigation(
                             )
                         )
                     },
+                    onOpenDownloads = { navigator.push(Route.DownloadingApps) },
                     onBack = { navigator.pop() },
                 )
             }
@@ -235,6 +236,7 @@ fun AppNavigation(
                     onBack = { navigator.pop() },
                     onNavigateIgnored = { navigator.push(Route.IgnoredApps) },
                     onNavigateUpdateHistory = { navigator.push(Route.UpdateHistory) },
+                    onOpenDownloads = { navigator.push(Route.DownloadingApps) },
                     onOpenDetail = {
                         preloadManager.rememberPreview(it)
                         navigator.push(

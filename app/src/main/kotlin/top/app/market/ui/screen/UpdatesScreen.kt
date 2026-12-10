@@ -23,7 +23,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -39,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -46,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,8 +83,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Prohibit
-import top.yukonga.miuix.kmp.icon.symbol.Waiting
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -94,6 +99,7 @@ fun UpdatesScreen(
     onOpenDetail: (MarketAppInfo) -> Unit,
     onNavigateIgnored: () -> Unit,
     onNavigateUpdateHistory: () -> Unit,
+    onOpenDownloads: () -> Unit,
 ) {
     val uiPlatform = koinInject<UiPlatform>()
     val preloadManager = koinInject<AppDetailPreloadManager>()
@@ -120,26 +126,13 @@ fun UpdatesScreen(
         onBack = onBack,
         backdrop = backdrop,
         actions = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TooltipBox(text = stringResource(R.string.ignored_apps)) {
-                    GlassIconButton(onClick = onNavigateIgnored) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Prohibit),
-                            contentDescription = stringResource(R.string.ignored_apps),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(30.dp),
-                        )
-                    }
-                }
-                TooltipBox(text = stringResource(R.string.update_history)) {
-                    GlassIconButton(onClick = onNavigateUpdateHistory) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Waiting),
-                            contentDescription = stringResource(R.string.update_history),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
+            TooltipBox(text = stringResource(R.string.downloading_apps)) {
+                GlassIconButton(onClick = onOpenDownloads) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Download),
+                        contentDescription = stringResource(R.string.downloading_apps),
+                        tint = MiuixTheme.colorScheme.onSurface,
+                    )
                 }
             }
         },
@@ -169,24 +162,8 @@ fun UpdatesScreen(
                     .background(MiuixTheme.colorScheme.surface)
                     .then(backdropModifier), label = "updates"
             ) { target ->
-                when (target) {
-                    UpdatesContent.Loading -> LoadingBox(Modifier.fillMaxSize().padding(listPadding))
-                    UpdatesContent.PermissionRequired -> AppListPermissionRequiredState(
-                        modifier = Modifier.fillMaxSize().padding(listPadding),
-                        uiPlatform = uiPlatform,
-                    )
-
-                    UpdatesContent.Error -> UpdatesHint(
-                        stringResource(R.string.update_check_failed),
-                        listPadding
-                    )
-
-                    UpdatesContent.Empty -> UpdatesHint(
-                        stringResource(R.string.no_updates),
-                        listPadding
-                    )
-
-                    UpdatesContent.Cards -> UpdatesCardList(
+                if (target == UpdatesContent.Cards) {
+                    UpdatesCardList(
                         updates = state.updates,
                         downloadStates = downloadStates,
                         listState = listState,
@@ -198,12 +175,74 @@ fun UpdatesScreen(
                         ),
                         viewModel = viewModel,
                         onOpenDetail = onOpenDetail,
+                        onNavigateIgnored = onNavigateIgnored,
+                        onNavigateUpdateHistory = onNavigateUpdateHistory,
                         modifier = Modifier
                             .fillMaxHeight()
                             .scrollEndHaptic()
                             .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                             .nestedScroll(scrollBehavior.nestedScrollConnection)
                     )
+                } else {
+                    val statePadding = PaddingValues(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = 0.dp,
+                        bottom = listPadding.calculateBottomPadding(),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .scrollEndHaptic()
+                            .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
+                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    ) {
+                        if (target != UpdatesContent.Empty) {
+                            UpdatesShortcutsRow(
+                                onNavigateIgnored = onNavigateIgnored,
+                                onNavigateUpdateHistory = onNavigateUpdateHistory,
+                                modifier = Modifier.padding(
+                                    top = listPadding.calculateTopPadding(),
+                                    bottom = 12.dp,
+                                ),
+                            )
+                        }
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            when (target) {
+                                UpdatesContent.Loading -> LoadingBox(Modifier.fillMaxSize().padding(statePadding))
+                                UpdatesContent.PermissionRequired -> AppListPermissionRequiredState(
+                                    modifier = Modifier.fillMaxSize().padding(statePadding),
+                                    uiPlatform = uiPlatform,
+                                )
+                                UpdatesContent.Error -> UpdatesHint(
+                                    stringResource(R.string.update_check_failed),
+                                    statePadding,
+                                )
+                                UpdatesContent.Empty -> Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.no_updates),
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        style = MiuixTheme.textStyles.main,
+                                    )
+                                    UpdatesShortcutsRow(
+                                        onNavigateIgnored = onNavigateIgnored,
+                                        onNavigateUpdateHistory = onNavigateUpdateHistory,
+                                        modifier = Modifier.padding(top = 12.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
             if (state.updates.isNotEmpty()) {
@@ -278,7 +317,6 @@ private fun UpdateAllFloatingButton(
             }
         },
         modifier = modifier,
-        minHeight = 48.dp,
     )
 }
 
@@ -293,6 +331,8 @@ private fun UpdatesCardList(
     listPadding: PaddingValues,
     viewModel: UpdatesViewModel,
     onOpenDetail: (MarketAppInfo) -> Unit,
+    onNavigateIgnored: () -> Unit,
+    onNavigateUpdateHistory: () -> Unit,
     modifier: Modifier
 ) {
     val updateActionText = stringResource(R.string.update)
@@ -326,6 +366,73 @@ private fun UpdatesCardList(
                 )
             }
         }
+        item(key = "shortcuts") {
+            UpdatesShortcutsRow(
+                onNavigateIgnored = onNavigateIgnored,
+                onNavigateUpdateHistory = onNavigateUpdateHistory,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpdatesShortcutsRow(
+    onNavigateIgnored: () -> Unit,
+    onNavigateUpdateHistory: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val style = MiuixTheme.textStyles.body2
+    val fontSize = style.fontSize.takeUnless { it == TextUnit.Unspecified } ?: 14.sp
+    val iconSize = with(LocalDensity.current) { fontSize.toDp() }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        UpdatesShortcutLink(
+            text = stringResource(R.string.ignored_apps),
+            onClick = onNavigateIgnored,
+        )
+        Text(
+            text = "|",
+            modifier = Modifier.padding(horizontal = 12.dp),
+            style = style,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        UpdatesShortcutLink(
+            text = stringResource(R.string.update_history),
+            onClick = onNavigateUpdateHistory,
+        )
+    }
+}
+
+@Composable
+private fun UpdatesShortcutLink(
+    text: String,
+    onClick: () -> Unit,
+) {
+    val style = MiuixTheme.textStyles.body2
+    val fontSize = style.fontSize.takeUnless { it == TextUnit.Unspecified } ?: 14.sp
+    val iconSize = with(LocalDensity.current) { fontSize.toDp() }
+    Row(
+        modifier = Modifier
+            .squircleClip(8.dp)
+            .clickable(onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = style,
+            color = MiuixTheme.colorScheme.onSurface,
+        )
+        Icon(
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+            contentDescription = null,
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.size(iconSize),
+        )
     }
 }
 
@@ -434,6 +541,9 @@ private fun UpdateItemRow(
                 actionText = actionText,
                 actionKind = AppActionKind.UPDATE,
                 downloadState = downloadState,
+                minHeight = 32.dp,
+                textStyle = MiuixTheme.textStyles.body2,
+                autoSize = true,
                 onAction = onAction,
                 onResumeDownload = onAction,
                 onInstallDownloaded = onInstallDownloaded,

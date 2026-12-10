@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import top.app.market.R
+import top.app.market.domain.model.download.DownloadPhase
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
@@ -46,6 +47,16 @@ class DownloadingAppsViewModel(
 
     fun installDownloaded(packageName: String) = downloads.install(packageName)
     fun pause(packageName: String) = downloads.cancel(packageName)
+
+    fun remove(packageName: String) = downloads.clear(packageName)
+
+    fun resumeAll() {
+        downloadStates.value.values.filter { it.phase == DownloadPhase.PAUSED }.forEach(::resume)
+    }
+
+    fun pauseAll() {
+        downloadStates.value.keys.forEach(downloads::cancel)
+    }
 
     private fun DownloadState.toAppInfo(source: AppSource) = MarketAppInfo(
         appId = appId,

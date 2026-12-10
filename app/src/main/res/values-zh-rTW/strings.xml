@@ -32,8 +32,6 @@
     <string name="download">下載</string>
     <string name="update">更新</string>
     <string name="open">開啟</string>
-    <string name="reinstall">重新下載</string>
-    <string name="cancel_download">取消下載</string>
     <string name="more_options">更多選項</string>
     <string name="share">分享</string>
     <string name="share_failed">分享失敗</string>
@@ -307,9 +305,9 @@
     <string name="app_size">大小</string>
     <string name="package_name">套件名稱</string>
     <string name="ignored_apps">已忽略應用程式</string>
-    <string name="ignored_permanent">永久忽略更新</string>
-    <string name="ignored_once">僅忽略本次更新</string>
-    <string name="no_ignored">暫無忽略的更新</string>
+    <string name="ignored_permanent">永久忽略</string>
+    <string name="ignored_once">忽略本次</string>
+    <string name="no_ignored">暫無已忽略應用程式</string>
     <string name="ignore_once">忽略本次</string>
     <string name="ignore_permanent">永久忽略</string>
     <string name="system_app_tag">系統應用程式</string>
@@ -513,4 +511,8 @@
     <string name="err_saved_pkg_unavailable">已儲存的安裝包不可用</string>
     <string name="err_http_status_short">HTTP %1$d</string>
     <string name="err_github_http">GitHub API HTTP %1$d</string>
+    <string name="resume_all">全部繼續</string>
+    <string name="pause_all">全部暫停</string>
+    <string name="cancel_download_title">取消下載</string>
+    <string name="cancel_download_confirm">確定取消下載「%1$s」嗎？</string>
 </resources>

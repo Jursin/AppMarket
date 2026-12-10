@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -46,8 +47,6 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val AppButtonMinFontSize = 8.sp
-
 @Composable
 fun AppButton(
     text: String,
@@ -59,6 +58,8 @@ fun AppButton(
     minHeight: Dp = ButtonDefaults.MinHeight,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     insideMargin: PaddingValues = ButtonDefaults.InsideMargin,
+    textStyle: TextStyle = MiuixTheme.textStyles.button,
+    autoSize: Boolean = false,
 ) {
     AppButton(
         onClick = onClick,
@@ -70,7 +71,7 @@ fun AppButton(
         colors = colors,
         insideMargin = insideMargin,
     ) {
-        AppButtonText(text)
+        AppButtonText(text, style = textStyle, autoSize = autoSize)
     }
 }
 
@@ -110,6 +111,8 @@ fun AppTextButton(
     minHeight: Dp = ButtonDefaults.MinHeight,
     colors: TextButtonColors = ButtonDefaults.textButtonColors(),
     insideMargin: PaddingValues = ButtonDefaults.InsideMargin,
+    textStyle: TextStyle = MiuixTheme.textStyles.button,
+    autoSize: Boolean = false,
 ) {
     val mappedColors = remember(colors) {
         ButtonColors(
@@ -129,7 +132,7 @@ fun AppTextButton(
         colors = mappedColors,
         insideMargin = insideMargin,
     ) {
-        AppButtonText(text)
+        AppButtonText(text, style = textStyle, autoSize = autoSize)
     }
 }
 
@@ -138,15 +141,21 @@ fun AppButtonText(
     text: String,
     modifier: Modifier = Modifier,
     color: Color? = null,
+    style: TextStyle = MiuixTheme.textStyles.button,
+    autoSize: Boolean = false,
 ) {
-    val style = MiuixTheme.textStyles.body2
-    val maxFontSize = style.fontSize.takeUnless { it == TextUnit.Unspecified } ?: 14.sp
-    val minFontSize = if (maxFontSize.value < AppButtonMinFontSize.value) maxFontSize else AppButtonMinFontSize
+    val autoSizeSpec = if (!autoSize) {
+        null
+    } else {
+        val maxFontSize = style.fontSize.takeUnless { it == TextUnit.Unspecified } ?: 14.sp
+        val minFontSize = if (maxFontSize.value < 8f) maxFontSize else 8.sp
+        DescendingSpAutoSize(minFontSize, maxFontSize)
+    }
     Text(
         text = text,
         modifier = modifier,
         color = color ?: Color.Unspecified,
-        autoSize = DescendingSpAutoSize(minFontSize = minFontSize, maxFontSize = maxFontSize),
+        autoSize = autoSizeSpec,
         style = style,
         maxLines = 1,
         softWrap = false,
@@ -174,7 +183,6 @@ private data class DescendingSpAutoSize(
     }
 }
 
-private val ActionButtonMinHeight = 32.dp
 private val ActionButtonInsideMargin = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
 private val ActiveDownloadPhases = setOf(
     DownloadPhase.QUEUED,
@@ -215,11 +223,13 @@ fun AppCompactButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: ButtonColors = appOutlinedButtonColors(),
-    minHeight: Dp = ActionButtonMinHeight,
+    minHeight: Dp = ButtonDefaults.MinHeight,
     insideMargin: PaddingValues = ActionButtonInsideMargin,
     cornerRadius: Dp = 100.dp,
     filled: Boolean = false,
     borderColor: Color = MiuixTheme.colorScheme.primary,
+    textStyle: TextStyle = MiuixTheme.textStyles.button,
+    autoSize: Boolean = false,
 ) {
     AppButton(
         text = text,
@@ -229,6 +239,8 @@ fun AppCompactButton(
         cornerRadius = cornerRadius,
         minHeight = minHeight,
         insideMargin = insideMargin,
+        textStyle = textStyle,
+        autoSize = autoSize,
         modifier = if (filled) {
             modifier
         } else {
@@ -253,10 +265,12 @@ fun AppActionButton(
     downloadState: DownloadState?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    minHeight: Dp = ActionButtonMinHeight,
+    minHeight: Dp = ButtonDefaults.MinHeight,
     insideMargin: PaddingValues = ActionButtonInsideMargin,
     cornerRadius: Dp = 100.dp,
     filled: Boolean = false,
+    textStyle: TextStyle = MiuixTheme.textStyles.button,
+    autoSize: Boolean = false,
     onAction: () -> Unit,
     onResumeDownload: () -> Unit,
     onInstallDownloaded: (String) -> Unit,
@@ -272,6 +286,8 @@ fun AppActionButton(
             insideMargin = insideMargin,
             cornerRadius = cornerRadius,
             filled = filled,
+            textStyle = textStyle,
+            autoSize = autoSize,
         )
         return
     }
@@ -298,6 +314,8 @@ fun AppActionButton(
             minHeight = minHeight,
             insideMargin = insideMargin,
             cornerRadius = cornerRadius,
+            textStyle = textStyle,
+            autoSize = autoSize,
         )
         return
     }
@@ -327,17 +345,21 @@ fun AppActionButton(
         insideMargin = insideMargin,
         cornerRadius = cornerRadius,
         filled = filled,
+        textStyle = textStyle,
+        autoSize = autoSize,
     )
 }
 
 @Composable
-private fun DownloadProgressButton(
+fun DownloadProgressButton(
     label: String,
     fraction: Float,
     modifier: Modifier = Modifier,
-    minHeight: Dp = ActionButtonMinHeight,
+    minHeight: Dp = ButtonDefaults.MinHeight,
     insideMargin: PaddingValues = ActionButtonInsideMargin,
     cornerRadius: Dp = 100.dp,
+    textStyle: TextStyle = MiuixTheme.textStyles.button,
+    autoSize: Boolean = false,
     onClick: () -> Unit,
 ) {
     val primary = MiuixTheme.colorScheme.primary
@@ -376,6 +398,8 @@ private fun DownloadProgressButton(
             text = label,
             color = baseTextColor,
             modifier = Modifier.padding(insideMargin),
+            style = textStyle,
+            autoSize = autoSize,
         )
         Box(
             modifier = Modifier
@@ -391,6 +415,8 @@ private fun DownloadProgressButton(
                 text = label,
                 color = fillTextColor,
                 modifier = Modifier.padding(insideMargin),
+                style = textStyle,
+                autoSize = autoSize,
             )
         }
     }
@@ -403,7 +429,7 @@ fun UpdateAllProgressButton(
     downloading: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    minHeight: Dp = ActionButtonMinHeight,
+    minHeight: Dp = ButtonDefaults.MinHeight,
     cornerRadius: Dp = 100.dp,
 ) {
     val primary = MiuixTheme.colorScheme.primary
@@ -429,13 +455,7 @@ fun UpdateAllProgressButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
-            .then(
-                if (downloading) {
-                    Modifier.squircleSurface(color = base, cornerRadius = cornerRadius)
-                } else {
-                    Modifier.squircleBorder(width = 1.dp, color = primary, cornerRadius = cornerRadius)
-                }
-            )
+            .squircleSurface(color = base, cornerRadius = cornerRadius)
             .squircleClip(cornerRadius)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -449,10 +469,14 @@ fun UpdateAllProgressButton(
                     if (filledWidth > 0f) drawRect(color = primary, size = Size(filledWidth, size.height))
                 },
         )
-        AppButtonText(
+        Text(
             text = label,
             color = baseTextColor,
             modifier = Modifier.padding(PaddingValues(horizontal = 16.dp, vertical = 6.dp)),
+            style = MiuixTheme.textStyles.button,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         if (downloading) {
             Box(
@@ -465,10 +489,14 @@ fun UpdateAllProgressButton(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                AppButtonText(
+                Text(
                     text = label,
                     color = fillTextColor,
                     modifier = Modifier.padding(PaddingValues(horizontal = 16.dp, vertical = 6.dp)),
+                    style = MiuixTheme.textStyles.button,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
