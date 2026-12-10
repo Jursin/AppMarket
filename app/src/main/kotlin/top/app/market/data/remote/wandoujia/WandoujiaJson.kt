@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.wandoujia
+package top.app.market.data.remote.wandoujia
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -15,7 +17,7 @@ internal val WandoujiaJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
 internal fun parseWandoujiaObject(text: String): JsonObject =
     (WandoujiaJson.parseToJsonElement(text) as? JsonObject)
-        ?: throw MarketException("豌豆荚接口返回了非预期的响应格式")
+        ?: throw MarketException(AppStrings.get(R.string.err_unexpected_format, "Wandoujia"))
 
 private fun JsonElement?.primitive(key: String): JsonPrimitive? =
     ((this as? JsonObject)?.get(key)) as? JsonPrimitive

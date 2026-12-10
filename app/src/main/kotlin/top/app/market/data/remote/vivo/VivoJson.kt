@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.vivo
+package top.app.market.data.remote.vivo
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -15,7 +17,7 @@ internal val VivoJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
 internal fun parseVivoObject(text: String): JsonObject =
     (VivoJson.parseToJsonElement(text) as? JsonObject)
-        ?: throw MarketException("vivo 接口返回了非预期的响应格式")
+        ?: throw MarketException(AppStrings.get(R.string.err_unexpected_format, "vivo"))
 
 private fun JsonElement?.prim(key: String): JsonPrimitive? =
     ((this as? JsonObject)?.get(key)) as? JsonPrimitive

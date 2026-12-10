@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.taptap
+package top.app.market.data.remote.taptap
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -144,7 +146,7 @@ internal class TapTapApi(
             header("X-Tap-Sign", signature)
             setBody(body)
         }
-        requireSuccess(response, "搜索")
+        requireSuccess(response, AppStrings.get(R.string.op_taptap_search))
         val parsed = parseTapTapSearchResponse(response.body<ByteArray>())
         if (parsed.sessionId.isNotBlank()) searchSessions[keyword] = parsed.sessionId
         return parsed.hits to parsed.hasMore
@@ -159,7 +161,7 @@ internal class TapTapApi(
         val root = signedForm(
             path = "/app/v1/mini-multi-get",
             values = linkedMapOf("identifiers" to identifiers.joinToString(",")),
-            operation = "批量应用信息",
+            operation = AppStrings.get(R.string.op_taptap_batch_info),
         )
         return root.obj("data")?.array("list")
             .orEmpty()
@@ -185,7 +187,7 @@ internal class TapTapApi(
             header(HttpHeaders.UserAgent, TapTapUserAgent)
         }
         val parsed = parseTapTapRecommendations(response.jsonObject("找游戏推荐"))
-        nextPageParameter(parsed.nextPage, "session_id")
+        nextPageParameter(parsed.nextPage)
             .takeIf(String::isNotBlank)
             ?.let { recommendationSessionId = it }
         return parsed.items to parsed.nextPage.isNotBlank()
@@ -208,15 +210,15 @@ internal class TapTapApi(
     }
 
     suspend fun detail(appId: Long): TapTapDetailRecord {
-        if (appId <= 0L) throw MarketException("TapTap 应用 id 无效")
+        if (appId <= 0L) throw MarketException(AppStrings.get(R.string.err_taptap_app_id_invalid))
         val query = urlEncodeParameters(linkedMapOf("id" to appId.toString(), "X-UA" to xUa))
         val response = client.get("${config.baseUrl}/app/v6/detail?$query") {
             header(HttpHeaders.UserAgent, TapTapUserAgent)
         }
         val root = response.jsonObject("应用详情")
         val app = root.obj("data")?.obj("app")
-            ?: throw MarketException("TapTap 未返回应用详情")
-        val parsed = parseApp(app) ?: throw MarketException("TapTap 未返回有效应用信息")
+            ?: throw MarketException(AppStrings.get(R.string.err_taptap_no_detail))
+        val parsed = parseApp(app) ?: throw MarketException(AppStrings.get(R.string.err_taptap_no_valid_info))
         val compliance = app.obj("compliance_info")
         val whatsNew = app.obj("apk_whats_new")
         return TapTapDetailRecord(
@@ -250,7 +252,7 @@ internal class TapTapApi(
     }
 
     suspend fun apk(apkId: Long, apkHash: String = ""): TapTapApkRecord {
-        if (apkId <= 0L) throw MarketException("TapTap 暂未提供该应用的安装包")
+        if (apkId <= 0L) throw MarketException(AppStrings.get(R.string.err_taptap_no_apk))
         val root = signedForm(
             path = "/apk/v1/detail",
             values = linkedMapOf(
@@ -266,12 +268,12 @@ internal class TapTapApi(
                 // 不声明专有 TapPatch SDK：请求 Jojo 格式，由本项目的 Kotlin 引擎合并。
                 if (apkHash.matches(Regex("[a-fA-F0-9]{32}"))) put("apk_hash", apkHash.lowercase())
             },
-            operation = "安装包信息",
+            operation = AppStrings.get(R.string.op_taptap_apk_info),
         )
         val apk = root.obj("data")?.obj("apk")
-            ?: throw MarketException("TapTap 未返回安装包信息")
+            ?: throw MarketException(AppStrings.get(R.string.err_taptap_no_apk_info))
         val url = apk.string("download")
-        if (!url.startsWith("https://")) throw MarketException("TapTap 未返回有效下载地址")
+        if (!url.startsWith("https://")) throw MarketException(AppStrings.get(R.string.err_taptap_no_download_url))
         return TapTapApkRecord(
             url = url,
             size = apk.long("size"),
@@ -303,13 +305,13 @@ internal class TapTapApi(
         val root = runCatching { json.parseToJsonElement(bodyAsText()) as? JsonObject }.getOrNull()
         if (root == null) {
             requireSuccess(this, operation)
-            throw MarketException("TapTap ${operation}返回了无效数据")
+            throw MarketException(AppStrings.get(R.string.err_taptap_invalid_data, operation))
         }
         if (root.bool("success") != true) {
             val error = root.obj("data")?.string("error_description")
                 .orEmpty()
                 .ifBlank { root.obj("data")?.string("msg").orEmpty() }
-            throw MarketException("TapTap ${operation}失败${error.takeIf(String::isNotBlank)?.let { "：$it" }.orEmpty()}")
+            throw MarketException(AppStrings.get(R.string.err_taptap_op_failed, operation, error.takeIf(String::isNotBlank)?.let { "：$it" }.orEmpty()))
         }
         requireSuccess(this, operation)
         return root
@@ -405,16 +407,16 @@ internal fun parseTapTapRecommendations(root: JsonObject): TapTapRecommendationP
     )
 }
 
-private fun nextPageParameter(url: String, name: String): String = url
+private fun nextPageParameter(url: String): String = url
     .substringAfter('?', "")
     .split('&')
-    .firstOrNull { it.substringBefore('=') == name }
+    .firstOrNull { it.substringBefore('=') == "session_id" }
     ?.substringAfter('=', "")
     .orEmpty()
 
 private fun requireSuccess(response: HttpResponse, operation: String) {
     if (!response.status.isSuccess()) {
-        throw MarketException("TapTap ${operation}请求失败（HTTP ${response.status.value}）")
+        throw MarketException(AppStrings.get(R.string.err_taptap_op_http, operation, response.status.value))
     }
 }
 

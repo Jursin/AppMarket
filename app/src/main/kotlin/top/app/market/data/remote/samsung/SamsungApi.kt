@@ -1,6 +1,8 @@
-﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.data.remote.samsung
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -106,11 +108,11 @@ internal class SamsungApi(
         val overviewDeferred = async { call(profile, region, "2291", "guidProductDetailExOverview", overviewParams) }
         val main = mainDeferred.await().lists.firstOrNull().orEmpty()
         val overview = overviewDeferred.await().lists.firstOrNull().orEmpty()
-        if (main.isEmpty() && overview.isEmpty()) throw MarketException("Samsung 未返回应用详情")
+        if (main.isEmpty() && overview.isEmpty()) throw MarketException(AppStrings.get(R.string.err_samsung_no_detail))
         val resolvedGuid = main.value("GUID").ifBlank { ref.guid }
         val resolvedProductId = main.value("productID").ifBlank { ref.productId }
         if (ref.guid.isNotBlank() && resolvedGuid.isNotBlank() && !ref.guid.equals(resolvedGuid, true)) {
-            throw MarketException("Samsung 详情标识与搜索结果不一致")
+            throw MarketException(AppStrings.get(R.string.err_samsung_detail_mismatch))
         }
         SamsungProductDetail(
             main = main,
@@ -178,7 +180,7 @@ internal class SamsungApi(
             }
         } else {
             val price = detail.main.value("sellingPrice", "price").toDoubleOrNull() ?: 0.0
-            if (price > 0.0) throw MarketException("Samsung 付费应用需要 Galaxy Store 账号，当前不支持购买")
+            if (price > 0.0) throw MarketException(AppStrings.get(R.string.err_samsung_paid))
             linkedMapOf(
                 "productID" to detail.ref.productId,
                 "couponIssuedSEQ" to "",
@@ -236,7 +238,7 @@ internal class SamsungApi(
             }
         }
         if (values.value("downLoadURI", "downloadURI").isBlank()) {
-            throw MarketException("Samsung 未返回完整安装包地址")
+            throw MarketException(AppStrings.get(R.string.err_samsung_no_apk_url))
         }
         return SamsungDownload(values, detail.ref)
     }
@@ -254,7 +256,7 @@ internal class SamsungApi(
         val values = call(profile, region, "2311", "downloadEx2", params)
             .lists.firstOrNull().orEmpty()
         if (values.value("downLoadURI", "downloadURI").isBlank()) {
-            throw MarketException("Samsung 完整包接口未返回下载地址")
+            throw MarketException(AppStrings.get(R.string.err_samsung_no_full_apk_url))
         }
         return values
     }
@@ -323,7 +325,7 @@ internal class SamsungApi(
         val info = call(profile, region, "2801", "downloadInfoForTencent", infoParams)
             .lists.firstOrNull().orEmpty()
         if (info.value("downLoadURI", "downloadURI").isBlank()) {
-            throw MarketException("Samsung 国区未返回可用安装包地址")
+            throw MarketException(AppStrings.get(R.string.err_samsung_no_cn_apk))
         }
         return info
     }
@@ -332,7 +334,7 @@ internal class SamsungApi(
         val profile = profileStore.load(AppSource.SAMSUNG)
         val region = resolveRegion(profile)
         if (ref != null && ref.generation > 0L && ref.generation != region.generation) {
-            throw MarketException("Samsung 目录版本已过期，请重新搜索后再打开或下载")
+            throw MarketException(AppStrings.get(R.string.err_samsung_stale_catalog))
         }
         return profile to region
     }
@@ -410,12 +412,12 @@ internal class SamsungApi(
             setBody(body)
         }
         if (httpResponse.status.value !in 200..299) {
-            throw MarketException("Samsung 请求失败：HTTP ${httpResponse.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_samsung_http, httpResponse.status.value))
         }
         val parsed = runCatching { SamsungXml.parseResponse(httpResponse.bodyAsText()) }
-            .getOrElse { throw MarketException("Samsung 返回了无法解析的协议响应") }
+            .getOrElse { throw MarketException(AppStrings.get(R.string.err_samsung_unparseable)) }
         if (!parsed.isSuccess) {
-            val message = parsed.errorMessage.ifBlank { "协议错误 ${parsed.errorCode.ifBlank { parsed.returnCode.toString() }}" }
+            val message = parsed.errorMessage.ifBlank { AppStrings.get(R.string.err_protocol_error, parsed.errorCode.ifBlank { parsed.returnCode.toString() }) }
             debugLog(TAG) {
                 "request=$id/$name rejected code=${parsed.errorCode.ifBlank { parsed.returnCode.toString() }} message=${
                     message.take(
@@ -423,7 +425,7 @@ internal class SamsungApi(
                     )
                 }"
             }
-            throw MarketException("Samsung 请求失败：$message")
+            throw MarketException(AppStrings.get(R.string.err_samsung_request_failed, message))
         }
         return parsed
     }

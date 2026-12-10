@@ -1,4 +1,4 @@
-﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.viewmodel
 
 import androidx.compose.runtime.Immutable
@@ -218,7 +218,7 @@ class UpdatesViewModel(
                     sources.downloadUpdateMeta(app.source, app)
                 }
                     .onSuccess { downloads.start(it) }
-                    .onFailure { uiPlatform.showToast(it.message ?: "Download failed") }
+                    .onFailure { uiPlatform.showToast(it.message ?: uiPlatform.getString(R.string.download_failed)) }
             } finally {
                 pendingDownloads.remove(app.packageName)
             }

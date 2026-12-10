@@ -1,4 +1,6 @@
-﻿package top.app.market.viewmodel
+package top.app.market.viewmodel
+
+import top.app.market.R
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -58,7 +60,7 @@ class HistoricalVersionsViewModel(
                 }
                 .onFailure { error ->
                     _uiState.update {
-                        it.copy(loading = false, errorMessage = error.message ?: "History request failed")
+                        it.copy(loading = false, errorMessage = error.message ?: uiPlatform.getString(R.string.err_history_failed))
                     }
                 }
         }
@@ -86,7 +88,7 @@ class HistoricalVersionsViewModel(
                     _uiState.update {
                         it.copy(
                             loadingMore = false,
-                            errorMessage = error.message ?: "History request failed",
+                            errorMessage = error.message ?: uiPlatform.getString(R.string.err_history_failed),
                         )
                     }
                 }
@@ -106,7 +108,7 @@ class HistoricalVersionsViewModel(
     fun download(version: HistoricalVersion) {
         runCatching { wandoujia.historicalDownloadMeta(version) }
             .onSuccess { downloads.start(it, installAfterDownload = false) }
-            .onFailure { uiPlatform.showToast(it.message ?: "Download failed") }
+            .onFailure { uiPlatform.showToast(it.message ?: uiPlatform.getString(R.string.download_failed)) }
     }
 
     fun pause(version: HistoricalVersion) {

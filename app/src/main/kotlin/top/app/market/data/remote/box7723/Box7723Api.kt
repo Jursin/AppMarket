@@ -1,5 +1,7 @@
 package top.app.market.data.remote.box7723
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -70,12 +72,12 @@ internal class Box7723Api(
         }
 
         if (!response.status.isSuccess()) {
-            throw MarketException("7723 搜索失败：HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_7723_search_http, response.status.value))
         }
 
         val text = response.bodyAsText()
         val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
-            ?: throw MarketException("7723 搜索结果解析失败")
+            ?: throw MarketException(AppStrings.get(R.string.err_7723_search_parse))
 
         val dataList = root["data"]?.jsonArray ?: JsonArray(emptyList())
         val apps = mutableListOf<MarketAppInfo>()
@@ -133,7 +135,7 @@ internal class Box7723Api(
         }
 
         if (!response.status.isSuccess()) {
-            throw MarketException("获取 7723 应用详情失败：HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_7723_detail_http, response.status.value))
         }
 
         val html = response.bodyAsText()
@@ -156,9 +158,6 @@ internal class Box7723Api(
             ?: ""
         val developer = properties["供应商"]?.takeIf { it.isNotBlank() }
             ?: properties["厂商"]?.takeIf { it.isNotBlank() }
-            ?: ""
-        val updateTime = properties["更新时间"]?.takeIf { it.isNotBlank() }
-            ?: properties["发布时间"]?.takeIf { it.isNotBlank() }
             ?: ""
 
         val title = TitlePattern.find(html)?.groupValues?.get(1)?.cleanHtmlText()
@@ -223,16 +222,16 @@ internal class Box7723Api(
         }
 
         if (!response.status.isSuccess()) {
-            throw MarketException("7723 下载解析失败：HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_7723_download_parse_http, response.status.value))
         }
 
         val text = response.bodyAsText()
         val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
-            ?: throw MarketException("7723 下载响应解析失败")
+            ?: throw MarketException(AppStrings.get(R.string.err_7723_download_parse))
 
         val downloadUrl = root["downsurl"]?.jsonPrimitive?.contentOrNull.orEmpty()
         if (downloadUrl.isBlank()) {
-            throw MarketException("7723 未提供该应用的有效下载链接")
+            throw MarketException(AppStrings.get(R.string.err_7723_no_download_url))
         }
 
         return box7723DownloadMeta(

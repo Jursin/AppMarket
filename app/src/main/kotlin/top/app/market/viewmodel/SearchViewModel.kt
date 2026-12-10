@@ -1,5 +1,7 @@
-﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.viewmodel
+
+import top.app.market.R
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -107,7 +109,7 @@ class SearchViewModel(
 
     fun setKeyword(value: String) {
         // Clearing the field drops results (history reappears) and resets pagination so infinite-scroll
-        // won't refetch the old query; the in-flight search is cancelled so its late result can't repopulate.
+        // won't refetch the old query; the in-flight search is canceled so its late result can't repopulate.
         if (value.isBlank()) {
             searchJob?.cancel()
             searchJob = null
@@ -130,7 +132,7 @@ class SearchViewModel(
 
     fun clearSearch() {
         // Cancel the in-flight search and drop loading; else the spinner stays up and the late result
-        // repopulates the just-cancelled search.
+        // repopulates the just-canceled search.
         searchJob?.cancel()
         searchJob = null
         _uiState.update {
@@ -210,7 +212,7 @@ class SearchViewModel(
             // 单源故障不该挡住另一源的结果
             if (fetched.values.none { it.isSuccess }) {
                 val failure = firstError(fetched)
-                _uiState.update { it.copy(loading = false, errorMessage = failure?.message ?: "Search failed") }
+                _uiState.update { it.copy(loading = false, errorMessage = failure?.message ?: uiPlatform.getString(R.string.err_search_failed)) }
                 return@launch
             }
             val items = toItems(mergeApps(emptyList(), orderedApps(fetched)), emptyList())
@@ -401,7 +403,7 @@ class SearchViewModel(
                     }
                 }
                     .onSuccess { downloads.start(it) }
-                    .onFailure { uiPlatform.showToast(it.message ?: "Download failed") }
+                    .onFailure { uiPlatform.showToast(it.message ?: uiPlatform.getString(R.string.download_failed)) }
             } finally {
                 pendingDownloads.remove(app.packageName)
             }

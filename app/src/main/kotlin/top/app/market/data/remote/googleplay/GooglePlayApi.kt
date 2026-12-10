@@ -1,5 +1,7 @@
 package top.app.market.data.remote.googleplay
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
@@ -97,7 +99,7 @@ internal class GooglePlayApi(
         val pkg = packageName.trim()
         val root = fdfe("$Host/details") { parameter("doc", pkg) }
         val doc = root.msg(2)?.msg(4)?.let(::toDoc)
-            ?: throw MarketException("Google Play 未找到该应用：$pkg")
+            ?: throw MarketException(AppStrings.get(R.string.err_gp_not_found, pkg))
         val description = cleanHtml(doc.description)
         return AppDetail(
             app = doc.toAppInfo(),
@@ -118,7 +120,7 @@ internal class GooglePlayApi(
     suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta {
         val versionCode = app.versionCode.takeIf { it > 0 }
             ?: bulkDetails(listOf(app.packageName)).firstOrNull()?.versionCode
-            ?: throw MarketException("Google Play 未找到该应用：${app.packageName}")
+            ?: throw MarketException(AppStrings.get(R.string.err_gp_not_found, app.packageName))
         val delivery = delivery(app.packageName, versionCode)
 
         val headers = delivery.cookies.takeIf { it.isNotEmpty() }
@@ -178,11 +180,11 @@ internal class GooglePlayApi(
             parameter("vc", versionCode)
             parameter("ot", 1)
         }
-        val response = root.msg(1)?.msg(21) ?: throw MarketException("Google Play 未返回下载信息")
+        val response = root.msg(1)?.msg(21) ?: throw MarketException(AppStrings.get(R.string.err_gp_no_download_info))
         val status = response.long(1)
-        if (status != DeliveryOk) throw MarketException("Google Play 未提供下载（status=$status）")
-        val data = response.msg(2) ?: throw MarketException("Google Play 未返回下载信息")
-        val baseUrl = data.str(3).ifBlank { throw MarketException("Google Play 未返回下载地址") }
+        if (status != DeliveryOk) throw MarketException(AppStrings.get(R.string.err_gp_no_download_status, status))
+        val data = response.msg(2) ?: throw MarketException(AppStrings.get(R.string.err_gp_no_download_info))
+        val baseUrl = data.str(3).ifBlank { throw MarketException(AppStrings.get(R.string.err_gp_no_download_url)) }
         return GooglePlayDelivery(
             baseUrl = baseUrl,
             baseSize = data.long(1),
@@ -205,13 +207,13 @@ internal class GooglePlayApi(
         if (response.status == HttpStatusCode.Unauthorized) {
             response = send(url, body, sessions.get(forceRefresh = true), configure)
         }
-        if (!response.status.isSuccess()) throw MarketException("Google Play 请求失败（HTTP ${response.status.value}）")
+        if (!response.status.isSuccess()) throw MarketException(AppStrings.get(R.string.err_gp_http, response.status.value))
         var bytes = response.readRawBytes()
         if (bytes.size > 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) bytes = gunzip(bytes)
-        val root = PbMessage.tryParse(bytes) ?: throw MarketException("Google Play 返回了无法解析的响应")
+        val root = PbMessage.tryParse(bytes) ?: throw MarketException(AppStrings.get(R.string.err_gp_unparseable))
         if (root.msg(1) == null) {
             val message = root.msg(2)?.str(2).orEmpty()
-            throw MarketException(message.ifBlank { "Google Play 返回了空响应" })
+            throw MarketException(message.ifBlank { AppStrings.get(R.string.err_gp_empty) })
         }
         return root
     }

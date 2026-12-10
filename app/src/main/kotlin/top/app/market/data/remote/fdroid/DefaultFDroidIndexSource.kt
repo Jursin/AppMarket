@@ -1,5 +1,7 @@
 package top.app.market.data.remote.fdroid
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout
@@ -65,7 +67,7 @@ internal class DefaultFDroidIndexSource(
             throw e
         } catch (e: Exception) {
             // 镜像暂时不可用时宁可用旧索引，也不让搜索整体失败
-            cached ?: throw MarketException("F-Droid 索引下载失败：${e.message ?: e::class.simpleName}")
+            cached ?: throw MarketException(AppStrings.get(R.string.err_fdroid_index_download, e.message ?: e::class.simpleName))
         }
     }
 
@@ -80,7 +82,7 @@ internal class DefaultFDroidIndexSource(
 
     private suspend fun fetchRemoteTimestamp(mirror: FDroidMirror): Long {
         val response = client.get("${mirror.repoBaseUrl}/entry.json")
-        if (!response.status.isSuccess()) throw MarketException("HTTP ${response.status.value}")
+        if (!response.status.isSuccess()) throw MarketException(AppStrings.get(R.string.err_http_status_short, response.status.value))
         return Json.parseToJsonElement(response.bodyAsText()).jsonObject.getValue("timestamp").jsonPrimitive.long
     }
 
@@ -91,7 +93,7 @@ internal class DefaultFDroidIndexSource(
         try {
             downloadJar(mirror, jar)
             val index = ZipFile(jar).use { zip ->
-                val entry = zip.getEntry(IndexJsonEntry) ?: throw MarketException("索引包缺少 $IndexJsonEntry")
+                val entry = zip.getEntry(IndexJsonEntry) ?: throw MarketException(AppStrings.get(R.string.err_fdroid_index_missing, IndexJsonEntry))
                 zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use(FDroidIndexParser::parse)
             }
             tmpCache.bufferedWriter(Charsets.UTF_8).use { out ->
@@ -118,7 +120,7 @@ internal class DefaultFDroidIndexSource(
                 socketTimeoutMillis = 30_000
             }
         }.execute { response ->
-            if (!response.status.isSuccess()) throw MarketException("HTTP ${response.status.value}")
+            if (!response.status.isSuccess()) throw MarketException(AppStrings.get(R.string.err_http_status_short, response.status.value))
             target.outputStream().buffered().use { out -> response.bodyAsChannel().copyTo(out) }
         }
     }

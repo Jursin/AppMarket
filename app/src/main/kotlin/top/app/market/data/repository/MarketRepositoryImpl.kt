@@ -1,5 +1,7 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -109,7 +111,7 @@ internal class MarketRepositoryImpl(
         metadataSlots.withPermit {
             val installed = installedPackages.installedPackage(app.packageName)
             if (installed != null && app.versionCode > 0L && installed.versionCode >= app.versionCode) {
-                throw MarketException("当前已安装版本不低于商店版本")
+                throw MarketException(AppStrings.get(R.string.err_installed_not_lower))
             }
             val currentApp = installed?.let { app.withInstalled(it) } ?: app
             api.downloadUpdateMeta(

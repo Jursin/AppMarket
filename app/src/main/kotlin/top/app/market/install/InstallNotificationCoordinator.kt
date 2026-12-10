@@ -1,5 +1,6 @@
-﻿package top.app.market.install
+package top.app.market.install
 
+import top.app.market.platform.AppStrings
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Notification
@@ -153,7 +154,7 @@ internal class InstallNotificationCoordinator(
                         packageName = packageName,
                         notification = InstallNotifications.downloadComplete(context, state.displayName, icon),
                         islandTitle = state.displayName,
-                        islandContent = context.getString(R.string.notif_download_complete),
+                        islandContent = AppStrings.get(R.string.notif_download_complete),
                         icon = icon,
                         dismissAfterSeconds = InstallNotifications.AUTO_HIDE_SECONDS,
                     )
@@ -179,7 +180,7 @@ internal class InstallNotificationCoordinator(
             packageName = packageName,
             notification = InstallNotifications.installSuccess(context, packageName, task.displayName, icon),
             islandTitle = task.displayName,
-            islandContent = context.getString(R.string.notif_install_success),
+            islandContent = AppStrings.get(R.string.notif_install_success),
             icon = icon,
             dismissAfterSeconds = InstallNotifications.AUTO_HIDE_SECONDS,
         )
@@ -200,7 +201,7 @@ internal class InstallNotificationCoordinator(
             packageName = state.packageName,
             notification = InstallNotifications.installFailed(context, state.displayName, state.errorMessage, icon),
             islandTitle = state.displayName,
-            islandContent = state.errorMessage.ifBlank { context.getString(R.string.notif_install_failed) },
+            islandContent = state.errorMessage.ifBlank { AppStrings.get(R.string.notif_install_failed) },
             icon = icon,
         )
     }
@@ -236,7 +237,7 @@ internal class InstallNotificationCoordinator(
                         listOf(
                             MiIslandExtras.Action(
                                 key = "miui_action_cancel",
-                                title = context.getString(R.string.notif_action_cancel),
+                                title = AppStrings.get(R.string.notif_action_cancel),
                                 pendingIntent = InstallNotifications.cancelIntent(context, packageName),
                             )
                         )

@@ -1,5 +1,7 @@
 package top.app.market.data.remote.coolapk
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
@@ -32,7 +34,7 @@ internal class CoolApkApi(
         val response = client.get(url) { applyCoolApkHeaders() }
         val body = response.bodyAsText()
         if (!response.status.isSuccess()) {
-            throw MarketException(extractCoolApkErrorMessage(body) ?: "酷安搜索失败：HTTP ${response.status.value}")
+            throw MarketException(extractCoolApkErrorMessage(body) ?: AppStrings.get(R.string.err_coolapk_search_http, response.status.value))
         }
         val items = parseCoolApkList(body)
         return SearchPage(items = items, hasMore = items.size >= PAGE_THRESHOLD)
@@ -44,7 +46,7 @@ internal class CoolApkApi(
         val response = client.get(url) { applyCoolApkHeaders() }
         val body = response.bodyAsText()
         if (!response.status.isSuccess()) {
-            throw MarketException(extractCoolApkErrorMessage(body) ?: "酷安榜单加载失败：HTTP ${response.status.value}")
+            throw MarketException(extractCoolApkErrorMessage(body) ?: AppStrings.get(R.string.err_coolapk_ranking_http, response.status.value))
         }
         val items = parseCoolApkList(body)
         return SearchPage(items = items, hasMore = items.size >= PAGE_THRESHOLD)
@@ -52,12 +54,12 @@ internal class CoolApkApi(
 
     suspend fun detail(idOrPackage: String): CoolApkDetail {
         val target = idOrPackage.trim()
-        if (target.isEmpty()) throw MarketException("缺少酷安应用标识")
+        if (target.isEmpty()) throw MarketException(AppStrings.get(R.string.err_coolapk_missing_id))
         val url = "$COOLAPK_BASE_URL/apk/detail?id=${target.encodeURLParameter()}"
         val response = client.get(url) { applyCoolApkHeaders() }
         val body = response.bodyAsText()
         if (!response.status.isSuccess()) {
-            throw MarketException(extractCoolApkErrorMessage(body) ?: "酷安详情加载失败：HTTP ${response.status.value}")
+            throw MarketException(extractCoolApkErrorMessage(body) ?: AppStrings.get(R.string.err_coolapk_detail_http, response.status.value))
         }
         return parseCoolApkDetail(body)
     }
@@ -70,7 +72,7 @@ internal class CoolApkApi(
         if (location.isNotBlank()) return coolApkHttps(location)
         val body = runCatching { response.bodyAsText() }.getOrDefault("")
         throw MarketException(
-            extractCoolApkErrorMessage(body) ?: "酷安暂无法获取下载链接（HTTP ${response.status.value}）",
+            extractCoolApkErrorMessage(body) ?: AppStrings.get(R.string.err_coolapk_no_link, response.status.value),
         )
     }
 

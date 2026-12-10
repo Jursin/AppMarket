@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.xiaomi
+package top.app.market.data.remote.xiaomi
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -21,7 +23,7 @@ internal val LenientJson = Json { ignoreUnknownKeys = true; isLenient = true }
 // 顶层非对象（null/[]/裸串，常见于风控响应）必须报错，否则检查更新会拿到空列表并覆盖缓存
 internal fun parseJsonObject(text: String): JsonObject =
     (LenientJson.parseToJsonElement(text) as? JsonObject)
-        ?: throw MarketException("接口返回了非预期的响应格式")
+        ?: throw MarketException(AppStrings.get(R.string.err_unexpected_format, "Xiaomi"))
 
 private fun JsonElement?.prim(key: String): JsonPrimitive? =
     ((this as? JsonObject)?.get(key)) as? JsonPrimitive

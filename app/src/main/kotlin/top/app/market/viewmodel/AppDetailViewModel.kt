@@ -1,5 +1,8 @@
-﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.viewmodel
+
+import top.app.market.platform.AppStrings
+import top.app.market.R
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -30,7 +33,7 @@ import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.actionKind
 import top.app.market.ui.navigation.AppDetailPreloadManager
 
-const val APP_NOT_LISTED_MESSAGE = "应用商店尚未收录此应用"
+private fun appNotListedMessage(): String = AppStrings.get(R.string.err_app_not_listed)
 
 @Immutable
 data class AppDetailUiState(
@@ -143,12 +146,12 @@ class AppDetailViewModel(
                 val hasPlaceholder = _uiState.value.isPlaceholder && _uiState.value.detail != null
                 if (hasPlaceholder) {
                     _uiState.update { it.copy(loading = false) }
-                    uiPlatform.showToast(error.message ?: APP_NOT_LISTED_MESSAGE)
+                    uiPlatform.showToast(error.message ?: appNotListedMessage())
                 } else {
                     _uiState.update {
                         it.copy(
                             loading = false,
-                            errorMessage = error.message ?: APP_NOT_LISTED_MESSAGE,
+                            errorMessage = error.message ?: appNotListedMessage(),
                             isPlaceholder = false,
                         )
                     }
@@ -250,7 +253,7 @@ class AppDetailViewModel(
             try {
                 runCatchingCancellable { downloadMeta(app, app.actionKind() == AppActionKind.UPDATE) }
                     .onSuccess { downloads.start(it) }
-                    .onFailure { uiPlatform.showToast(it.message ?: "Download failed") }
+                    .onFailure { uiPlatform.showToast(it.message ?: uiPlatform.getString(R.string.download_failed)) }
             } finally {
                 pendingDownloads.remove(app.packageName)
             }
@@ -264,7 +267,7 @@ class AppDetailViewModel(
             try {
                 runCatchingCancellable { downloadMeta(app, update = false) }
                     .onSuccess { downloads.start(it, installAfterDownload = false) }
-                    .onFailure { uiPlatform.showToast(it.message ?: "Download failed") }
+                    .onFailure { uiPlatform.showToast(it.message ?: uiPlatform.getString(R.string.download_failed)) }
             } finally {
                 pendingDownloads.remove(app.packageName)
             }
@@ -300,7 +303,7 @@ internal suspend fun loadRequestedDetail(
 ): AppDetail {
     val detail = market.appDetail(appId.coerceAtLeast(0L), packageName, externalQuery)
     if (detail.app.appId <= 0L || detail.app.packageName.isBlank()) {
-        error(APP_NOT_LISTED_MESSAGE)
+        error(appNotListedMessage())
     }
     return detail
 }

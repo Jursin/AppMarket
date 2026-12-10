@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.xiaomi
+package top.app.market.data.remote.xiaomi
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -36,7 +38,7 @@ internal class XiaomiHttpClient(
         val text = bodyAsText()
         if (!status.isSuccess()) {
             debugLog("XiaomiHttp") { "HTTP ${status.value} ${request.url.encodedPath}: ${text.take(200)}" }
-            throw MarketException("服务器返回异常状态 HTTP ${status.value}")
+            throw MarketException(AppStrings.get(R.string.err_server_http, status.value))
         }
         return text
     }

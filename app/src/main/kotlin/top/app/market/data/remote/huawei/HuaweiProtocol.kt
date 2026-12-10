@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.huawei
+package top.app.market.data.remote.huawei
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -82,7 +84,7 @@ internal class HuaweiProtocol(
             val root = runCatching { parseJsonObject(response.bodyAsText()) }.getOrNull() ?: continue
             if (root.str("pkgName").isNotBlank()) return root
         }
-        throw MarketException("华为应用市场未收录该应用")
+        throw MarketException(AppStrings.get(R.string.err_huawei_not_listed))
     }
 
     /** 首页分页树（`client.front2`），随会话缓存。 */
@@ -118,7 +120,7 @@ internal class HuaweiProtocol(
                     root.requireSuccess(HUAWEI_FRONT_METHOD)
                 }
                 val sign = root.str("sign")
-                if (sign.isBlank()) throw MarketException("华为应用市场未返回有效会话")
+                if (sign.isBlank()) throw MarketException(AppStrings.get(R.string.err_huawei_no_session))
                 HuaweiSession(
                     sign = sign,
                     serviceZone = root.str("serviceZone").ifBlank { profile.co.uppercase() },
@@ -165,13 +167,16 @@ internal class HuaweiProtocol(
                     )
                 )
             }
-            throw MarketException("华为应用市场返回异常状态 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_huawei_http, response.status.value))
         }
         return runCatching { parseJsonObject(text) }.getOrElse {
             debugLog("HuaweiProtocol") { "Invalid response method=$method" }
             throw MarketException(
-                "华为应用市场返回了非预期格式（HTTP ${response.status.value}, " +
-                        response.headers[HttpHeaders.ContentType].orEmpty() + "）"
+                AppStrings.get(
+                    R.string.err_huawei_unexpected_format,
+                    response.status.value,
+                    response.headers[HttpHeaders.ContentType].orEmpty(),
+                )
             )
         }.also { root ->
             debugLog("HuaweiProtocol") { root.safeResponseSummary(method) }
@@ -263,8 +268,8 @@ internal class HuaweiProtocol(
     private fun JsonObject.requireSuccess(method: String) {
         val code = int("rtnCode", str("rtnCode").toIntOrNull() ?: 0)
         if (code == 0) return
-        val description = str("rtnDesc").ifBlank { "错误码 $code" }
-        throw MarketException("华为应用市场请求失败（$method）：$description")
+        val description = str("rtnDesc").ifBlank { AppStrings.get(R.string.err_error_code, code) }
+        throw MarketException(AppStrings.get(R.string.err_huawei_request_failed, method, description))
     }
 
     private data class SessionKey(

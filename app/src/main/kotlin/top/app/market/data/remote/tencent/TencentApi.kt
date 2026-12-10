@@ -1,5 +1,7 @@
 package top.app.market.data.remote.tencent
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -56,12 +58,12 @@ internal class TencentApi(
         val response = client.get("$SearchUrl?q=${query.encodeURLParameter()}") {
             header(HttpHeaders.UserAgent, BrowserAgent)
         }
-        if (!response.status.isSuccess()) throw MarketException("应用宝搜索失败：HTTP ${response.status.value}")
+        if (!response.status.isSuccess()) throw MarketException(AppStrings.get(R.string.err_tencent_search_http, response.status.value))
         return SearchPage(items = parseSearchPage(response.bodyAsText()), hasMore = false)
     }
 
     suspend fun appDetail(packageName: String): AppDetail {
-        val detail = lookup(packageName) ?: throw MarketException("应用宝未收录该应用：$packageName")
+        val detail = lookup(packageName) ?: throw MarketException(AppStrings.get(R.string.err_tencent_not_listed, packageName))
         return AppDetail(
             app = detail.info,
             brief = detail.brief,
@@ -81,8 +83,8 @@ internal class TencentApi(
     }
 
     suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta {
-        val detail = lookup(app.packageName) ?: throw MarketException("应用宝未收录该应用：${app.packageName}")
-        if (!detail.downloadable) throw MarketException("应用宝暂不提供该应用的下载")
+        val detail = lookup(app.packageName) ?: throw MarketException(AppStrings.get(R.string.err_tencent_not_listed, app.packageName))
+        if (!detail.downloadable) throw MarketException(AppStrings.get(R.string.err_tencent_no_download))
         val info = detail.info
         return DownloadMeta(
             appId = info.appId,
@@ -133,7 +135,7 @@ internal class TencentApi(
             contentType(ContentType.Application.Json)
             setBody(buildJsonObject { put("packagename", key) }.toString())
         }
-        if (!response.status.isSuccess()) throw MarketException("应用宝详情失败：HTTP ${response.status.value}")
+        if (!response.status.isSuccess()) throw MarketException(AppStrings.get(R.string.err_tencent_detail_http, response.status.value))
         val detail = parseDetail(key, response.bodyAsText())
         cacheLock.withLock {
             if (cache.size >= CacheLimit) cache.remove(cache.keys.first())

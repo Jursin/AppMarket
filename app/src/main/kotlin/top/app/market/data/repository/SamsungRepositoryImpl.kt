@@ -1,5 +1,7 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import top.app.market.data.remote.samsung.SamsungApi
 import top.app.market.data.remote.samsung.SamsungDownload
 import top.app.market.data.remote.samsung.SamsungProduct
@@ -49,7 +51,7 @@ internal class SamsungRepositoryImpl(
             product.ref.guid.equals(packageName, true) ||
                     product.ref.productId.toLongOrNull() == appId
         }?.ref
-        ?: throw MarketException("Samsung Galaxy Store 未收录该应用")
+        ?: throw MarketException(AppStrings.get(R.string.err_samsung_not_listed))
         val detail = api.detail(ref)
         val app = toApp(detail)
         remember(app, detail.ref)
@@ -80,7 +82,7 @@ internal class SamsungRepositoryImpl(
     override suspend fun downloadUpdateMeta(app: MarketAppInfo): DownloadMeta {
         val installed = installedPackages.installedPackage(app.packageName)
             ?: app.toInstalledPackage().takeIf { it.versionCode > 0L }
-            ?: throw MarketException("Samsung 更新下载需要当前已安装版本")
+            ?: throw MarketException(AppStrings.get(R.string.err_samsung_update_needs_installed))
         val ref = resolveRef(app)
         return toDownloadMeta(app, api.download(ref, installed, app.versionCode))
     }
@@ -130,7 +132,7 @@ internal class SamsungRepositoryImpl(
             ?: refsById[app.appId]
             ?: refsByPackage[app.packageName.lowercase()]
             ?: api.search(app.packageName, 0).firstOrNull { it.ref.guid.equals(app.packageName, true) }?.ref
-            ?: throw MarketException("Samsung 商品引用已失效，请重新搜索")
+            ?: throw MarketException(AppStrings.get(R.string.err_samsung_stale_ref))
 
     private fun toApp(product: SamsungProduct): MarketAppInfo = product.values.toApp(product.ref)
 
@@ -161,7 +163,7 @@ internal class SamsungRepositoryImpl(
     private fun toDownloadMeta(app: MarketAppInfo, download: SamsungDownload): DownloadMeta {
         val values = download.values
         val url = values.samsungValue("downLoadURI", "downloadURI")
-        if (url.isBlank()) throw MarketException("Samsung 未返回完整安装包地址")
+        if (url.isBlank()) throw MarketException(AppStrings.get(R.string.err_samsung_no_apk_url))
         return DownloadMeta(
             appId = app.appId,
             packageName = app.packageName,

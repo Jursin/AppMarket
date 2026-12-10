@@ -1,5 +1,6 @@
-﻿package top.app.market.install
+package top.app.market.install
 
+import top.app.market.platform.AppStrings
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -34,14 +35,14 @@ internal object InstallNotifications {
         manager.createNotificationChannel(
             NotificationChannel(
                 PROGRESS_CHANNEL_ID,
-                context.getString(R.string.install_channel_name),
+                AppStrings.get(R.string.install_channel_name),
                 NotificationManager.IMPORTANCE_LOW,
             )
         )
         manager.createNotificationChannel(
             NotificationChannel(
                 ALERT_CHANNEL_ID,
-                context.getString(R.string.install_alert_channel_name),
+                AppStrings.get(R.string.install_alert_channel_name),
                 NotificationManager.IMPORTANCE_HIGH,
             )
         )
@@ -51,8 +52,8 @@ internal object InstallNotifications {
 
     fun preparing(context: Context): Notification =
         progressBuilder(context)
-            .setContentTitle(context.getString(R.string.app_name))
-            .setContentText(context.getString(R.string.install_notification_text))
+            .setContentTitle(AppStrings.get(R.string.app_name))
+            .setContentText(AppStrings.get(R.string.install_notification_text))
             .setProgress(0, 0, true)
             .build()
 
@@ -91,7 +92,7 @@ internal object InstallNotifications {
         val completed = active.count { downloadRank(it) >= 100 }
         return OngoingContent(
             title = representative.displayName,
-            text = context.getString(R.string.notif_multi_progress, completed, active.size),
+            text = AppStrings.get(R.string.notif_multi_progress, completed, active.size),
             percent = representative.progress?.takeIf { representative.phase != DownloadPhase.INSTALLING },
             installing = representative.phase == DownloadPhase.INSTALLING,
             cancelablePackage = null,
@@ -124,7 +125,7 @@ internal object InstallNotifications {
         content.cancelablePackage?.let { packageName ->
             builder.addAction(
                 0,
-                context.getString(R.string.notif_action_cancel),
+                AppStrings.get(R.string.notif_action_cancel),
                 cancelIntent(context, packageName),
             )
         }
@@ -159,8 +160,8 @@ internal object InstallNotifications {
         }
         return alertBuilder(context)
             .setContentTitle(displayName)
-            .setContentText(context.getString(R.string.notif_awaiting_confirm))
-            .setSubText(context.getString(R.string.notif_tap_to_confirm))
+            .setContentText(AppStrings.get(R.string.notif_awaiting_confirm))
+            .setSubText(AppStrings.get(R.string.notif_tap_to_confirm))
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -171,7 +172,7 @@ internal object InstallNotifications {
     fun installSuccess(context: Context, packageName: String, displayName: String, largeIcon: Bitmap? = null): Notification {
         val builder = alertBuilder(context)
             .setContentTitle(displayName)
-            .setContentText(context.getString(R.string.notif_install_success))
+            .setContentText(AppStrings.get(R.string.notif_install_success))
             .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
             .setTimeoutAfter(AUTO_HIDE_MS)
@@ -179,7 +180,7 @@ internal object InstallNotifications {
         context.packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
             builder.addAction(
                 0,
-                context.getString(R.string.notif_action_open),
+                AppStrings.get(R.string.notif_action_open),
                 PendingIntent.getActivity(
                     context,
                     packageName.hashCode(),
@@ -194,7 +195,7 @@ internal object InstallNotifications {
     fun downloadComplete(context: Context, displayName: String, largeIcon: Bitmap? = null): Notification =
         alertBuilder(context)
             .setContentTitle(displayName)
-            .setContentText(context.getString(R.string.notif_download_complete))
+            .setContentText(AppStrings.get(R.string.notif_download_complete))
             .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
             .setTimeoutAfter(AUTO_HIDE_MS)
@@ -204,27 +205,27 @@ internal object InstallNotifications {
     fun installFailed(context: Context, displayName: String, message: String, largeIcon: Bitmap? = null): Notification =
         alertBuilder(context)
             .setContentTitle(displayName)
-            .setContentText(message.ifBlank { context.getString(R.string.notif_install_failed) })
-            .setSubText(context.getString(R.string.notif_install_failed))
+            .setContentText(message.ifBlank { AppStrings.get(R.string.notif_install_failed) })
+            .setSubText(AppStrings.get(R.string.notif_install_failed))
             .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
             .apply { largeIcon?.let(::setLargeIcon) }
             .build()
 
     fun phaseLabel(context: Context, phase: DownloadPhase): String = when (phase) {
-        DownloadPhase.QUEUED -> context.getString(R.string.notif_phase_queued)
-        DownloadPhase.DOWNLOADING -> context.getString(R.string.notif_phase_downloading)
-        DownloadPhase.INSTALLING -> context.getString(R.string.notif_phase_installing)
-        DownloadPhase.AWAITING_USER_ACTION -> context.getString(R.string.notif_awaiting_confirm)
-        else -> context.getString(R.string.install_notification_text)
+        DownloadPhase.QUEUED -> AppStrings.get(R.string.notif_phase_queued)
+        DownloadPhase.DOWNLOADING -> AppStrings.get(R.string.notif_phase_downloading)
+        DownloadPhase.INSTALLING -> AppStrings.get(R.string.notif_phase_installing)
+        DownloadPhase.AWAITING_USER_ACTION -> AppStrings.get(R.string.notif_awaiting_confirm)
+        else -> AppStrings.get(R.string.install_notification_text)
     }
 
     // 岛胶囊左侧用的短状态（3 字），与右侧百分比宽度平衡
     private fun shortPhaseLabel(context: Context, phase: DownloadPhase): String = when (phase) {
-        DownloadPhase.QUEUED -> context.getString(R.string.notif_phase_short_queued)
-        DownloadPhase.DOWNLOADING -> context.getString(R.string.notif_phase_short_downloading)
-        DownloadPhase.INSTALLING -> context.getString(R.string.notif_phase_short_installing)
-        else -> context.getString(R.string.notif_phase_short_downloading)
+        DownloadPhase.QUEUED -> AppStrings.get(R.string.notif_phase_short_queued)
+        DownloadPhase.DOWNLOADING -> AppStrings.get(R.string.notif_phase_short_downloading)
+        DownloadPhase.INSTALLING -> AppStrings.get(R.string.notif_phase_short_installing)
+        else -> AppStrings.get(R.string.notif_phase_short_downloading)
     }
 
     fun cancelIntent(context: Context, packageName: String): PendingIntent =

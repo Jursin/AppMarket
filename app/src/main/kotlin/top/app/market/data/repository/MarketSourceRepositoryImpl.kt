@@ -1,5 +1,7 @@
 package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import top.app.market.domain.model.download.DownloadMeta
@@ -236,7 +238,7 @@ private suspend fun resolveStoreAppId(
 ): Long = appId.takeIf { it > 0L } ?: search(packageName).items
     .firstOrNull { it.packageName.equals(packageName, true) }
     ?.appId
-?: throw IllegalStateException("${source.token} 未收录该应用")
+?: throw IllegalStateException(AppStrings.get(R.string.err_source_not_listed, source.token))
 
 internal fun filterSameDeveloperCandidates(
     currentPackageName: String,

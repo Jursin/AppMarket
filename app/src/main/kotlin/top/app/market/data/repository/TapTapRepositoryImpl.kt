@@ -1,5 +1,7 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.app.market.data.remote.taptap.TapTapApi
@@ -58,7 +60,7 @@ internal class TapTapRepositoryImpl(
         val resolvedId = appId.takeIf { it > 0L }
             ?: recordsByPackage[packageName.lowercase()]?.appId
             ?: api.apps(listOf(packageName)).firstOrNull()?.also(::remember)?.appId
-            ?: throw MarketException("TapTap 未收录该应用")
+            ?: throw MarketException(AppStrings.get(R.string.err_taptap_not_listed))
         val detail = api.detail(resolvedId)
         val delivery = api.apps(listOf(detail.app.packageName)).firstOrNull()
         val merged = detail.app.withDelivery(delivery)
@@ -108,7 +110,7 @@ internal class TapTapRepositoryImpl(
 
     override suspend fun todayArticle(rId: String): TodayArticle = withContext(Dispatchers.Default) {
         val appId = rId.toLongOrNull()?.takeIf { it > 0L }
-            ?: throw MarketException("TapTap 推荐应用 id 无效")
+            ?: throw MarketException(AppStrings.get(R.string.err_taptap_recommend_id_invalid))
         val detail = api.detail(appId)
         val delivery = api.apps(listOf(detail.app.packageName)).firstOrNull()
         val merged = detail.app.withDelivery(delivery)
@@ -207,7 +209,7 @@ internal class TapTapRepositoryImpl(
     private suspend fun downloadMetaOf(app: MarketAppInfo, apkHash: String = ""): DownloadMeta {
         val record = api.apps(listOf(app.packageName)).firstOrNull()
             ?: recordsByPackage[app.packageName.lowercase()]
-            ?: throw MarketException("TapTap 未收录该应用")
+            ?: throw MarketException(AppStrings.get(R.string.err_taptap_not_listed))
         remember(record)
         val apk = api.apk(record.apkId, apkHash)
         val versionCode = apk.versionCode.takeIf { it > 0L } ?: record.versionCode
@@ -341,7 +343,7 @@ internal class TapTapRepositoryImpl(
 
     private companion object {
         const val UPDATE_BATCH_SIZE = 40
-        const val TAP_TAP_RECOMMENDATION_LABEL = "TapTap 推荐"
+        val TAP_TAP_RECOMMENDATION_LABEL: String get() = AppStrings.get(R.string.award_taptap_recommend)
     }
 }
 

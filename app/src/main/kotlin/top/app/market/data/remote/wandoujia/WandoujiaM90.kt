@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.wandoujia
+package top.app.market.data.remote.wandoujia
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import top.app.market.domain.exception.MarketException
 import kotlin.random.Random
 
@@ -49,7 +51,7 @@ internal fun wandoujiaM90Decode(data: ByteArray, key: ByteArray): ByteArray {
     if (data.size < 10 || data[0] != 'm'.code.toByte() || data[1] != '9'.code.toByte() ||
         data[2] != '0'.code.toByte()
     ) {
-        throw MarketException("豌豆荚更新接口返回了未知的加密格式")
+        throw MarketException(AppStrings.get(R.string.err_wdj_unknown_cipher))
     }
     require(key.size == 16)
     val state = IntArray(8) { key[it].toInt() and 0xff }
@@ -78,7 +80,7 @@ internal fun wandoujiaM90Decode(data: ByteArray, key: ByteArray): ByteArray {
     if ((data[data.lastIndex - 1].toInt() and 0xff) != expected0 ||
         (data[data.lastIndex].toInt() and 0xff) != expected1
     ) {
-        throw MarketException("豌豆荚更新响应校验失败")
+        throw MarketException(AppStrings.get(R.string.err_wdj_verify_failed))
     }
     return output
 }

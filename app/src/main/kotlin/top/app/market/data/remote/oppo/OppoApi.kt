@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.oppo
+package top.app.market.data.remote.oppo
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.header
@@ -95,7 +97,7 @@ internal class OppoApi(
             val name = card.string(101)
             if (id <= 0L || name.isBlank()) null else OppoCategory(id = id, name = name)
         }.distinctBy(OppoCategory::id)
-        if (categories.isEmpty()) throw MarketException("OPPO 未返回分类")
+        if (categories.isEmpty()) throw MarketException(AppStrings.get(R.string.err_oppo_no_categories))
         categoryCache[games] = categories
         return categories
     }
@@ -157,7 +159,7 @@ internal class OppoApi(
             val query = externalQuery?.substringAfter("id=", "").orEmpty().ifBlank { packageName }
             search(query, 0).items.firstOrNull { it.packageName == packageName || query == it.packageName }?.appId ?: 0L
         }
-        if (resolvedId <= 0L) throw MarketException("OPPO 未收录该应用")
+        if (resolvedId <= 0L) throw MarketException(AppStrings.get(R.string.err_oppo_not_listed))
         val detailPath = "/detail/v5/$resolvedId"
         val detailParams = linkedMapOf(
             "query" to DETAIL_FIELDS,
@@ -177,7 +179,7 @@ internal class OppoApi(
         val resource = resources
             .firstOrNull { it.packageName == packageName }
             ?: resources.firstOrNull { it.appId == resolvedId }
-            ?: throw MarketException("OPPO 未返回该应用的有效信息")
+            ?: throw MarketException(AppStrings.get(R.string.err_oppo_no_valid_info))
         return resource
     }
 
@@ -293,7 +295,7 @@ internal class OppoApi(
 
     suspend fun beautyArticle(snippetId: String): TodayArticle {
         val id = snippetId.toLongOrNull()?.takeIf { it > 0L }
-            ?: throw MarketException("OPPO 至美奖文章 ID 无效")
+            ?: throw MarketException(AppStrings.get(R.string.err_oppo_award_id_invalid))
         val profile = profileStore.load(AppSource.OPPO)
         val response = request(
             HttpMethod.Get,
@@ -325,9 +327,9 @@ internal class OppoApi(
     ): DownloadMeta {
         val requestContext = profileStore.oppoRequestContext()
         val metadataUrl = (resource?.url ?: app.openLink).takeIf { it.startsWith("http", ignoreCase = true) }
-            ?: throw MarketException("OPPO 未提供该应用的完整 APK 下载地址")
+            ?: throw MarketException(AppStrings.get(R.string.err_oppo_no_full_apk_url))
         if (metadataUrl.contains("incfs", ignoreCase = true) || metadataUrl.endsWith(".dm", ignoreCase = true)) {
-            throw MarketException("OPPO 返回的不是完整 APK，已停止下载以避免安装残包")
+            throw MarketException(AppStrings.get(R.string.err_oppo_partial_apk))
         }
         val downloadFiles = if (isOppoDownloadMetadataUrl(metadataUrl)) {
             val response = request(
@@ -338,7 +340,7 @@ internal class OppoApi(
             )
             parseOppoDownloadFileWrap(response).also { download ->
                 if (download.code != HTTP_OK || download.files.isEmpty()) {
-                    throw MarketException("OPPO 未返回该应用的有效下载文件")
+                    throw MarketException(AppStrings.get(R.string.err_oppo_no_valid_download))
                 }
             }
         } else {
@@ -352,7 +354,7 @@ internal class OppoApi(
                     fileUrl.contains("incfs", ignoreCase = true) ||
                     fileUrl.endsWith(".dm", ignoreCase = true)
                 ) {
-                    throw MarketException("OPPO 返回了无效的 APK 下载文件")
+                    throw MarketException(AppStrings.get(R.string.err_oppo_invalid_apk))
                 }
                 val isBase = file.type == OPPO_BASE_FILE_TYPE
                 DownloadPart(
@@ -436,7 +438,7 @@ internal class OppoApi(
             debugLog("OppoApi") {
                 "HTTP ${response.status.value} ${response.request.url.encodedPath}: ${bytes.size} bytes"
             }
-            throw MarketException("OPPO 服务器返回异常状态 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_oppo_http, response.status.value))
         }
         return if (bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) gunzip(bytes) else bytes
     }

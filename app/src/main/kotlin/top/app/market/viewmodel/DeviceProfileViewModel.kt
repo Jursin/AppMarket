@@ -1,5 +1,7 @@
 package top.app.market.viewmodel
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -154,8 +156,8 @@ class DeviceProfileViewModel(
     fun defaultTemplateName(): String {
         val used = _templates.value.mapTo(mutableSetOf()) { it.name }
         var index = 1
-        while ("模板$index" in used) index++
-        return "模板$index"
+        while (AppStrings.get(R.string.template_name, index) in used) index++
+        return AppStrings.get(R.string.template_name, index)
     }
 
     fun saveTemplate(name: String, appSource: AppSource) = mutate {

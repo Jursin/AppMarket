@@ -1,5 +1,7 @@
 package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -336,8 +338,8 @@ internal class ProfileRepositoryImpl(
     private suspend fun nextTemplateNameLocked(): String {
         val used = templatesLocked().mapTo(mutableSetOf()) { it.name }
         var index = 1
-        while ("模板$index" in used) index++
-        return "模板$index"
+        while (AppStrings.get(R.string.template_name, index) in used) index++
+        return AppStrings.get(R.string.template_name, index)
     }
 
     private suspend fun stableIdLocked(appSource: AppSource): String {

@@ -1,5 +1,7 @@
 package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -39,7 +41,7 @@ class AppUpdateRepositoryImpl(
             header("User-Agent", "AppMarket-App")
         }
         if (!response.status.isSuccess()) {
-            throw MarketException("GitHub API HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_github_http, response.status.value))
         }
         val bodyText = response.bodyAsText()
         val releaseDto = json.decodeFromString<GitHubReleaseDto>(bodyText)

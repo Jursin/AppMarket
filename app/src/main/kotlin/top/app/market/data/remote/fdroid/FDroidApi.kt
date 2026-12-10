@@ -1,5 +1,7 @@
 package top.app.market.data.remote.fdroid
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.download.DownloadPart
@@ -45,7 +47,7 @@ internal class FDroidApi(
      */
     suspend fun appDetail(packageName: String, mirror: FDroidMirror = FDroidMirror.Default): AppDetail {
         val pkg = packageName.trim()
-        val app = index.load(mirror).find(pkg) ?: throw MarketException("F-Droid 未找到该应用：$pkg")
+        val app = index.load(mirror).find(pkg) ?: throw MarketException(AppStrings.get(R.string.err_fdroid_not_found, pkg))
         val summary = app.summary
         val whatsNew = app.whatsNew
         val description = cleanHtml(app.description)
@@ -81,7 +83,7 @@ internal class FDroidApi(
     suspend fun downloadMeta(app: MarketAppInfo, mirror: FDroidMirror = FDroidMirror.Default): DownloadMeta {
         val entry = index.load(mirror).find(app.packageName)
             ?.takeIf { it.apkName.isNotBlank() }
-            ?: throw MarketException("F-Droid 未找到该应用的有效版本下载")
+            ?: throw MarketException(AppStrings.get(R.string.err_fdroid_no_version))
 
         return fdroidDownloadMeta(
             appId = app.appId,

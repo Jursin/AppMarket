@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.honor
+package top.app.market.data.remote.honor
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.http.Url
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -153,7 +155,7 @@ internal class HonorApi(
     }
 
     suspend fun detailRecord(packageName: String): HonorAppRecord {
-        if (packageName.isBlank()) throw MarketException("荣耀应用包名为空")
+        if (packageName.isBlank()) throw MarketException(AppStrings.get(R.string.err_honor_empty_pkg))
         val cached = cachedRecord(packageName)
         val direct = runCatching { requestDetailRecord(packageName) }
         val initial = mergeHonorRecords(listOfNotNull(cached, direct.getOrNull())).singleOrNull()
@@ -166,7 +168,7 @@ internal class HonorApi(
             ?: throw (
                     direct.exceptionOrNull()
                         ?: shared?.exceptionOrNull()
-                        ?: MarketException("荣耀未收录该应用")
+                        ?: MarketException(AppStrings.get(R.string.err_honor_not_listed))
                     )
         remember(listOf(resolved))
         return cachedRecord(packageName) ?: resolved
@@ -184,7 +186,7 @@ internal class HonorApi(
         )
         val value = root.obj("data")
             ?.takeIf { it.str("pName").equals(packageName, ignoreCase = true) }
-            ?: throw MarketException("荣耀未收录该应用")
+            ?: throw MarketException(AppStrings.get(R.string.err_honor_not_listed))
         return HonorAppRecord(value).also { remember(listOf(it)) }
     }
 
@@ -193,7 +195,7 @@ internal class HonorApi(
         val link = shareLink(packageName, profile)
         val shareId = runCatching { Url(link).parameters["shareId"] }.getOrNull()
             ?.takeIf(String::isNotBlank)
-            ?: throw MarketException("荣耀未提供有效的应用详情链接")
+            ?: throw MarketException(AppStrings.get(R.string.err_honor_no_detail_url))
         val root = protocol.postUnsigned(
             HONOR_H5_DETAIL_URL,
             buildJsonObject {
@@ -214,12 +216,12 @@ internal class HonorApi(
             mapOf(
                 "apkVer" to HONOR_H5_APK_VERSION,
                 "areaId" to "CN",
-                "traceId" to randomTraceId(HONOR_H5_TRACE_LENGTH),
+                "traceId" to randomTraceId(),
             ),
         )
         val value = root.obj("data")
             ?.takeIf { it.str("pName").equals(packageName, ignoreCase = true) }
-            ?: throw MarketException("荣耀分享详情与请求应用不一致")
+            ?: throw MarketException(AppStrings.get(R.string.err_honor_detail_mismatch))
         return HonorAppRecord(value).also { remember(listOf(it)) }
     }
 
@@ -242,7 +244,7 @@ internal class HonorApi(
         installed: InstalledPackage? = null,
     ): HonorAppRecord {
         val packageName = app.packageName
-        if (packageName.isBlank()) throw MarketException("荣耀应用包名为空")
+        if (packageName.isBlank()) throw MarketException(AppStrings.get(R.string.err_honor_empty_pkg))
         val candidates = buildList {
             addAll(seeds.filter { it.packageName.equals(packageName, ignoreCase = true) })
             cachedRecord(packageName)?.let(::add)
@@ -293,7 +295,7 @@ internal class HonorApi(
                 return resolved
             }
         }
-        throw MarketException("荣耀未提供可下载的 APK")
+        throw MarketException(AppStrings.get(R.string.err_honor_no_apk))
     }
 
     private suspend fun requestDownloadRecord(
@@ -399,7 +401,7 @@ internal class HonorApi(
                 )
             }
         }
-        if (parts.isEmpty()) throw MarketException("荣耀未提供可下载的 APK")
+        if (parts.isEmpty()) throw MarketException(AppStrings.get(R.string.err_honor_no_apk))
         val primary = parts.firstOrNull { it.type.equals("base", true) } ?: parts.first()
         return DownloadMeta(
             appId = record.appId,
@@ -713,8 +715,8 @@ private fun JsonObject.dispatchHttpsUrls(): List<String> {
     }
 }
 
-private fun randomTraceId(length: Int): String = buildString(length) {
-    repeat(length) { append(TRACE_ALPHABET[Random.nextInt(TRACE_ALPHABET.length)]) }
+private fun randomTraceId(): String = buildString(HONOR_H5_TRACE_LENGTH) {
+    repeat(HONOR_H5_TRACE_LENGTH) { append(TRACE_ALPHABET[Random.nextInt(TRACE_ALPHABET.length)]) }
 }
 
 private const val SEARCH_PAGE_SIZE = 16

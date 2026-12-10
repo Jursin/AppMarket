@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.vivo
+package top.app.market.data.remote.vivo
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.head
@@ -157,11 +159,11 @@ internal class VivoUpdateApi(
             debugLog("VivoUpdateApi") {
                 "support packages HTTP ${response.status.value} ${response.request.url.encodedPath}: ${text.take(200)}"
             }
-            throw MarketException("vivo 系统应用目录接口返回异常 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_vivo_catalog_http, response.status.value))
         }
         val root = parseVivoObject(text)
         if (root.int("retcode", -1) != 0) {
-            throw MarketException("vivo 系统应用目录请求被拒绝")
+            throw MarketException(AppStrings.get(R.string.err_vivo_catalog_denied))
         }
         return parseVivoSupportPackages(root)
     }
@@ -175,7 +177,7 @@ internal class VivoUpdateApi(
         val text = response.bodyAsText()
         if (!response.status.isSuccess()) {
             debugLog("VivoUpdateApi") { "HTTP ${response.status.value} ${response.request.url.encodedPath}" }
-            throw MarketException("vivo summary 接口返回异常 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_vivo_summary_http, response.status.value))
         }
         return parseVivoSummaryResponse(parseVivoObject(text))
     }
@@ -237,7 +239,7 @@ internal class VivoUpdateApi(
         val text = response.bodyAsText()
         if (!response.status.isSuccess()) {
             debugLog("VivoUpdateApi") { "HTTP ${response.status.value} ${response.request.url.encodedPath}: ${text.take(200)}" }
-            throw MarketException("vivo 更新接口返回异常 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_vivo_update_http, response.status.value))
         }
         return parseVivoUpdateResponse(parseVivoObject(text))
     }
@@ -258,7 +260,7 @@ internal class VivoUpdateApi(
             debugLog("VivoUpdateApi") {
                 "self update HTTP ${response.status.value} ${response.request.url.encodedPath}: ${text.take(200)}"
             }
-            throw MarketException("vivo 系统应用更新接口返回异常 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_vivo_sys_update_http, response.status.value))
         }
         return parseVivoSelfUpdateResponse(parseVivoObject(text))
     }

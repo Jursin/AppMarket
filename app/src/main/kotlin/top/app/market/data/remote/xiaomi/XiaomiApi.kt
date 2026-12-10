@@ -1,6 +1,8 @@
-﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.data.remote.xiaomi
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonArray
@@ -308,7 +310,7 @@ internal class XiaomiApi(
         val responseVersionCode = json.long("versionCode", expectedVersionCode)
         val responseVersionName = json.str("versionName", app.versionName)
         if (targetVersionCode != null && expectedVersionCode > 0 && responseVersionCode > 0 && responseVersionCode != expectedVersionCode) {
-            throw MarketException("服务器未开放该版本 APK: 目标 $expectedVersionCode, 返回 $responseVersionName($responseVersionCode)")
+            throw MarketException(AppStrings.get(R.string.err_xm_version_not_open, expectedVersionCode, responseVersionName, responseVersionCode))
         }
         val hosts = json.arr("hosts")
         val apks = json.arr("apks") ?: JsonArray(emptyList())
@@ -317,7 +319,7 @@ internal class XiaomiApi(
                 .ifBlank { json.str("errorDesc") }
                 .ifBlank { json.str("message") }
             throw MarketException(
-                if (reason.isBlank()) "下载失败: 无 APK 包体" else "下载失败: $reason"
+                if (reason.isBlank()) AppStrings.get(R.string.err_xm_download_failed_no_apk) else AppStrings.get(R.string.err_xm_download_failed, reason)
             )
         }
         val host = hosts.strAt(0).ifBlank { json.str("host", "https://fgb0.market.xiaomi.com/download/") }
@@ -1457,7 +1459,7 @@ internal fun xiaomiDownloadBlockReason(value: JsonObject): String {
         val description = tags.objAt(index).str("desc")
         if (description.isNotBlank()) return description
     }
-    return if (incompatible) "当前设备不兼容" else "当前应用暂不可下载"
+    return if (incompatible) AppStrings.get(R.string.err_xm_incompatible) else AppStrings.get(R.string.err_xm_unavailable)
 }
 
 // 游戏无 ageClassification，适龄提示在 extraData.gameAgeRating：1/2/3 → 8+/12+/16+，0 无分级。

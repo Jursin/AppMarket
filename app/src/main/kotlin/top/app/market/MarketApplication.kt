@@ -20,6 +20,7 @@ import top.app.market.domain.repository.DownloadRepository
 import top.app.market.install.InstallNotificationCoordinator
 import top.app.market.install.InstallPackageChangedReceiver
 import top.app.market.install.androidInstallPlatformModule
+import top.app.market.platform.AppStrings
 import top.app.market.platform.setupImageLoader
 
 class MarketApplication : Application(), KoinComponent {
@@ -31,6 +32,7 @@ class MarketApplication : Application(), KoinComponent {
     override fun onCreate() {
         super.onCreate()
         DebugLogging.enabled = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        AppStrings.initialize(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             HiddenApiBypass.addHiddenApiExemptions("")
         }

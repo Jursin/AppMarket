@@ -5,7 +5,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
+import top.app.market.R
 import top.app.market.domain.model.market.MarketAppInfo
+import top.app.market.platform.AppStrings
 import kotlin.math.round
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -20,24 +22,21 @@ fun formatSize(size: Long): String {
     return "${scaledGb / 10}.${scaledGb % 10}GB"
 }
 
-private const val WAN = 10_000L
-private const val YI = 100_000_000L
+private val wanScale: Long get() = AppStrings.get(R.string.count_wan_scale).toLong()
+private val yiScale: Long get() = AppStrings.get(R.string.count_yi_scale).toLong()
 
-/**
- * 人类可读的计数：低于一万显示原值，一万及以上用「万」，一亿及以上用「亿」，
- * 例如 50000 -> "5万"、123456 -> "12.3万"、250000000 -> "2.5亿"。非正数返回空串。
- */
+/** 人类可读的计数：按当前语言的缩写单位缩放（中文万/亿，英文 K/M）。非正数返回空串。 */
 fun formatCount(count: Long): String = when {
     count <= 0 -> ""
-    count < WAN -> count.toString()
-    count < YI -> oneDecimal(count, WAN) + "万"
-    else -> oneDecimal(count, YI) + "亿"
+    count < wanScale -> count.toString()
+    count < yiScale -> oneDecimal(count, wanScale) + AppStrings.get(R.string.count_wan_suffix)
+    else -> oneDecimal(count, yiScale) + AppStrings.get(R.string.count_yi_suffix)
 }
 
 /** 「今日」应用卡片副标题，优先展示商店分类和安装次数。 */
 fun MarketAppInfo.todayAppSummary(): String = buildList {
     category.trim().takeIf(String::isNotBlank)?.let(::add)
-    formatCount(downloadCount).takeIf(String::isNotBlank)?.let { add("${it}次安装") }
+    formatCount(downloadCount).takeIf(String::isNotBlank)?.let { add(AppStrings.get(R.string.times_installed, it)) }
 }.joinToString(" | ").ifBlank { publisherName.ifBlank { packageName } }
 
 /** 今日奖项标签：标题已经是应用名时不重复显示应用名。 */

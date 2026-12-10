@@ -1,6 +1,7 @@
-﻿@file:Suppress("SameReturnValue")
+@file:Suppress("SameReturnValue")
 package top.app.market.platform
 
+import top.app.market.platform.AppStrings
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -28,7 +29,7 @@ class AndroidUiPlatform(
     override val packageInstallationSupported: Boolean = true
 
     override fun getString(resId: Int, vararg formatArgs: Any): String =
-        context.getString(resId, *formatArgs)
+        AppStrings.get(resId, *formatArgs)
 
     override fun shareText(text: String): ShareResult {
         val send = Intent(Intent.ACTION_SEND)

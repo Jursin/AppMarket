@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.vivo
+package top.app.market.data.remote.vivo
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -35,7 +37,7 @@ internal class VivoAuroraApi(private val client: HttpClient) {
                     coverImage = entry.coverImage,
                     app = app,
                     apps = listOf(app),
-                    awardName = "极光奖 · 第${period.numberId}期",
+                    awardName = AppStrings.get(R.string.award_vivo_aurora, period.numberId),
                 )
             }
         }
@@ -48,12 +50,12 @@ internal class VivoAuroraApi(private val client: HttpClient) {
     suspend fun article(rId: String): TodayArticle {
         val parts = rId.split(':')
         val numberId = parts.getOrNull(0)?.toLongOrNull()?.takeIf { it > 0L }
-            ?: throw MarketException("vivo 极光奖期数无效")
+            ?: throw MarketException(AppStrings.get(R.string.err_vivo_award_period_invalid))
         val appId = parts.getOrNull(1)?.toLongOrNull()?.takeIf { it > 0L }
-            ?: throw MarketException("vivo 极光奖应用 ID 无效")
+            ?: throw MarketException(AppStrings.get(R.string.err_vivo_award_app_id_invalid))
         val root = getJson("/aurora/single?appId=$appId&flag=1")
-        if (!root.boolLike("result")) throw MarketException("vivo 未找到该应用的极光奖内容")
-        val value = root.obj("value") ?: throw MarketException("vivo 极光奖详情为空")
+        if (!root.boolLike("result")) throw MarketException(AppStrings.get(R.string.err_vivo_award_not_found))
+        val value = root.obj("value") ?: throw MarketException(AppStrings.get(R.string.err_vivo_award_detail_empty))
         val detail = value.arr("detail") ?: JsonArray(emptyList())
         val app = value.obj("data")?.obj("app")?.let(::parseVivoAuroraApp)
         val blocks = buildList {
@@ -74,7 +76,7 @@ internal class VivoAuroraApi(private val client: HttpClient) {
         return TodayArticle(
             rId = "$numberId:$appId",
             title = title,
-            awardName = "极光奖 · 第${value.long("numberId", numberId)}期",
+            awardName = AppStrings.get(R.string.award_vivo_aurora, value.long("numberId", numberId)),
             headerImage = header,
             richTextHtml = richText,
             app = app,
@@ -86,7 +88,7 @@ internal class VivoAuroraApi(private val client: HttpClient) {
     private suspend fun getJson(path: String): JsonObject {
         val response = client.get(AURORA_API + path)
         val text = response.bodyAsText()
-        if (!response.status.isSuccess()) throw MarketException("vivo 极光奖接口异常 HTTP ${response.status.value}")
+        if (!response.status.isSuccess()) throw MarketException(AppStrings.get(R.string.err_vivo_award_http, response.status.value))
         return parseVivoObject(text)
     }
 

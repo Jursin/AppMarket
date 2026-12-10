@@ -1,5 +1,7 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import android.content.pm.PackageInstaller
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -394,7 +396,7 @@ internal class AndroidDownloadDataSource(
             delay(INSTALL_CONFIRM_INTERVAL_MS.milliseconds)
             elapsed += INSTALL_CONFIRM_INTERVAL_MS
         }
-        timeOutInstall(taskId, "安装结果未回传，请重试")
+        timeOutInstall(taskId, AppStrings.get(R.string.err_install_no_result))
     }
 
     /** 无回执的 INSTALLING / AWAITING_USER_ACTION 收敛回可操作相位：有本地包退回 DOWNLOADED，否则判失败。 */
@@ -627,7 +629,7 @@ saveToDownloads = preferences.mode() == InstallerMode.THIRD_PARTY && preferences
             if (record.phase in PendingResultPhases &&
                 System.currentTimeMillis() - record.modifiedAt > STALE_INSTALL_AGE_MS
             ) {
-                timeOutInstall(record.id, "安装结果未回传，请重试")
+                timeOutInstall(record.id, AppStrings.get(R.string.err_install_no_result))
                 record = tasks.get(record.id) ?: record
             }
             if (record.phase == DownloadPhase.DOWNLOADED &&
@@ -637,7 +639,7 @@ saveToDownloads = preferences.mode() == InstallerMode.THIRD_PARTY && preferences
                     it.copy(
                         phase = DownloadPhase.FAILED,
                         savedPackageId = null,
-                        errorMessage = "Saved package is unavailable",
+                        errorMessage = AppStrings.get(R.string.err_saved_pkg_unavailable),
                     )
                 } ?: record
             }

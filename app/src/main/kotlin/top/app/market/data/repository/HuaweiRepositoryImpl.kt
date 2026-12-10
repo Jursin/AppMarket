@@ -1,5 +1,7 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -113,7 +115,7 @@ internal class HuaweiRepositoryImpl(
         val key = app.packageName.lowercase()
         val local = installedPackages.installedPackage(app.packageName)
             ?: app.toInstalledPackage().takeIf { it.versionCode > 0L }
-            ?: throw MarketException("华为应用更新需要当前已安装版本")
+            ?: throw MarketException(AppStrings.get(R.string.err_huawei_update_needs_installed))
         val prepared = prepareHashes(listOf(local)).single()
         // Update discovery deliberately omits fSha2 to avoid hashing every installed APK. Once the
         // user selects an update, query this package again with its hash so Huawei can disclose a
@@ -123,7 +125,7 @@ internal class HuaweiRepositoryImpl(
                 it.app.packageName.equals(app.packageName, true) && it.app.versionCode == app.versionCode
             }
             ?: updatesByPackage[key]?.takeIf { it.app.versionCode == app.versionCode }
-            ?: throw MarketException("华为应用市场未返回该版本的更新包")
+            ?: throw MarketException(AppStrings.get(R.string.err_huawei_no_update))
         updatesByPackage[key] = update
         return update.toDownloadMeta(app, prepared)
     }
@@ -292,14 +294,14 @@ internal class HuaweiRepositoryImpl(
     }
 
     private fun validateFullPackage(url: String, record: HuaweiAppRecord) {
-        if (!url.startsWith("https://")) throw MarketException("华为应用市场未返回安全的完整包地址")
-        if (record.disabled) throw MarketException("当前设备不支持该应用版本")
+        if (!url.startsWith("https://")) throw MarketException(AppStrings.get(R.string.err_huawei_no_safe_url))
+        if (record.disabled) throw MarketException(AppStrings.get(R.string.err_device_not_support))
         if (record.packingType != 0 || record.bundleSize > 0L) {
-            throw MarketException("当前版本是暂不支持的组合安装包")
+            throw MarketException(AppStrings.get(R.string.err_huawei_combined))
         }
         val size = record.fullSize.takeIf { it > 0L } ?: record.size
         if (size <= 0L || !record.sha256.isHuaweiSha256()) {
-            throw MarketException("华为应用市场返回的完整包校验信息不完整")
+            throw MarketException(AppStrings.get(R.string.err_huawei_incomplete_check))
         }
     }
 

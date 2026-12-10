@@ -1,5 +1,7 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -88,10 +90,10 @@ internal suspend fun resolveWandoujiaHistoryAppId(
 ): Long {
     if (appId > 0L) return appId
     val normalized = packageName.trim()
-    if (normalized.isEmpty()) throw MarketException("豌豆荚未收录该应用")
+    if (normalized.isEmpty()) throw MarketException(AppStrings.get(R.string.err_wdj_not_listed))
     return searchByPackage(normalized).items
         .firstOrNull { it.packageName.equals(normalized, ignoreCase = true) }
         ?.appId
         ?.takeIf { it > 0L }
-        ?: throw MarketException("豌豆荚未收录该应用")
+        ?: throw MarketException(AppStrings.get(R.string.err_wdj_not_listed))
 }

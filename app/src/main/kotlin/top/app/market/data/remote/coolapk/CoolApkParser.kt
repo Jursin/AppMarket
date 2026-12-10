@@ -1,5 +1,7 @@
 package top.app.market.data.remote.coolapk
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -31,12 +33,12 @@ internal fun extractCoolApkErrorMessage(body: String): String? {
     val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
     val status = root.intValue("status") ?: return null
     if (status >= 0) return null
-    return root.text("message").ifBlank { "酷安接口返回错误 ($status)" }
+    return root.text("message").ifBlank { AppStrings.get(R.string.err_coolapk_api_error, status) }
 }
 
 internal fun parseCoolApkList(body: String): List<MarketAppInfo> {
     val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
-        ?: throw MarketException("酷安列表解析失败")
+        ?: throw MarketException(AppStrings.get(R.string.err_coolapk_list_parse))
     ensureSuccessStatus(root)
     val data = root["data"] as? JsonArray ?: return emptyList()
     val seen = HashSet<String>()
@@ -47,10 +49,10 @@ internal fun parseCoolApkList(body: String): List<MarketAppInfo> {
 
 internal fun parseCoolApkDetail(body: String): CoolApkDetail {
     val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
-        ?: throw MarketException("酷安详情解析失败")
+        ?: throw MarketException(AppStrings.get(R.string.err_coolapk_detail_parse))
     ensureSuccessStatus(root)
-    val item = root["data"] as? JsonObject ?: throw MarketException("酷安未收录该应用")
-    val info = parseApkEntry(item) ?: throw MarketException("酷安应用信息不完整")
+    val item = root["data"] as? JsonObject ?: throw MarketException(AppStrings.get(R.string.err_coolapk_not_listed))
+    val info = parseApkEntry(item) ?: throw MarketException(AppStrings.get(R.string.err_coolapk_incomplete))
     val intro = item.text("introduce").trim().ifBlank { item.text("description").trim() }
     val brief = item.text("shorttitle").trim().ifBlank { item.text("subtitle").trim() }
     return CoolApkDetail(
@@ -69,7 +71,7 @@ internal fun parseCoolApkDetail(body: String): CoolApkDetail {
 private fun ensureSuccessStatus(root: JsonObject) {
     val status = root.intValue("status")
     if (status != null && status < 0) {
-        throw MarketException(root.text("message").ifBlank { "酷安接口异常 ($status)" })
+        throw MarketException(root.text("message").ifBlank { AppStrings.get(R.string.err_coolapk_api_error, status) })
     }
 }
 
@@ -98,7 +100,7 @@ private fun parseApkEntry(item: JsonObject): MarketAppInfo? {
         source = AppSource.COOLAPK,
         category = item.text("catName").trim().ifBlank { item.text("catDir").trim() },
         downloadCount = item.text("downnum").toLongOrNull() ?: 0L,
-        downloadBlockReason = if (downloadable) "" else "酷安未提供此应用下载",
+        downloadBlockReason = if (downloadable) "" else AppStrings.get(R.string.err_coolapk_no_download),
     )
 }
 

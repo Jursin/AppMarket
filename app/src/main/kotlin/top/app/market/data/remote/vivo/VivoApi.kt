@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.vivo
+package top.app.market.data.remote.vivo
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -84,7 +86,7 @@ internal class VivoApi(
 
     suspend fun appDetail(vivoAppId: Long): AppDetail {
         val json = packageListJson(vivoAppId)
-        val app = parseVivoApp(json) ?: throw MarketException("vivo 未返回该应用的有效信息")
+        val app = parseVivoApp(json) ?: throw MarketException(AppStrings.get(R.string.err_vivo_no_valid_info))
         return AppDetail(
             app = app,
             brief = json.str("app_remark"),
@@ -110,11 +112,11 @@ internal class VivoApi(
         // 会直接返回 416;在进入下载器前按服务端提示拒绝,避免用户看到晦涩的 HTTP 416。
         if (json.long("problemLevel") >= 1L) {
             val serverMessage = json.str("problemSearchTips")
-                .ifBlank { "vivo 暂不提供该应用的下载" }
+                .ifBlank { AppStrings.get(R.string.err_vivo_no_download) }
             throw MarketException(serverMessage)
         }
         val apk = json.str("download_url")
-        if (apk.isBlank()) throw MarketException("vivo 未提供该应用的下载地址")
+        if (apk.isBlank()) throw MarketException(AppStrings.get(R.string.err_vivo_no_download_url))
         val resolved = resolveVivoDownloadAsset(client, vivoHttpsUrl(apk))
         val size = resolved.size
         val fullHash = json.str("md5").ifBlank { resolved.md5 }.lowercase()
@@ -135,7 +137,7 @@ internal class VivoApi(
 
     suspend fun downloadMeta(snapshot: VivoPackageSnapshot, app: MarketAppInfo): DownloadMeta {
         val rawUrl = snapshot.downloadUrl
-        if (rawUrl.isBlank()) throw MarketException("vivo 未提供该应用的下载地址")
+        if (rawUrl.isBlank()) throw MarketException(AppStrings.get(R.string.err_vivo_no_download_url))
         val resolved = resolveVivoDownloadAsset(client, vivoHttpsUrl(rawUrl))
         val size = resolved.size
         return DownloadMeta(
@@ -219,11 +221,11 @@ internal class VivoApi(
         }
         val root = parseVivoObject(responseText(response))
         if (root.int("code", root.int("retcode", -1)) != 0) {
-            throw MarketException("vivo 未收录该应用")
+            throw MarketException(AppStrings.get(R.string.err_vivo_not_listed))
         }
         val item = root.obj("value")?.arr("appInfoList")?.objAt(0)
-            ?: throw MarketException("vivo 未收录该应用")
-        if (item.long("id") <= 0L) throw MarketException("vivo 未收录该应用")
+            ?: throw MarketException(AppStrings.get(R.string.err_vivo_not_listed))
+        if (item.long("id") <= 0L) throw MarketException(AppStrings.get(R.string.err_vivo_not_listed))
         return item
     }
 
@@ -231,7 +233,7 @@ internal class VivoApi(
         val text = response.bodyAsText()
         if (!response.status.isSuccess()) {
             debugLog("VivoApi") { "HTTP ${response.status.value} ${response.request.url.encodedPath}: ${text.take(200)}" }
-            throw MarketException("vivo 服务器返回异常状态 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_vivo_http, response.status.value))
         }
         return text
     }
@@ -331,7 +333,7 @@ internal fun parseVivoApp(o: JsonObject): MarketAppInfo? {
         ratingScore = o.double("score"),
         isAd = o.int("ad") in 1..2,
         downloadBlockReason = if (o.long("problemLevel") >= 1L) {
-            o.str("problemSearchTips").ifBlank { "vivo 暂不提供该应用的下载" }
+            o.str("problemSearchTips").ifBlank { AppStrings.get(R.string.err_vivo_no_download) }
         } else {
             ""
         },

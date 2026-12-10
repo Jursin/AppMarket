@@ -1,25 +1,29 @@
 package top.app.market.domain.model.preference
 
+import top.app.market.platform.AppStrings
+import top.app.market.R
 enum class FDroidMirror(
     val token: String,
-    val displayName: String,
+    private val displayNameResId: Int,
     val repoBaseUrl: String,
 ) {
     NJU(
         token = "nju",
-        displayName = "南京大学镜像源 (NJU)",
+        displayNameResId = R.string.fdroid_mirror_nju,
         repoBaseUrl = "https://mirror.nju.edu.cn/fdroid/repo",
     ),
     TUNA(
         token = "tuna",
-        displayName = "清华大学开源软件镜像站 (TUNA)",
+        displayNameResId = R.string.fdroid_mirror_tuna,
         repoBaseUrl = "https://mirrors.tuna.tsinghua.edu.cn/fdroid/repo",
     ),
     OFFICIAL(
         token = "official",
-        displayName = "F-Droid 官方源",
+        displayNameResId = R.string.fdroid_mirror_official,
         repoBaseUrl = "https://f-droid.org/repo",
     );
+
+    val displayName: String get() = AppStrings.get(displayNameResId)
 
     companion object {
         val Default: FDroidMirror = NJU

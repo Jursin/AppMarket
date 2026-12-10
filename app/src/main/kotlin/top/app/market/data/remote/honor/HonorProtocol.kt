@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.honor
+package top.app.market.data.remote.honor
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.head
 import io.ktor.client.request.header
@@ -71,7 +73,7 @@ internal class HonorProtocol(
         payload: JsonObject,
     ): JsonObject {
         val timestamp = Clock.System.now().toEpochMilliseconds()
-        val traceId = randomHex(32)
+        val traceId = randomHex()
         val isSearch = path.startsWith(HONOR_SEARCH_PREFIX)
         val bodyObject = buildJsonObject {
             payload.forEach { [name, value] -> put(name, value) }
@@ -129,16 +131,16 @@ internal class HonorProtocol(
             debugLog("HonorProtocol") {
                 "HTTP ${response.status.value} ${response.request.url.encodedPath}: ${text.take(200)}"
             }
-            throw MarketException("荣耀服务器返回异常状态 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_honor_http, response.status.value))
         }
         val root = runCatching { parseJsonObject(text) }.getOrElse {
             debugLog("HonorProtocol") { "Invalid JSON ${response.request.url.encodedPath}: ${text.take(200)}" }
-            throw MarketException("荣耀接口返回了非预期格式")
+            throw MarketException(AppStrings.get(R.string.err_honor_unexpected_format))
         }
         val errorCode = root.int("errorCode", root.str("errorCode").toIntOrNull() ?: 0)
         if (errorCode != 0) {
-            val message = root.str("errorMessage").ifBlank { "错误码 $errorCode" }
-            throw MarketException("荣耀接口请求失败：$message")
+            val message = root.str("errorMessage").ifBlank { AppStrings.get(R.string.err_error_code, errorCode) }
+            throw MarketException(AppStrings.get(R.string.err_honor_request_failed, message))
         }
         return root
     }
@@ -155,15 +157,15 @@ internal class HonorProtocol(
         }
         val text = response.bodyAsText()
         if (!response.status.isSuccess()) {
-            throw MarketException("荣耀服务器返回异常状态 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_honor_http, response.status.value))
         }
         val root = runCatching { parseJsonObject(text) }.getOrElse {
-            throw MarketException("荣耀接口返回了非预期格式")
+            throw MarketException(AppStrings.get(R.string.err_honor_unexpected_format))
         }
         val errorCode = root.int("errorCode", root.str("errorCode").toIntOrNull() ?: 0)
         if (errorCode != 0) {
-            val message = root.str("errorMessage").ifBlank { "错误码 $errorCode" }
-            throw MarketException("荣耀接口请求失败：$message")
+            val message = root.str("errorMessage").ifBlank { AppStrings.get(R.string.err_error_code, errorCode) }
+            throw MarketException(AppStrings.get(R.string.err_honor_request_failed, message))
         }
         return root
     }
@@ -301,10 +303,10 @@ internal object HonorSigner {
     fun sign(path: String, timestamp: Long, traceId: String, body: String): String {
         val encodedKey = HonorCompatibility.REQUEST_KEY_BASE64
         if (encodedKey.isBlank()) {
-            throw MarketException("荣耀协议兼容配置缺失")
+            throw MarketException(AppStrings.get(R.string.err_honor_config_missing))
         }
         val key = runCatching { Base64.decode(encodedKey) }.getOrElse {
-            throw MarketException("荣耀协议兼容配置格式无效")
+            throw MarketException(AppStrings.get(R.string.err_honor_config_invalid))
         }
         return signWithRequestKey(key, path, timestamp, traceId, body)
     }
@@ -415,8 +417,8 @@ private fun honorLanguage(profile: MarketProfile): String =
 private fun honorResolution(profile: MarketProfile): String =
     profile.resolution.replace('_', 'x').replace('*', 'x')
 
-private fun randomHex(length: Int): String = buildString(length) {
-    repeat(length) { append(HEX[Random.nextInt(HEX.length)]) }
+private fun randomHex(): String = buildString(32) {
+    repeat(32) { append(HEX[Random.nextInt(HEX.length)]) }
 }
 
 private fun ByteArray.toHex(): String = joinToString("") { byte ->

@@ -1,6 +1,8 @@
-﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
+@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -119,7 +121,7 @@ internal class VivoRepositoryImpl(
             val selfUpdate = updateApi.checkSelfUpdate(installed, manual = true)
             if (selfUpdate != null) return@withContext selfUpdate.toDetail(installed)
             val snapshot = api.packageSnapshot(packageName)
-                ?: throw IllegalStateException("vivo 未返回该系统应用的详情")
+                ?: throw IllegalStateException(AppStrings.get(R.string.err_vivo_no_system_detail))
             return@withContext snapshot.toDetail(installed)
         }
         val detail = runCatching { api.appDetail(vivoAppId) }.getOrElse { error ->
@@ -161,7 +163,7 @@ internal class VivoRepositoryImpl(
             app.isVivoSelfUpdate() -> selfDownloadMeta(app)
             app.isVivoPackageSnapshot() -> {
                 val snapshot = api.packageSnapshot(app.packageName)
-                    ?: throw IllegalStateException("vivo 未返回 ${app.displayName} 的下载信息")
+                    ?: throw IllegalStateException(AppStrings.get(R.string.err_vivo_no_download_for, app.displayName))
                 api.downloadMeta(snapshot, app)
             }
 
@@ -349,7 +351,7 @@ internal class VivoRepositoryImpl(
         val sha256 = selfPatchSha256(prepared)
         val entry = updateApi.checkSelfUpdate(prepared, manual = true, appSha256 = sha256)
             ?.takeIf { it.packageName == app.packageName && it.versionCode >= app.versionCode }
-            ?: throw IllegalStateException("vivo 未返回 ${app.displayName} 的系统更新下载信息")
+            ?: throw IllegalStateException(AppStrings.get(R.string.err_vivo_no_sys_update_download_for, app.displayName))
         val hash = entry.sha256.ifBlank { entry.md5 }
         val patchCandidate = vivoSelfPatch(entry, prepared)
         val [fullUrl, patch] = coroutineScope {
@@ -461,7 +463,7 @@ internal class VivoRepositoryImpl(
             brief = updateDescription,
             introduction = updateDescription,
             changeLog = updateDescription,
-            category = "系统应用",
+            category = AppStrings.get(R.string.system_app_tag),
             ageClassification = "",
             downloadCount = 0L,
             registrationNum = "",
@@ -520,7 +522,7 @@ internal class VivoRepositoryImpl(
         brief = introduction.lineSequence().firstOrNull().orEmpty(),
         introduction = introduction,
         changeLog = "",
-        category = "系统应用",
+        category = AppStrings.get(R.string.system_app_tag),
         ageClassification = "",
         downloadCount = downloadCount,
         registrationNum = "",

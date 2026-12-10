@@ -1,5 +1,7 @@
 package top.app.market.data.remote.tencent
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -36,10 +38,10 @@ internal class TencentDetail(
 internal fun parseSearchPage(html: String): List<MarketAppInfo> {
     val data = NextData.find(html)?.groupValues?.get(1)
         ?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
-    if (data?.text("page") != "/search") throw MarketException("应用宝搜索页结构已变化")
+    if (data?.text("page") != "/search") throw MarketException(AppStrings.get(R.string.err_tencent_search_structure))
 
     val card = data.child("props")?.child("pageProps")?.child("dynamicCardResponse")
-    if (card?.text("ret") != "0") throw MarketException("应用宝搜索失败")
+    if (card?.text("ret") != "0") throw MarketException(AppStrings.get(R.string.err_tencent_search_failed))
 
     val items = card.child("data")?.list("components").orEmpty()
         .filterIsInstance<JsonObject>()
@@ -55,8 +57,8 @@ internal fun parseSearchPage(html: String): List<MarketAppInfo> {
 /** 解析 apkinfo 响应；应用宝未收录该包名时返回 null。 */
 internal fun parseDetail(packageName: String, body: String): TencentDetail? {
     val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
-        ?: throw MarketException("应用宝详情解析失败")
-    if (root.text("ret") != "0") throw MarketException(root.text("err_msg").ifBlank { "应用宝详情失败" })
+        ?: throw MarketException(AppStrings.get(R.string.err_tencent_detail_parse))
+    if (root.text("ret") != "0") throw MarketException(root.text("err_msg").ifBlank { AppStrings.get(R.string.err_tencent_detail_failed) })
 
     val record = root.child("app_detail_records")?.child(packageName) ?: return null
     val apk = record.child("apk_all_data")?.takeIf { it.text("package_name") == packageName } ?: return null
@@ -82,7 +84,7 @@ internal fun parseDetail(packageName: String, body: String): TencentDetail? {
         source = AppSource.TENCENT,
         category = category,
         downloadCount = info?.text("download_cnt_total")?.toLongOrNull() ?: 0L,
-        downloadBlockReason = if (downloadable) "" else "应用宝暂不提供下载",
+        downloadBlockReason = if (downloadable) "" else AppStrings.get(R.string.err_tencent_no_download),
         updateTime = (apk.text("update_time").toLongOrNull() ?: 0L) * 1000L,
     )
     return TencentDetail(

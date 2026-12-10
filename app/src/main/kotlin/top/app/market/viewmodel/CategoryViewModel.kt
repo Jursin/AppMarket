@@ -1,5 +1,7 @@
 package top.app.market.viewmodel
 
+import top.app.market.R
+
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -159,7 +161,7 @@ class CategoryViewModel(
             if (gen != generation) return@launch
             val list = result.getOrNull()
             if (list == null) {
-                update(failedKey) { it.copy(errorMessage = result.exceptionOrNull()?.message ?: "Load failed") }
+                update(failedKey) { it.copy(errorMessage = result.exceptionOrNull()?.message ?: uiPlatform.getString(R.string.err_load_failed)) }
                 return@launch
             }
             _options.update { it + (category to list) }
@@ -221,7 +223,7 @@ class CategoryViewModel(
                     it.copy(
                         loading = false,
                         loadingMore = false,
-                        errorMessage = result.exceptionOrNull()?.message ?: "Load failed",
+                        errorMessage = result.exceptionOrNull()?.message ?: uiPlatform.getString(R.string.err_load_failed),
                     )
                 }
                 return@launch
@@ -289,7 +291,7 @@ class CategoryViewModel(
                     else sources.downloadMeta(app.source, app)
                 }
                     .onSuccess { downloads.start(it) }
-                    .onFailure { uiPlatform.showToast(it.message ?: "Download failed") }
+                    .onFailure { uiPlatform.showToast(it.message ?: uiPlatform.getString(R.string.download_failed)) }
             } finally {
                 pendingDownloads.remove(app.packageName)
             }

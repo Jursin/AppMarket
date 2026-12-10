@@ -1,5 +1,7 @@
-﻿package top.app.market.data.install.storage
+package top.app.market.data.install.storage
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import android.annotation.SuppressLint
 import android.content.Context
 import top.app.market.data.install.InstallPipelineException
@@ -20,7 +22,7 @@ internal class ArtifactStagingStore(private val context: Context) {
         if (usable < needed) {
             throw InstallPipelineException(
                 InstallFailureCode.STORAGE,
-                "存储空间不足：还需 ${needed / 1024 / 1024} MB，可用 ${usable / 1024 / 1024} MB",
+                AppStrings.get(R.string.err_storage_full, needed / 1024 / 1024, usable / 1024 / 1024),
             )
         }
     }

@@ -1,5 +1,7 @@
 package top.app.market.data.remote.googleplay
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -63,14 +65,14 @@ internal class GooglePlaySessionProvider(
         }
         val text = response.bodyAsText()
         if (!response.status.isSuccess()) {
-            throw MarketException("Google Play 令牌发放服务不可用（HTTP ${response.status.value}）")
+            throw MarketException(AppStrings.get(R.string.err_gp_token_unavailable, response.status.value))
         }
         val json = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull()
-            ?: throw MarketException("Google Play 令牌发放服务返回了无法解析的内容")
+            ?: throw MarketException(AppStrings.get(R.string.err_gp_token_unparseable))
         val token = json.string("authToken")
         val gsfId = json.string("gsfId")
         if (token.isBlank() || gsfId.isBlank()) {
-            throw MarketException("Google Play 令牌发放服务未签发会话")
+            throw MarketException(AppStrings.get(R.string.err_gp_token_no_session))
         }
         return GooglePlaySession(
             authToken = token,

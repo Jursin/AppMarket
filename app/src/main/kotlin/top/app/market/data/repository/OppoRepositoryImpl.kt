@@ -1,5 +1,7 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.app.market.data.remote.oppo.OppoApi
@@ -43,7 +45,7 @@ internal class OppoRepositoryImpl(
     }
 
     override suspend fun categoryApps(categoryId: String, page: Int): SearchPage = withContext(Dispatchers.Default) {
-        val id = categoryId.toLongOrNull() ?: throw MarketException("OPPO 分类 id 无效")
+        val id = categoryId.toLongOrNull() ?: throw MarketException(AppStrings.get(R.string.err_oppo_category_id_invalid))
         val result = api.categoryApps(id, page)
         // 浏览分类时不展示推广位（与是否开启「去除搜索广告」无关）
         result.copy(items = result.items.filterNot(MarketAppInfo::isAd).distinctBy { it.packageName.lowercase() })

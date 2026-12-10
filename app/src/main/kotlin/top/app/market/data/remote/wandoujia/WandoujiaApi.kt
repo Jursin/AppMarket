@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.wandoujia
+package top.app.market.data.remote.wandoujia
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.header
@@ -93,7 +95,7 @@ internal class WandoujiaApi(
     suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta {
         val json = detailObject(app.appId)
         val parsed = parseWandoujiaApp(json, detailSizeInKib = true)
-            ?: throw MarketException("豌豆荚未返回该应用的有效信息")
+            ?: throw MarketException(AppStrings.get(R.string.err_wdj_no_valid_info))
         return wandoujiaDownloadMeta(
             appId = parsed.appId,
             packageName = parsed.packageName.ifBlank { app.packageName },
@@ -134,8 +136,8 @@ internal class WandoujiaApi(
             put("data", data)
             put("sign", "")
         }
-        val root = postM90("/api/resource.app.checkUpdateV1", envelope)
-        requireSuccess(root, "更新检查")
+        val root = postM90(envelope)
+        requireSuccess(root, AppStrings.get(R.string.op_wdj_update_check))
         val installedByPackage = installed.associateBy(InstalledPackage::packageName)
         val updates = root.wdjObject("data").wdjArray("content")
         return (0 until (updates?.size ?: 0)).mapNotNull { index ->
@@ -165,9 +167,9 @@ internal class WandoujiaApi(
             put("packageName", packageName)
             put("page", offset / HistoryPageSize + 1)
         }
-        val root = direct("/api/resource.app.getHistoryInfo", data)
+        val root = direct(data)
         val response = root.wdjObject("data")
-            ?: throw MarketException("豌豆荚未返回历史版本数据")
+            ?: throw MarketException(AppStrings.get(R.string.err_wdj_no_history))
         val responseAppId = response.wdjLong("appId", appId)
         val responsePackage = response.wdjString("packageName", packageName)
         val displayName = response.wdjString("appName", responsePackage)
@@ -210,10 +212,10 @@ internal class WandoujiaApi(
         val root = combine(data)
         val item = root.wdjArray("data")?.firstOrNull { element ->
             (element as? JsonObject).wdjString("service") == "resource.app.getDetail"
-        } as? JsonObject ?: throw MarketException("豌豆荚未返回应用详情")
-        requireSuccess(item, "应用详情")
+        } as? JsonObject ?: throw MarketException(AppStrings.get(R.string.err_wdj_no_detail))
+        requireSuccess(item, AppStrings.get(R.string.op_wdj_app_detail))
         return item.wdjObject("data")?.wdjObject("app")
-            ?: throw MarketException("豌豆荚未收录该应用")
+            ?: throw MarketException(AppStrings.get(R.string.err_wdj_not_listed))
     }
 
     private suspend fun combine(data: JsonArray): JsonObject {
@@ -223,17 +225,17 @@ internal class WandoujiaApi(
             data = data,
             sign = wandoujiaCombineSign(requestId, data),
         )
-        return post("/api2/combine", envelope).also { requireSuccess(it, "请求") }
+        return post("/api2/combine", envelope).also { requireSuccess(it, AppStrings.get(R.string.op_wdj_request)) }
     }
 
-    private suspend fun direct(path: String, data: JsonObject): JsonObject {
+    private suspend fun direct(data: JsonObject): JsonObject {
         val requestId = requestId()
         val envelope = envelope(
             requestId = requestId,
             data = data,
             sign = wandoujiaDirectSign(data),
         )
-        return post(path, envelope).also { requireSuccess(it, "请求") }
+        return post("/api/resource.app.getHistoryInfo", envelope).also { requireSuccess(it, AppStrings.get(R.string.op_wdj_request)) }
     }
 
     private fun envelope(requestId: Long, data: kotlinx.serialization.json.JsonElement, sign: String): JsonObject =
@@ -279,14 +281,14 @@ internal class WandoujiaApi(
             debugLog("WandoujiaApi") {
                 "HTTP ${response.status.value} ${response.request.url.encodedPath}: ${text.take(200)}"
             }
-            throw MarketException("豌豆荚服务器返回异常状态 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_wdj_http, response.status.value))
         }
         return parseWandoujiaObject(text)
     }
 
-    private suspend fun postM90(path: String, body: JsonObject): JsonObject {
+    private suspend fun postM90(body: JsonObject): JsonObject {
         val encrypted = wandoujiaM90EncodeRequest(gzip(body.toString().encodeToByteArray()))
-        val response = client.post(config.apiBase.trimEnd('/') + path) {
+        val response = client.post(config.apiBase.trimEnd('/') + "/api/resource.app.checkUpdateV1") {
             contentType(ContentType.Application.FormUrlEncoded)
             header(HttpHeaders.UserAgent, ApiUserAgent)
             setBody(encrypted)
@@ -296,7 +298,7 @@ internal class WandoujiaApi(
             debugLog("WandoujiaApi") {
                 "HTTP ${response.status.value} ${response.request.url.encodedPath}: encrypted response ${bytes.size} bytes"
             }
-            throw MarketException("豌豆荚服务器返回异常状态 HTTP ${response.status.value}")
+            throw MarketException(AppStrings.get(R.string.err_wdj_http, response.status.value))
         }
         val decoded = gunzip(wandoujiaM90DecodeResponse(bytes)).decodeToString()
         return parseWandoujiaObject(decoded)
@@ -308,7 +310,7 @@ internal class WandoujiaApi(
         if (code == SuccessCode) return
         val message = state.wdjString("tips").ifBlank { state.wdjString("msg") }
         debugLog("WandoujiaApi") { "$operation rejected: code=$code message=${message.take(120)}" }
-        throw MarketException(message.ifBlank { "豌豆荚${operation}失败 ($code)" })
+        throw MarketException(message.ifBlank { AppStrings.get(R.string.err_wdj_failed, operation, code) })
     }
 
     private fun requestId(): Long =
@@ -331,7 +333,7 @@ internal fun parseWandoujiaSearch(root: JsonObject, page: Int): SearchPage {
 
 internal fun parseWandoujiaDetail(json: JsonObject): AppDetail {
     val app = parseWandoujiaApp(json, detailSizeInKib = true)
-        ?: throw MarketException("豌豆荚未返回该应用的有效信息")
+        ?: throw MarketException(AppStrings.get(R.string.err_wdj_no_valid_info))
     return AppDetail(
         app = app,
         brief = json.wdjString("editorRecommend"),
@@ -416,7 +418,7 @@ internal fun wandoujiaDownloadMeta(
     downloadUrl: String,
     fallbackSize: Long,
 ): DownloadMeta {
-    if (downloadUrl.isBlank()) throw MarketException("豌豆荚未提供该版本的下载地址")
+    if (downloadUrl.isBlank()) throw MarketException(AppStrings.get(R.string.err_wdj_no_version_download))
     val url = appendWandoujiaSequence(downloadUrl, Clock.System.now().toEpochMilliseconds())
     val size = wandoujiaUrlParameter(url, "size")?.toLongOrNull()?.takeIf { it > 0L } ?: fallbackSize
     val hash = wandoujiaUrlParameter(url, "md5").orEmpty()

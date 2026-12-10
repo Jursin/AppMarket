@@ -1,5 +1,7 @@
-﻿package top.app.market.data.remote.huawei
+package top.app.market.data.remote.huawei
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -78,7 +80,7 @@ internal class HuaweiApi(
     suspend fun ranking(games: Boolean, page: Int, pageSize: Int = RANKING_PAGE_SIZE): Pair<List<HuaweiAppRecord>, Boolean> {
         val englishName = if (games) "GAME RANKINGS" else "APP RANKINGS"
         val tab = protocol.tabs().findTab { it.englishName.equals(englishName, ignoreCase = true) }
-            ?: throw MarketException("华为应用市场未提供榜单")
+            ?: throw MarketException(AppStrings.get(R.string.err_huawei_no_ranking))
         val pageNumber = page.coerceAtLeast(0) + 1
         val root = protocol.post(
             method = "client.getTabDetail",
@@ -115,7 +117,7 @@ internal class HuaweiApi(
             .mapNotNull(::parseDetailRecord)
             .filter { it.packageName.equals(packageName, ignoreCase = true) }
             .maxByOrNull(HuaweiAppRecord::versionCode)
-            ?: throw MarketException("华为应用市场未收录该应用")
+            ?: throw MarketException(AppStrings.get(R.string.err_huawei_not_listed))
     }
 
     private suspend fun tryBatchDetails(packageNames: List<String>): List<HuaweiAppRecord> {

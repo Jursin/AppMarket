@@ -1,5 +1,7 @@
 package top.app.market.data.repository
 
+import top.app.market.R
+import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.app.market.data.remote.coolapk.CoolApkApi
@@ -53,12 +55,12 @@ internal class CoolApkRepositoryImpl(
     override suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta = withContext(Dispatchers.Default) {
         val detail = api.detail(app.packageName.trim().ifBlank { app.appId.toString() })
         if (!detail.downloadable) {
-            throw MarketException(detail.info.downloadBlockReason.ifBlank { "酷安暂不提供该应用的下载" })
+            throw MarketException(detail.info.downloadBlockReason.ifBlank { AppStrings.get(R.string.err_coolapk_no_download) })
         }
         val resolvedInfo = detail.info
         val appId = resolvedInfo.appId.takeIf { it > 0L } ?: app.appId
         val versionCode = resolvedInfo.versionCode.takeIf { it > 0L } ?: app.versionCode
-        if (appId <= 0L || versionCode <= 0L) throw MarketException("酷安下载参数不完整")
+        if (appId <= 0L || versionCode <= 0L) throw MarketException(AppStrings.get(R.string.err_coolapk_incomplete_params))
         val downloadUrl = api.resolveDownloadUrl(
             packageName = resolvedInfo.packageName,
             appId = appId,
