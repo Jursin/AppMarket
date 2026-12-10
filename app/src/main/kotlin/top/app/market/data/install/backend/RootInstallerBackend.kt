@@ -12,6 +12,8 @@ internal class RootInstallerBackend(
 ) : InstallerBackend {
     override val mode: InstallerMode = InstallerMode.ROOT
 
+    override suspend fun requestAuthorization() = rootBridge.requestAuthorization()
+
     override suspend fun open(callerPackageName: String): PackageInstallerAccess {
         val bridge = rootBridge.open()
         return try {

@@ -77,10 +77,10 @@
         },
         {
             "uniqueId": "androidx.annotation:annotation",
-            "artifactVersion": "1.10.0",
+            "artifactVersion": "1.11.0",
             "name": "Annotation",
             "description": "Provides source annotations for tooling and readability.",
-            "website": "https://developer.android.com/jetpack/androidx/releases/annotation#1.10.0",
+            "website": "https://developer.android.com/jetpack/androidx/releases/annotation#1.11.0",
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2451,29 +2451,6 @@
             ]
         },
         {
-            "uniqueId": "com.xzakota.hyper.notification:focus-api",
-            "artifactVersion": "1.4",
-            "name": "HyperNotification",
-            "description": "HyperNotification",
-            "website": "https://github.com/xzakota/HyperNotification",
-            "developers": [
-                {
-                    "name": "xzakota"
-                }
-            ],
-            "scm": {
-                "connection": "scm:git:git://github.com/xzakota/HyperNotification.git",
-                "developerConnection": "scm:git:ssh://git@github.com/xzakota/HyperNotification.git",
-                "url": "https://github.com/xzakota/HyperNotification"
-            },
-            "licenses": [
-                "Apache-2.0"
-            ],
-            "funding": [
-                
-            ]
-        },
-        {
             "uniqueId": "dev.drewhamilton.poko:poko-annotations",
             "artifactVersion": "0.23.2",
             "name": "Poko Annotations",
@@ -2586,7 +2563,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil",
             "description": "An image loading library for Android and Compose Multiplatform.",
             "website": "https://github.com/coil-kt/coil",
@@ -2609,7 +2586,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-compose",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-compose",
             "description": "An image loading library for Android and Compose Multiplatform.",
             "website": "https://github.com/coil-kt/coil",
@@ -2632,7 +2609,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-compose-core",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-compose-core",
             "description": "An image loading library for Android and Compose Multiplatform.",
             "website": "https://github.com/coil-kt/coil",
@@ -2655,7 +2632,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-core",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-core",
             "description": "An image loading library for Android and Compose Multiplatform.",
             "website": "https://github.com/coil-kt/coil",
@@ -2678,7 +2655,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-network-core",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-network-core",
             "description": "An image loading library for Android and Compose Multiplatform.",
             "website": "https://github.com/coil-kt/coil",
@@ -2701,7 +2678,7 @@
         },
         {
             "uniqueId": "io.coil-kt.coil3:coil-network-ktor3",
-            "artifactVersion": "3.6.3",
+            "artifactVersion": "3.7.0",
             "name": "coil-network-ktor3",
             "description": "An image loading library for Android and Compose Multiplatform.",
             "website": "https://github.com/coil-kt/coil",
@@ -2717,6 +2694,28 @@
             },
             "licenses": [
                 "Apache-2.0"
+            ],
+            "funding": [
+                
+            ]
+        },
+        {
+            "uniqueId": "io.github.iamr0s:Dhizuku-API",
+            "artifactVersion": "2.8.0",
+            "name": "Dhizuku-API",
+            "description": "API for Dhizuku",
+            "website": "https://github.com/iamr0s/Dhizuku-API",
+            "developers": [
+                {
+                    "name": "iamr0s"
+                }
+            ],
+            "scm": {
+                "connection": "scm:git:https://github.com/iamr0s/Dhizuku-API.git",
+                "url": "https://github.com/iamr0s/Dhizuku-API"
+            },
+            "licenses": [
+                "MIT"
             ],
             "funding": [
                 
@@ -4166,7 +4165,7 @@
         },
         {
             "uniqueId": "top.yukonga.miuix.kmp:miuix-blur",
-            "artifactVersion": "0.9.5-rc05",
+            "artifactVersion": "0.9.5-rc06",
             "name": "miuix-blur",
             "description": "Blur effect library for Miuix",
             "website": "https://github.com/compose-miuix-ui/miuix",
@@ -4188,7 +4187,7 @@
         },
         {
             "uniqueId": "top.yukonga.miuix.kmp:miuix-core",
-            "artifactVersion": "0.9.5-rc05",
+            "artifactVersion": "0.9.5-rc06",
             "name": "miuix-core",
             "description": "Core utilities for Miuix",
             "website": "https://github.com/compose-miuix-ui/miuix",
@@ -4210,7 +4209,7 @@
         },
         {
             "uniqueId": "top.yukonga.miuix.kmp:miuix-glass",
-            "artifactVersion": "0.9.5-rc05",
+            "artifactVersion": "0.9.5-rc06",
             "name": "miuix-glass",
             "description": "Glass material library for Miuix",
             "website": "https://github.com/compose-miuix-ui/miuix",
@@ -4232,7 +4231,7 @@
         },
         {
             "uniqueId": "top.yukonga.miuix.kmp:miuix-icons-symbol",
-            "artifactVersion": "0.9.5-rc05",
+            "artifactVersion": "0.9.5-rc06",
             "name": "miuix-icons-symbol",
             "description": "Built-in variable symbol icon library for Miuix",
             "website": "https://github.com/compose-miuix-ui/miuix",
@@ -4254,7 +4253,7 @@
         },
         {
             "uniqueId": "top.yukonga.miuix.kmp:miuix-material",
-            "artifactVersion": "0.9.5-rc05",
+            "artifactVersion": "0.9.5-rc06",
             "name": "miuix-material",
             "description": "Material and render primitives for Miuix",
             "website": "https://github.com/compose-miuix-ui/miuix",
@@ -4276,7 +4275,7 @@
         },
         {
             "uniqueId": "top.yukonga.miuix.kmp:miuix-nav",
-            "artifactVersion": "0.9.5-rc05",
+            "artifactVersion": "0.9.5-rc06",
             "name": "miuix-nav",
             "description": "Self-contained navigation runtime for Miuix",
             "website": "https://github.com/compose-miuix-ui/miuix",
@@ -4298,7 +4297,7 @@
         },
         {
             "uniqueId": "top.yukonga.miuix.kmp:miuix-preference",
-            "artifactVersion": "0.9.5-rc05",
+            "artifactVersion": "0.9.5-rc06",
             "name": "miuix-preference",
             "description": "Preference components for Miuix",
             "website": "https://github.com/compose-miuix-ui/miuix",
@@ -4320,7 +4319,7 @@
         },
         {
             "uniqueId": "top.yukonga.miuix.kmp:miuix-squircle",
-            "artifactVersion": "0.9.5-rc05",
+            "artifactVersion": "0.9.5-rc06",
             "name": "miuix-squircle",
             "description": "Squircle corner library for Miuix",
             "website": "https://github.com/compose-miuix-ui/miuix",
@@ -4342,7 +4341,7 @@
         },
         {
             "uniqueId": "top.yukonga.miuix.kmp:miuix-ui",
-            "artifactVersion": "0.9.5-rc05",
+            "artifactVersion": "0.9.5-rc06",
             "name": "miuix-ui",
             "description": "A UI library for Compose Multiplatform",
             "website": "https://github.com/compose-miuix-ui/miuix",

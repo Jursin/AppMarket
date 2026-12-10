@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -89,22 +88,8 @@ fun App(
     val appUpdateViewModel = koinViewModel<AppUpdateViewModel>()
     val newRelease by appUpdateViewModel.newRelease.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
-    var patchAppliedNotice by remember { mutableStateOf<String?>(null) }
-    var patchAppliedNoticeId by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         appUpdateViewModel.checkForUpdate(misc.VersionInfo.VERSION_NAME, manual = false)
-    }
-    LaunchedEffect(Unit) {
-        downloads.deltaPatchApplied.collect { applied ->
-            patchAppliedNotice = applied
-            patchAppliedNoticeId++
-        }
-    }
-    val patchAppliedMessage = patchAppliedNotice?.let {
-        stringResource(R.string.installer_delta_patch_applied_toast, it)
-    }
-    LaunchedEffect(patchAppliedNoticeId) {
-        if (patchAppliedMessage != null) uiPlatform.showToast(patchAppliedMessage)
     }
     LaunchedEffect(Unit) {
         try {

@@ -19,7 +19,7 @@ internal class ShizukuInstallerBackend(
     override val mode: InstallerMode = InstallerMode.SHIZUKU
 
     override suspend fun open(callerPackageName: String): PackageInstallerAccess {
-        requirePermission()
+        requestAuthorization()
         return try {
             factory.create(
                 wrapBinder = { binder -> ShizukuBinderWrapper(binder) },
@@ -38,7 +38,7 @@ internal class ShizukuInstallerBackend(
         }
     }
 
-    private suspend fun requirePermission() {
+    override suspend fun requestAuthorization() {
         if (!Shizuku.pingBinder()) {
             throw InstallPipelineException(
                 InstallFailureCode.SHIZUKU_UNAVAILABLE,

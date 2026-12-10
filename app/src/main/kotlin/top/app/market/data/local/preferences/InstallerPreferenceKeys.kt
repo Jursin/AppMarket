@@ -16,7 +16,6 @@ internal object InstallerPreferenceKeys {
     val LegacyDeleteAfterInstall = BooleanPreferenceKey(Namespace, "delete_after_install")
     val UserActionNotRequired = BooleanPreferenceKey(Namespace, "user_action_not_required", default = false)
     val DeltaUpdate = BooleanPreferenceKey(Namespace, "delta_update", default = true)
-    val XiaomiIslandOptimization = BooleanPreferenceKey(Namespace, "xiaomi_island_optimization")
     val AttributionMode = StringPreferenceKey(Namespace, "attribution_mode")
     val AttributionCustomPackage = StringPreferenceKey(Namespace, "attribution_custom_pkg")
 }

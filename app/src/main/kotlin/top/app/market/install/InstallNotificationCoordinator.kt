@@ -6,6 +6,7 @@ import android.app.ActivityManager
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.core.app.NotificationManagerCompat
@@ -21,6 +22,7 @@ import top.app.market.domain.model.download.DownloadPhase
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.repository.DownloadRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
+import rikka.shizuku.Shizuku
 import java.util.concurrent.ConcurrentHashMap
 
 // 安装通知的唯一出口。进程级单例、生命周期长于 InstallForegroundService，
@@ -34,8 +36,6 @@ internal class InstallNotificationCoordinator(
     private val icons: NotificationIconLoader,
 ) {
     private data class TrackedTask(val displayName: String, val phase: DownloadPhase, val icon: String)
-
-    private data class FocusDecision(val mode: HyperOsFocusCapability.FocusMode, val needsBypass: Boolean)
 
     private sealed interface Event {
         data class States(val states: Map<String, DownloadState>) : Event
@@ -52,9 +52,12 @@ internal class InstallNotificationCoordinator(
     @Volatile
     private var foregroundActive = false
 
-    // 焦点通知能力（协议版本/岛支持/权限）快照，耗时探测结果按会话缓存
+    // 岛能力探测结果按会话缓存
     @Volatile
-    private var capabilitySnapshot: HyperOsFocusCapability.Snapshot? = null
+    private var focusMode: HyperOsFocusCapability.FocusMode? = null
+
+    @Volatile
+    private var focusProbed = false
 
     @Volatile
     private var lastCapabilityProbe = 0L
@@ -81,7 +84,7 @@ internal class InstallNotificationCoordinator(
     fun foregroundNotification(): Notification {
         val active = downloads.states.value.values.filter { it.phase in ActivePhases }
         if (active.isEmpty()) return InstallNotifications.preparing(context)
-        return InstallNotifications.ongoing(context, InstallNotifications.ongoingContent(context, active)).build()
+        return InstallNotifications.ongoing(context, InstallNotifications.ongoingContent(active)).build()
     }
 
     fun onForegroundChanged(active: Boolean) {
@@ -90,9 +93,8 @@ internal class InstallNotificationCoordinator(
             lastSignature = null
             lastPhaseSignature = null
             lastOngoingTime = 0L
-            // 重探能力，用户可能刚授予焦点通知权限；探测跨 Binder，故限一个时间窗
             if (SystemClock.elapsedRealtime() - lastCapabilityProbe > CAPABILITY_PROBE_INTERVAL_MS) {
-                capabilitySnapshot = null
+                focusProbed = false
             }
         } else {
             notificationManager.cancel(InstallNotifications.ONGOING_ID)
@@ -155,8 +157,9 @@ internal class InstallNotificationCoordinator(
                         notification = InstallNotifications.downloadComplete(context, state.displayName, icon),
                         islandTitle = state.displayName,
                         islandContent = AppStrings.get(R.string.notif_download_complete),
+                        islandStatus = AppStrings.get(R.string.notif_download_complete),
+                        kind = MiIslandExtras.Kind.SUCCESS,
                         icon = icon,
-                        dismissAfterSeconds = InstallNotifications.AUTO_HIDE_SECONDS,
                     )
                 }
 
@@ -181,8 +184,9 @@ internal class InstallNotificationCoordinator(
             notification = InstallNotifications.installSuccess(context, packageName, task.displayName, icon),
             islandTitle = task.displayName,
             islandContent = AppStrings.get(R.string.notif_install_success),
+            islandStatus = AppStrings.get(R.string.notif_install_success),
+            kind = MiIslandExtras.Kind.SUCCESS,
             icon = icon,
-            dismissAfterSeconds = InstallNotifications.AUTO_HIDE_SECONDS,
         )
     }
 
@@ -202,6 +206,8 @@ internal class InstallNotificationCoordinator(
             notification = InstallNotifications.installFailed(context, state.displayName, state.errorMessage, icon),
             islandTitle = state.displayName,
             islandContent = state.errorMessage.ifBlank { AppStrings.get(R.string.notif_install_failed) },
+            islandStatus = AppStrings.get(R.string.notif_install_failed),
+            kind = MiIslandExtras.Kind.FAILED,
             icon = icon,
         )
     }
@@ -217,35 +223,41 @@ internal class InstallNotificationCoordinator(
         lastPhaseSignature = phaseSignature
         lastOngoingTime = now
 
-        val content = InstallNotifications.ongoingContent(context, active)
+        val content = InstallNotifications.ongoingContent(active)
         val appIcon = content.iconUrl.takeIf { it.isNotBlank() }?.let { icons.remoteIcon(it) }
         val focus = resolveFocus()
+        val kind = if (content.installing) MiIslandExtras.Kind.INSTALLING else MiIslandExtras.Kind.DOWNLOADING
+        val actions = content.cancelablePackage?.let { packageName ->
+            listOf(
+                MiIslandExtras.Action(
+                    title = AppStrings.get(R.string.notif_action_cancel),
+                    pendingIntent = InstallNotifications.cancelIntent(context, packageName),
+                    intentUri = InstallNotifications.cancelIntentData(context, packageName)
+                        .toUri(Intent.URI_INTENT_SCHEME),
+                )
+            )
+        } ?: emptyList()
         // 挂岛载荷时不申请 Live Update 晋升，二者互斥
         val builder = InstallNotifications.ongoing(context, content, appIcon, promoteLiveUpdate = focus == null)
         if (focus != null) {
-            builder.addExtras(
-                MiIslandExtras.build(
-                    context = context,
-                    mode = focus.mode,
-                    title = content.title,
-                    content = content.text,
+            builder.addExtras(MiIslandExtras.pics(context, kind, appIcon, actions))
+        }
+        val notification = builder.build()
+        if (focus != null) {
+            notification.extras.putString(
+                "miui.focus.param",
+                MiIslandExtras.param(
+                    mode = focus,
+                    kind = kind,
+                    status = content.capsuleStatus,
+                    title = content.text,
+                    content = content.title,
                     percent = content.percent,
-                    float = false,
-                    appIcon = appIcon,
-                    capsuleStatus = content.capsuleStatus,
-                    actions = content.cancelablePackage?.let { packageName ->
-                        listOf(
-                            MiIslandExtras.Action(
-                                key = "miui_action_cancel",
-                                title = AppStrings.get(R.string.notif_action_cancel),
-                                pendingIntent = InstallNotifications.cancelIntent(context, packageName),
-                            )
-                        )
-                    } ?: emptyList(),
-                )
+                    actions = actions,
+                ),
             )
         }
-        notify(InstallNotifications.ONGOING_ID, builder.build(), focus?.needsBypass == true)
+        notify(InstallNotifications.ONGOING_ID, notification, focus != null)
     }
 
     private suspend fun postAlert(
@@ -253,25 +265,39 @@ internal class InstallNotificationCoordinator(
         notification: Notification,
         islandTitle: String,
         islandContent: String,
+        islandStatus: String,
+        kind: MiIslandExtras.Kind,
         icon: Bitmap? = null,
-        dismissAfterSeconds: Int? = null,
     ) {
         val focus = resolveFocus()
         if (focus != null) {
-            notification.extras.putAll(
-                MiIslandExtras.build(
-                    context = context,
-                    mode = focus.mode,
+            val actions = notification.contentIntent?.let { contentIntent ->
+                listOf(
+                    MiIslandExtras.Action(
+                        title = AppStrings.get(R.string.notif_action_open),
+                        pendingIntent = contentIntent,
+                        intentUri = Intent(Intent.ACTION_MAIN)
+                            .addCategory(Intent.CATEGORY_LAUNCHER)
+                            .setPackage(packageName)
+                            .toUri(Intent.URI_INTENT_SCHEME),
+                    )
+                )
+            } ?: emptyList()
+            notification.extras.putAll(MiIslandExtras.pics(context, kind, icon, actions))
+            notification.extras.putString(
+                "miui.focus.param",
+                MiIslandExtras.param(
+                    mode = focus,
+                    kind = kind,
+                    status = islandStatus,
                     title = islandTitle,
                     content = islandContent,
                     percent = null,
-                    float = true,
-                    appIcon = icon,
-                    dismissAfterSeconds = dismissAfterSeconds,
-                )
+                    actions = actions,
+                ),
             )
         }
-        notify(InstallNotifications.alertId(packageName), notification, focus?.needsBypass == true)
+        notify(InstallNotifications.alertId(packageName), notification, focus != null)
     }
 
     private suspend fun notify(id: Int, notification: Notification, needsBypass: Boolean) {
@@ -283,17 +309,20 @@ internal class InstallNotificationCoordinator(
         }
     }
 
-    // 协议支持即挂载荷（xmsf 不接受会自动忽略、降级普通通知，故 Xposed 解限也能渲染）；
-    // needsBypass 仅决定是否触发断网旁路：已授权不需要，未授权时才在有旁路时强制放行。
-    private suspend fun resolveFocus(): FocusDecision? {
-        if (!runCatching { preferences.xiaomiIslandOptimizationEnabled() }.getOrDefault(false)) return null
-        val snapshot = capabilitySnapshot ?: HyperOsFocusCapability.probe(context).also {
-            capabilitySnapshot = it
+    // 设备支持焦点通知/超级岛且 Shizuku 已授权时挂载岛载荷；发岛一律断 xmsf 网绕过白名单校验
+    private fun resolveFocus(): HyperOsFocusCapability.FocusMode? {
+        if (!shizukuAuthorized()) return null
+        if (!focusProbed) {
+            focusMode = HyperOsFocusCapability.detectMode(context)
+            focusProbed = true
             lastCapabilityProbe = SystemClock.elapsedRealtime()
         }
-        val mode = snapshot.mode ?: return null
-        return FocusDecision(mode, needsBypass = !snapshot.hasPermission)
+        return focusMode
     }
+
+    private fun shizukuAuthorized(): Boolean = runCatching {
+        Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+    }.getOrDefault(false)
 
     private fun cancelAlert(packageName: String) {
         notificationManager.cancel(InstallNotifications.alertId(packageName))

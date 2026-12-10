@@ -7,6 +7,7 @@ import java.io.Closeable
 internal interface InstallerBackend {
     val mode: InstallerMode
     suspend fun open(callerPackageName: String = XIAOMI_MARKET_PACKAGE_NAME): PackageInstallerAccess
+    suspend fun requestAuthorization() = Unit
 }
 
 internal class PackageInstallerAccess(
@@ -21,10 +22,11 @@ internal class PackageInstallerAccess(
 
 internal class InstallerBackendSelector(
     standard: StandardInstallerBackend,
-    root: RootInstallerBackend,
     shizuku: ShizukuInstallerBackend,
+    dhizuku: DhizukuInstallerBackend,
+    root: RootInstallerBackend,
 ) {
-    private val backends = listOf(standard, root, shizuku).associateBy { it.mode }
+    private val backends = listOf(standard, shizuku, dhizuku, root).associateBy { it.mode }
 
     fun get(mode: InstallerMode): InstallerBackend =
         requireNotNull(backends[mode]) { "No installer backend registered for $mode" }

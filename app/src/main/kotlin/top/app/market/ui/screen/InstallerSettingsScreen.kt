@@ -90,16 +90,22 @@ fun InstallerSettingsScreen(
                         onClick = { viewModel.setMode(InstallerMode.STANDARD) },
                     )
                     InstallerModeRow(
-                        label = stringResource(R.string.installer_mode_root),
-                        summary = stringResource(R.string.installer_mode_root_summary),
-                        selected = state.mode == InstallerMode.ROOT,
-                        onClick = { viewModel.setMode(InstallerMode.ROOT) },
-                    )
-                    InstallerModeRow(
                         label = stringResource(R.string.installer_mode_shizuku),
                         summary = stringResource(R.string.installer_mode_shizuku_summary),
                         selected = state.mode == InstallerMode.SHIZUKU,
                         onClick = { viewModel.setMode(InstallerMode.SHIZUKU) },
+                    )
+                    InstallerModeRow(
+                        label = stringResource(R.string.installer_mode_dhizuku),
+                        summary = stringResource(R.string.installer_mode_dhizuku_summary),
+                        selected = state.mode == InstallerMode.DHIZUKU,
+                        onClick = { viewModel.setMode(InstallerMode.DHIZUKU) },
+                    )
+                    InstallerModeRow(
+                        label = stringResource(R.string.installer_mode_root),
+                        summary = stringResource(R.string.installer_mode_root_summary),
+                        selected = state.mode == InstallerMode.ROOT,
+                        onClick = { viewModel.setMode(InstallerMode.ROOT) },
                     )
                     val selectedInstaller = state.installerCandidates.firstOrNull {
                         it.packageName == state.thirdPartyInstallerPackage
@@ -114,7 +120,11 @@ fun InstallerSettingsScreen(
                 }
             }
 
-            if (state.mode == InstallerMode.ROOT || state.mode == InstallerMode.SHIZUKU) {
+            if (
+                state.mode == InstallerMode.SHIZUKU ||
+                state.mode == InstallerMode.DHIZUKU ||
+                state.mode == InstallerMode.ROOT
+            ) {
                 item(key = "fallback") {
                     Card(modifier = Modifier.fillMaxWidth(), cornerRadius = CardCornerRadius) {
                         val fallbackModes = listOf(
@@ -130,25 +140,9 @@ fun InstallerSettingsScreen(
                         val selectedFallbackInstaller = state.installerCandidates.firstOrNull {
                             it.packageName == state.fallbackThirdPartyPackage
                         }
-                        val fallbackSummary = when (state.fallbackMode) {
-                            InstallerFallbackMode.NONE ->
-                                stringResource(R.string.installer_fallback_none_summary)
-                            InstallerFallbackMode.STANDARD ->
-                                stringResource(R.string.installer_fallback_standard_summary)
-                            InstallerFallbackMode.THIRD_PARTY -> {
-                                val label = selectedFallbackInstaller?.label
-                                    ?: state.fallbackThirdPartyPackage.takeIf { it.isNotBlank() }
-                                if (label != null) {
-                                    stringResource(R.string.installer_fallback_third_party_summary, label)
-                                } else {
-                                    stringResource(R.string.installer_fallback_third_party_pick_hint)
-                                }
-                            }
-                        }
                         GlassDropdownPreference(
                             backdrop = backdrop,
                             title = stringResource(R.string.installer_fallback),
-                            summary = fallbackSummary,
                             items = fallbackItems,
                             selectedIndex = fallbackModes.indexOf(state.fallbackMode).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->

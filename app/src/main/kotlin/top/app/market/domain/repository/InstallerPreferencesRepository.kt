@@ -28,14 +28,6 @@ interface InstallerPreferencesRepository {
     suspend fun deltaUpdateEnabled(): Boolean
     suspend fun setDeltaUpdateEnabled(enabled: Boolean)
 
-    /** 设备支持焦点通知（OS2）或超级岛（OS3），控制开关显隐。 */
-    fun focusNotificationSupported(): Boolean
-
-    /** 设备为超级岛（OS3 带岛胶囊）模式，控制开关的标题措辞。 */
-    fun xiaomiIslandSupported(): Boolean
-    suspend fun xiaomiIslandOptimizationEnabled(): Boolean
-    suspend fun setXiaomiIslandOptimizationEnabled(enabled: Boolean)
-
     suspend fun attributionMode(): InstallerAttributionMode
     suspend fun setAttributionMode(mode: InstallerAttributionMode)
     suspend fun attributionCustomPackage(): String

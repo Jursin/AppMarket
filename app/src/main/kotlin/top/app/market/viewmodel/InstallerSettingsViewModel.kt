@@ -1,4 +1,3 @@
-@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.viewmodel
 
 import androidx.compose.runtime.Immutable
@@ -13,6 +12,7 @@ import top.app.market.domain.model.installer.InstallerAttributionMode
 import top.app.market.domain.model.installer.InstallerCandidate
 import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
+import top.app.market.domain.repository.InstallRepository
 import top.app.market.domain.repository.InstallerDiscoveryRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.platform.UiPlatform
@@ -33,9 +33,6 @@ data class InstallerSettingsUiState(
     val userActionNotRequiredEnabled: Boolean = false,
     val deltaUpdateSupported: Boolean = false,
     val deltaUpdateEnabled: Boolean = false,
-    val focusNotificationSupported: Boolean = false,
-    val xiaomiIslandSupported: Boolean = false,
-    val xiaomiIslandOptimizationEnabled: Boolean = false,
     val installationSupported: Boolean = false,
     val installerCandidates: List<InstallerCandidate> = emptyList(),
     val thirdPartyInstallerPackage: String = "",
@@ -50,6 +47,7 @@ data class InstallerSettingsUiState(
 class InstallerSettingsViewModel(
     private val controller: InstallerPreferencesRepository,
     private val discovery: InstallerDiscoveryRepository,
+    private val installRepository: InstallRepository,
     platform: UiPlatform,
 ) : ViewModel() {
 
@@ -115,9 +113,6 @@ class InstallerSettingsViewModel(
             userActionNotRequiredEnabled = controller.userActionNotRequiredEnabled(),
             deltaUpdateSupported = controller.deltaUpdateSupported(),
             deltaUpdateEnabled = controller.deltaUpdateEnabled(),
-            focusNotificationSupported = controller.focusNotificationSupported(),
-            xiaomiIslandSupported = controller.xiaomiIslandSupported(),
-            xiaomiIslandOptimizationEnabled = controller.xiaomiIslandOptimizationEnabled(),
             installationSupported = installationSupported,
             installerCandidates = candidates,
             thirdPartyInstallerPackage = selectedPackage,
@@ -132,7 +127,10 @@ class InstallerSettingsViewModel(
             return
         }
         _uiState.update { it.copy(mode = mode) }
-        viewModelScope.launch { controller.setMode(mode) }
+        viewModelScope.launch {
+            controller.setMode(mode)
+            runCatchingCancellable { installRepository.requestAuthorization(mode) }
+        }
     }
 
     fun setFallbackMode(mode: InstallerFallbackMode) {
@@ -258,11 +256,6 @@ class InstallerSettingsViewModel(
         if (!_uiState.value.deltaUpdateSupported) return
         _uiState.update { it.copy(deltaUpdateEnabled = enabled) }
         viewModelScope.launch { controller.setDeltaUpdateEnabled(enabled) }
-    }
-
-    fun setXiaomiIslandOptimizationEnabled(enabled: Boolean) {
-        _uiState.update { it.copy(xiaomiIslandOptimizationEnabled = enabled) }
-        viewModelScope.launch { controller.setXiaomiIslandOptimizationEnabled(enabled) }
     }
 
     fun setAttributionMode(mode: InstallerAttributionMode) {

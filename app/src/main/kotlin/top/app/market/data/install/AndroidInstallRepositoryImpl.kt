@@ -216,6 +216,10 @@ internal class AndroidInstallRepositoryImpl(
         activeJobs[id]?.cancel()
     }
 
+    override suspend fun requestAuthorization(mode: InstallerMode) {
+        backends.get(mode).requestAuthorization()
+    }
+
     override suspend fun reclaimSessions(retainedSessionIds: Set<Int>) = withContext(Dispatchers.IO) {
         val sessions = runCatching { context.packageManager.packageInstaller.mySessions }.getOrNull() ?: return@withContext
         sessions.asSequence()

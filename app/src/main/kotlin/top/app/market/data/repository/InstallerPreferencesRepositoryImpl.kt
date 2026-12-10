@@ -5,7 +5,6 @@ import android.content.pm.ApplicationInfo
 import android.os.Build
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import top.app.market.data.install.HyperOsFocusCapability
 import top.app.market.data.local.PreferenceChanges
 import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.local.preferences.InstallerPreferenceKeys
@@ -83,19 +82,6 @@ internal class InstallerPreferencesRepositoryImpl(
 
     override suspend fun setDeltaUpdateEnabled(enabled: Boolean) {
         preferences.put(InstallerPreferenceKeys.DeltaUpdate, enabled && deltaUpdateSupported())
-    }
-
-    override fun focusNotificationSupported(): Boolean =
-        HyperOsFocusCapability.supportsFocus(context)
-
-    override fun xiaomiIslandSupported(): Boolean =
-        HyperOsFocusCapability.isIslandMode(context)
-
-    override suspend fun xiaomiIslandOptimizationEnabled(): Boolean =
-        preferences.read(InstallerPreferenceKeys.XiaomiIslandOptimization)
-
-    override suspend fun setXiaomiIslandOptimizationEnabled(enabled: Boolean) {
-        preferences.put(InstallerPreferenceKeys.XiaomiIslandOptimization, enabled)
     }
 
     override suspend fun attributionMode(): InstallerAttributionMode =

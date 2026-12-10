@@ -22,9 +22,8 @@ internal object InstallNotifications {
     const val PROGRESS_CHANNEL_ID = "package_install"
     const val ALERT_CHANNEL_ID = "install_alerts"
 
-    // 成功/下载完成态 3 秒后自动隐藏（通知超时 + 岛 islandTimeout 双保险）
-    const val AUTO_HIDE_SECONDS = 3
-    private const val AUTO_HIDE_MS = AUTO_HIDE_SECONDS * 1000L
+    // 成功/下载完成态 3 秒后自动隐藏
+    private const val AUTO_HIDE_MS = 3_000L
 
     // Android 16 ProgressStyle 分段权重：下载占大头，提交安装后没有细粒度回调
     private const val SEGMENT_DOWNLOAD = 90
@@ -71,19 +70,19 @@ internal object InstallNotifications {
         val shortText: String get() = percent?.let { "$it%" } ?: text
     }
 
-    fun ongoingContent(context: Context, active: List<DownloadState>): OngoingContent {
+    fun ongoingContent(active: List<DownloadState>): OngoingContent {
         val single = active.singleOrNull()
         if (single != null) {
             return OngoingContent(
                 title = single.displayName,
-                text = phaseLabel(context, single.phase),
+                text = phaseLabel(single.phase),
                 percent = single.progress?.takeIf { single.phase != DownloadPhase.INSTALLING },
                 installing = single.phase == DownloadPhase.INSTALLING,
                 cancelablePackage = single.packageName.takeIf {
                     single.phase in setOf(DownloadPhase.QUEUED, DownloadPhase.DOWNLOADING)
                 },
                 iconUrl = single.icon,
-                capsuleStatus = shortPhaseLabel(context, single.phase),
+                capsuleStatus = shortPhaseLabel(single.phase),
                 packageName = single.packageName,
             )
         }
@@ -97,7 +96,7 @@ internal object InstallNotifications {
             installing = representative.phase == DownloadPhase.INSTALLING,
             cancelablePackage = null,
             iconUrl = representative.icon,
-            capsuleStatus = shortPhaseLabel(context, representative.phase),
+            capsuleStatus = shortPhaseLabel(representative.phase),
             packageName = representative.packageName,
             multiple = true,
         )
@@ -212,7 +211,7 @@ internal object InstallNotifications {
             .apply { largeIcon?.let(::setLargeIcon) }
             .build()
 
-    fun phaseLabel(context: Context, phase: DownloadPhase): String = when (phase) {
+    fun phaseLabel(phase: DownloadPhase): String = when (phase) {
         DownloadPhase.QUEUED -> AppStrings.get(R.string.notif_phase_queued)
         DownloadPhase.DOWNLOADING -> AppStrings.get(R.string.notif_phase_downloading)
         DownloadPhase.INSTALLING -> AppStrings.get(R.string.notif_phase_installing)
@@ -221,20 +220,23 @@ internal object InstallNotifications {
     }
 
     // 岛胶囊左侧用的短状态（3 字），与右侧百分比宽度平衡
-    private fun shortPhaseLabel(context: Context, phase: DownloadPhase): String = when (phase) {
+    private fun shortPhaseLabel(phase: DownloadPhase): String = when (phase) {
         DownloadPhase.QUEUED -> AppStrings.get(R.string.notif_phase_short_queued)
         DownloadPhase.DOWNLOADING -> AppStrings.get(R.string.notif_phase_short_downloading)
         DownloadPhase.INSTALLING -> AppStrings.get(R.string.notif_phase_short_installing)
         else -> AppStrings.get(R.string.notif_phase_short_downloading)
     }
 
+    fun cancelIntentData(context: Context, packageName: String): Intent =
+        Intent(context, InstallNotificationActionReceiver::class.java)
+            .setAction(InstallNotificationActionReceiver.ACTION_CANCEL)
+            .putExtra(InstallNotificationActionReceiver.EXTRA_PACKAGE_NAME, packageName)
+
     fun cancelIntent(context: Context, packageName: String): PendingIntent =
         PendingIntent.getBroadcast(
             context,
             packageName.hashCode(),
-            Intent(context, InstallNotificationActionReceiver::class.java)
-                .setAction(InstallNotificationActionReceiver.ACTION_CANCEL)
-                .putExtra(InstallNotificationActionReceiver.EXTRA_PACKAGE_NAME, packageName),
+            cancelIntentData(context, packageName),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 

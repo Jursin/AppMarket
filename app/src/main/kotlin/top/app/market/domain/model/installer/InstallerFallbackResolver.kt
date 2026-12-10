@@ -13,6 +13,10 @@ object InstallerFallbackResolver {
             failureCode == InstallFailureCode.SHIZUKU_UNAVAILABLE ||
                 failureCode == InstallFailureCode.SHIZUKU_PERMISSION_DENIED
 
+        InstallerMode.DHIZUKU ->
+            failureCode == InstallFailureCode.DHIZUKU_UNAVAILABLE ||
+                failureCode == InstallFailureCode.DHIZUKU_PERMISSION_DENIED
+
         InstallerMode.ROOT -> failureCode == InstallFailureCode.ROOT_UNAVAILABLE
         InstallerMode.STANDARD, InstallerMode.THIRD_PARTY -> false
     }

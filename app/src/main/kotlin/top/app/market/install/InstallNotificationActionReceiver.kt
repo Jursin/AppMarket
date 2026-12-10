@@ -7,14 +7,14 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import top.app.market.domain.repository.DownloadRepository
 
-/** 处理进度通知上的用户动作（当前仅取消下载）。 */
+/** 处理进度通知上的用户动作（当前仅取消并删除下载任务）。 */
 class InstallNotificationActionReceiver : BroadcastReceiver(), KoinComponent {
     private val downloads: DownloadRepository by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_CANCEL) return
         val packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME)?.takeIf { it.isNotBlank() } ?: return
-        downloads.cancel(packageName)
+        downloads.clear(packageName)
     }
 
     companion object {

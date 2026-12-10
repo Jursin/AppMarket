@@ -21,11 +21,38 @@ import top.app.market.domain.model.install.InstallFailureCode
 import java.io.Closeable
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
 
 internal class RootBinderBridge(
     private val context: Context,
 ) {
+    suspend fun requestAuthorization() = withContext(Dispatchers.IO) {
+        val process = try {
+            ProcessBuilder("su", "-c", "exit 0").start()
+        } catch (error: Throwable) {
+            throw InstallPipelineException(
+                InstallFailureCode.ROOT_UNAVAILABLE,
+                "Unable to start su",
+                error,
+            )
+        }
+        val finished = process.waitFor(15, TimeUnit.SECONDS)
+        if (!finished) {
+            process.destroy()
+            throw InstallPipelineException(
+                InstallFailureCode.ROOT_UNAVAILABLE,
+                "Root authorization timed out",
+            )
+        }
+        if (process.exitValue() != 0) {
+            throw InstallPipelineException(
+                InstallFailureCode.ROOT_UNAVAILABLE,
+                "Root authorization was denied",
+            )
+        }
+    }
+
     suspend fun open(): RootBinderHandle = withContext(Dispatchers.IO) {
         val token = UUID.randomUUID().toString()
         val result = CompletableDeferred<IBinder>()

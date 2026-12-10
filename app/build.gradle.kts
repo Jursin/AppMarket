@@ -213,5 +213,5 @@ dependencies {
     implementation(libs.hiddenapibypass)
     implementation(libs.rikka.shizuku.api)
     implementation(libs.rikka.shizuku.provider)
-    implementation(libs.focus.api)
+    implementation(libs.dhizuku.api)
 }
