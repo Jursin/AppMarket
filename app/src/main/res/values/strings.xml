@@ -58,6 +58,7 @@
     <string name="copied_app_name">App name copied</string>
     <string name="copied_app_package">Package name copied</string>
     <string name="copied_app_version">Version copied</string>
+    <string name="copied_format">Copied: %1$s</string>
     <string name="installed_apps_user_apps">User apps</string>
     <string name="installed_apps_system_apps">System apps</string>
     <string name="installed_apps_sort_by">Sort by</string>

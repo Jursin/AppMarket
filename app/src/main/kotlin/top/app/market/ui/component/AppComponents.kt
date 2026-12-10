@@ -230,7 +230,7 @@ fun RelatedAppRow(
         AppIcon(
             url = app.icon,
             contentDescription = app.displayName,
-            size = 48.dp,
+            size = 50.dp,
         )
         Spacer(Modifier.width(8.dp))
         Box(modifier = Modifier.weight(1f)) {
@@ -332,7 +332,7 @@ fun AppRow(
                 AppIcon(
                     url = app.icon,
                     contentDescription = app.displayName,
-                    size = if (grouped) 48.dp else 52 * spSize,
+                    size = 50.dp,
                     modifier = Modifier
                         .padding(
                             start = if (grouped) 0.dp else 3 * spSize,
@@ -455,7 +455,7 @@ fun AppRow(
                     AppIcon(
                         url = app.icon,
                         contentDescription = null,
-                        size = if (grouped) 48.dp else 52 * spSize,
+                        size = 50.dp,
                     )
                 },
             ) {

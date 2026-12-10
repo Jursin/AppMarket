@@ -58,6 +58,7 @@
     <string name="copied_app_name">已复制应用名称</string>
     <string name="copied_app_package">已复制包名</string>
     <string name="copied_app_version">已复制应用版本</string>
+    <string name="copied_format">已复制%1$s</string>
     <string name="installed_apps_user_apps">用户应用</string>
     <string name="installed_apps_system_apps">系统应用</string>
     <string name="installed_apps_sort_by">排序方式</string>

@@ -373,7 +373,7 @@ private fun UpdateItemRow(
                 AppIcon(
                     url = app.icon,
                     contentDescription = app.displayName,
-                    size = 48.dp,
+                    size = 50.dp,
                 )
                 Column(Modifier.weight(1f)) {
                     Text(

@@ -485,6 +485,13 @@ private fun AppDetailContent(
     val appSizeLabel = stringResource(R.string.app_size)
     val versionLabel = stringResource(R.string.app_version)
     val updateTimeLabel = stringResource(R.string.app_update_time)
+    val copiedPackageText = stringResource(R.string.copied_app_package)
+    val copiedVersionText = stringResource(R.string.copied_app_version)
+    val copiedUpdateTimeText = stringResource(R.string.copied_format, updateTimeLabel)
+    val copiedRegistrationText = stringResource(R.string.copied_format, registrationLabel)
+    fun copyInfo(value: String, toast: String) {
+        if (uiPlatform.copyToClipboard(value)) uiPlatform.showToast(toast)
+    }
     val introduction = current.introduction.ifBlank { current.brief }
     val uriHandler = LocalUriHandler.current
     var showCommentsSheet by rememberSaveable(current.app.appId) { mutableStateOf(false) }
@@ -565,22 +572,42 @@ private fun AppDetailContent(
                     insideMargin = PaddingValues(16.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        InfoLine(packageNameLabel, current.app.packageName)
-                        InfoLine(versionLabel, current.app.versionName)
+                        InfoLine(
+                            packageNameLabel,
+                            current.app.packageName,
+                            onValueClick = {
+                                copyInfo(current.app.packageName, copiedPackageText)
+                            },
+                        )
+                        InfoLine(
+                            versionLabel,
+                            current.app.versionName,
+                            onValueClick = {
+                                copyInfo(current.app.versionName, copiedVersionText)
+                            },
+                        )
                         if (current.updateTime > 0L) {
                             val date = localDateOf(current.updateTime)
+                            val dateText = stringResource(
+                                R.string.date_full,
+                                date.year,
+                                date.month.number,
+                                date.day
+                            )
                             InfoLine(
                                 updateTimeLabel,
-                                stringResource(
-                                    R.string.date_full,
-                                    date.year,
-                                    date.month.number,
-                                    date.day
-                                ),
+                                dateText,
+                                onValueClick = { copyInfo(dateText, copiedUpdateTimeText) },
                             )
                         }
                         if (current.registrationNum.isNotBlank()) {
-                            InfoLine(registrationLabel, current.registrationNum)
+                            InfoLine(
+                                registrationLabel,
+                                current.registrationNum,
+                                onValueClick = {
+                                    copyInfo(current.registrationNum, copiedRegistrationText)
+                                },
+                            )
                         }
                         if (current.privacyUrl.isNotBlank()) {
                             InfoLine(
@@ -1278,7 +1305,6 @@ private fun IntroductionSummary(
 ) {
     var expanded by remember(text) { mutableStateOf(false) }
     var hasVisualOverflow by remember(text) { mutableStateOf(false) }
-    val showMore = !expanded && hasVisualOverflow
     val descriptionStyle = MiuixTheme.textStyles.paragraph.copy(lineHeight = 22.sp)
     Box(
         modifier = Modifier
@@ -1290,7 +1316,9 @@ private fun IntroductionSummary(
             Box(Modifier.fillMaxWidth()) {
                 Text(
                     text = text,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = if (expanded) 20.dp else 0.dp),
                     color = MiuixTheme.colorScheme.onSurface,
                     style = descriptionStyle,
                     maxLines = if (expanded) Int.MAX_VALUE else 3,
@@ -1299,27 +1327,31 @@ private fun IntroductionSummary(
                         if (!expanded) hasVisualOverflow = result.hasVisualOverflow
                     },
                 )
-                if (showMore) {
+                if (hasVisualOverflow) {
                     Row(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .height(IntrinsicSize.Min)
-                            .clickable { expanded = true },
+                            .clickable { expanded = !expanded },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            Modifier
-                                .width(58.dp)
-                                .fillMaxHeight()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        0f to Color.Transparent,
-                                        1f to surface,
+                        if (!expanded) {
+                            Box(
+                                Modifier
+                                    .width(58.dp)
+                                    .fillMaxHeight()
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            0f to Color.Transparent,
+                                            1f to surface,
+                                        ),
                                     ),
-                                ),
-                        )
+                            )
+                        }
                         Text(
-                            text = stringResource(R.string.view_more),
+                            text = stringResource(
+                                if (expanded) R.string.collapse_change_log else R.string.view_more
+                            ),
                             modifier = Modifier.background(surface),
                             color = MiuixTheme.colorScheme.primary,
                             style = descriptionStyle,
@@ -1372,7 +1404,7 @@ private fun AppDetailHeading(
             AppIcon(
                 url = detail.app.icon,
                 contentDescription = detail.app.displayName,
-                size = 96.dp,
+                size = 68.dp,
             )
         }
         Column(

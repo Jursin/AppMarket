@@ -583,7 +583,7 @@ private fun InstalledAppRow(
         AppIcon(
             url = installedAppIconUri(pkg.packageName),
             contentDescription = label,
-            size = 48.dp,
+            size = 50.dp,
         )
         Column(
             modifier = Modifier.weight(1f),

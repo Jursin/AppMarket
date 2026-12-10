@@ -149,7 +149,7 @@ private fun IgnoredAppRow(
         AppIcon(
             url = entry.icon,
             contentDescription = entry.displayName,
-            size = 48.dp,
+            size = 50.dp,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
