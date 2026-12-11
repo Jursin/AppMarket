@@ -1,6 +1,7 @@
 package top.app.market.install
 
 import top.app.market.platform.AppStrings
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -21,6 +22,8 @@ internal object InstallNotifications {
     const val ONGOING_ID = 4101
     const val PROGRESS_CHANNEL_ID = "package_install"
     const val ALERT_CHANNEL_ID = "install_alerts"
+    const val UPDATE_ALERT_CHANNEL_ID = "update_alerts"
+    const val PENDING_UPDATES_ID = 4102
 
     // 成功/下载完成态 3 秒后自动隐藏
     private const val AUTO_HIDE_MS = 3_000L
@@ -45,9 +48,22 @@ internal object InstallNotifications {
                 NotificationManager.IMPORTANCE_HIGH,
             )
         )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                UPDATE_ALERT_CHANNEL_ID,
+                AppStrings.get(R.string.update_alert_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            )
+        )
     }
 
     fun alertId(packageName: String): Int = "install_alert:$packageName".hashCode()
+
+    fun appInForeground(): Boolean {
+        val info = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(info)
+        return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    }
 
     fun preparing(context: Context): Notification =
         progressBuilder(context)
@@ -165,6 +181,23 @@ internal object InstallNotifications {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .apply { largeIcon?.let(::setLargeIcon) }
+            .build()
+    }
+
+    fun pendingUpdates(context: Context, count: Int, names: List<String>): Notification {
+        var body = names.joinToString(AppStrings.get(R.string.name_list_separator))
+        if (count > names.size) body += AppStrings.get(R.string.name_list_suffix)
+        val intent = updatesIntent(context)
+        return NotificationCompat.Builder(context, UPDATE_ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(AppStrings.get(R.string.notif_pending_updates_title, count))
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setNumber(count)
+            .setContentIntent(intent)
+            .addAction(0, AppStrings.get(R.string.notif_action_update), intent)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
             .build()
     }
 
@@ -289,6 +322,19 @@ internal object InstallNotifications {
             Intent(
                 Intent.ACTION_VIEW,
                 "market://downloads".toUri(),
+                context,
+                MainActivity::class.java,
+            ),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    private fun updatesIntent(context: Context): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            "updates".hashCode(),
+            Intent(
+                Intent.ACTION_VIEW,
+                "market://updates".toUri(),
                 context,
                 MainActivity::class.java,
             ),

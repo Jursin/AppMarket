@@ -98,6 +98,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.number
 import org.koin.compose.koinInject
 import top.app.market.R
+import top.app.market.domain.model.download.DownloadPhase
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.AppComment
 import top.app.market.domain.model.market.AppDetail
@@ -122,6 +123,7 @@ import top.app.market.ui.component.CardCornerRadius
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.LocalGlassBackdrop
 import top.app.market.ui.component.MarketScaffold
+import top.app.market.ui.component.UpdateAllProgressButton
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.RelatedAppsCard
 import top.app.market.ui.component.appOutlinedButtonBorder
@@ -1436,37 +1438,66 @@ private fun DetailActionButton(
     filled: Boolean = false,
 ) {
     val downloadState = downloadStateProvider.value
-    if (downloadState == null) {
-        if (filled) {
-            AppButton(
-                text = actionText,
-                onClick = onAction,
-                enabled = enabled && actionKind != AppActionKind.RESERVE,
-                colors = ButtonDefaults.buttonColorsPrimary(),
-                cornerRadius = cornerRadius,
-                modifier = modifier,
-            )
-        } else {
-            val neutral = actionKind == AppActionKind.OPEN || actionKind == AppActionKind.RESERVE
-            AppButton(
-                text = actionText,
-                onClick = onAction,
-                enabled = enabled && actionKind != AppActionKind.RESERVE,
-                colors = if (neutral) {
-                    ButtonDefaults.buttonColors(
-                        color = Color.Transparent,
-                        contentColor = MiuixTheme.colorScheme.onSurface,
-                    )
-                } else {
-                    appOutlinedButtonColors()
-                },
-                cornerRadius = cornerRadius,
-                modifier = modifier.appOutlinedButtonBorder(
-                    enabled && actionKind != AppActionKind.RESERVE,
-                    cornerRadius,
-                ),
-            )
+    if (filled) {
+        val active = downloadState?.phase in setOf(
+            DownloadPhase.QUEUED, DownloadPhase.DOWNLOADING, DownloadPhase.PAUSED,
+            DownloadPhase.INSTALLING, DownloadPhase.AWAITING_USER_ACTION,
+        )
+        val label = when {
+            downloadState == null -> actionText
+            downloadState.isComplete -> stringResource(R.string.install)
+            active -> when (downloadState.phase) {
+                DownloadPhase.PAUSED -> stringResource(R.string.resume)
+                DownloadPhase.INSTALLING -> stringResource(R.string.btn_installing)
+                DownloadPhase.AWAITING_USER_ACTION -> stringResource(R.string.btn_pending)
+                DownloadPhase.QUEUED -> stringResource(R.string.btn_connecting)
+                else -> downloadState.progress?.let { stringResource(R.string.btn_progress, it.toFloat()) }
+                    ?: stringResource(R.string.btn_connecting)
+            }
+            else -> actionText
         }
+        UpdateAllProgressButton(
+            label = label,
+            fraction = if (active || downloadState?.isComplete == true) {
+                (downloadState?.progress ?: 100).coerceIn(0, 100) / 100f
+            } else 0f,
+            downloading = active,
+            enabled = enabled && actionKind != AppActionKind.RESERVE,
+            onClick = {
+                when {
+                    downloadState?.isPaused == true -> onResumeDownload()
+                    downloadState?.isComplete == true -> onInstallDownloaded(packageName)
+                    downloadState != null && downloadState.phase in setOf(
+                        DownloadPhase.QUEUED, DownloadPhase.DOWNLOADING, DownloadPhase.AWAITING_USER_ACTION,
+                    ) -> onCancel(packageName)
+                    else -> onAction()
+                }
+            },
+            cornerRadius = cornerRadius,
+            modifier = modifier,
+        )
+        return
+    }
+    if (downloadState == null) {
+        val neutral = actionKind == AppActionKind.OPEN || actionKind == AppActionKind.RESERVE
+        AppButton(
+            text = actionText,
+            onClick = onAction,
+            enabled = enabled && actionKind != AppActionKind.RESERVE,
+            colors = if (neutral) {
+                ButtonDefaults.buttonColors(
+                    color = Color.Transparent,
+                    contentColor = MiuixTheme.colorScheme.onSurface,
+                )
+            } else {
+                appOutlinedButtonColors()
+            },
+            cornerRadius = cornerRadius,
+            modifier = modifier.appOutlinedButtonBorder(
+                enabled && actionKind != AppActionKind.RESERVE,
+                cornerRadius,
+            ),
+        )
     } else {
         AppActionButton(
             packageName = packageName,
@@ -1479,7 +1510,7 @@ private fun DetailActionButton(
             onInstallDownloaded = onInstallDownloaded,
             onCancel = onCancel,
             cornerRadius = cornerRadius,
-            filled = filled,
+            filled = false,
             modifier = modifier,
         )
     }

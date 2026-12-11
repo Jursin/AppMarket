@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -183,7 +184,12 @@ private data class DescendingSpAutoSize(
     }
 }
 
-private val ActionButtonInsideMargin = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
+private val ActionButtonInsideMargin = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+private val ActionButtonMinHeight = 32.dp
+
+@Composable
+private fun cardButtonTextStyle(): TextStyle =
+    MiuixTheme.textStyles.body2.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold)
 private val ActiveDownloadPhases = setOf(
     DownloadPhase.QUEUED,
     DownloadPhase.DOWNLOADING,
@@ -223,13 +229,13 @@ fun AppCompactButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: ButtonColors = appOutlinedButtonColors(),
-    minHeight: Dp = ButtonDefaults.MinHeight,
+    minHeight: Dp = ActionButtonMinHeight,
     insideMargin: PaddingValues = ActionButtonInsideMargin,
     cornerRadius: Dp = 100.dp,
     filled: Boolean = false,
     borderColor: Color = MiuixTheme.colorScheme.primary,
-    textStyle: TextStyle = MiuixTheme.textStyles.button,
-    autoSize: Boolean = false,
+    textStyle: TextStyle = cardButtonTextStyle(),
+    autoSize: Boolean = true,
 ) {
     AppButton(
         text = text,
@@ -265,12 +271,12 @@ fun AppActionButton(
     downloadState: DownloadState?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    minHeight: Dp = ButtonDefaults.MinHeight,
+    minHeight: Dp = ActionButtonMinHeight,
     insideMargin: PaddingValues = ActionButtonInsideMargin,
     cornerRadius: Dp = 100.dp,
     filled: Boolean = false,
-    textStyle: TextStyle = MiuixTheme.textStyles.button,
-    autoSize: Boolean = false,
+    textStyle: TextStyle = cardButtonTextStyle(),
+    autoSize: Boolean = true,
     onAction: () -> Unit,
     onResumeDownload: () -> Unit,
     onInstallDownloaded: (String) -> Unit,
@@ -298,9 +304,12 @@ fun AppActionButton(
         DownloadProgressButton(
             label = when (downloadState.phase) {
                 DownloadPhase.PAUSED -> stringResource(R.string.resume)
-                DownloadPhase.INSTALLING -> stringResource(R.string.installing_short)
-                DownloadPhase.AWAITING_USER_ACTION -> stringResource(R.string.waiting_install_confirmation)
-                else -> percent?.let { "$it%" } ?: stringResource(R.string.downloading_short)
+                DownloadPhase.INSTALLING -> stringResource(R.string.btn_installing)
+                DownloadPhase.AWAITING_USER_ACTION -> stringResource(R.string.btn_pending)
+                DownloadPhase.QUEUED -> stringResource(R.string.btn_connecting)
+                else -> percent
+                    ?.let { stringResource(R.string.btn_progress, it.toFloat()) }
+                    ?: stringResource(R.string.btn_connecting)
             },
             fraction = (percent ?: 0).coerceIn(0, 100) / 100f,
             onClick = {
@@ -355,11 +364,11 @@ fun DownloadProgressButton(
     label: String,
     fraction: Float,
     modifier: Modifier = Modifier,
-    minHeight: Dp = ButtonDefaults.MinHeight,
+    minHeight: Dp = ActionButtonMinHeight,
     insideMargin: PaddingValues = ActionButtonInsideMargin,
     cornerRadius: Dp = 100.dp,
-    textStyle: TextStyle = MiuixTheme.textStyles.button,
-    autoSize: Boolean = false,
+    textStyle: TextStyle = cardButtonTextStyle(),
+    autoSize: Boolean = true,
     onClick: () -> Unit,
 ) {
     val primary = MiuixTheme.colorScheme.primary
@@ -382,6 +391,7 @@ fun DownloadProgressButton(
             .widthIn(min = ButtonDefaults.MinWidth)
             .heightIn(min = minHeight)
             .squircleSurface(color = base, cornerRadius = cornerRadius)
+            .squircleClip(cornerRadius)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -419,6 +429,7 @@ fun DownloadProgressButton(
                 autoSize = autoSize,
             )
         }
+        Box(Modifier.matchParentSize().squircleBorder(width = 1.dp, color = primary, cornerRadius = cornerRadius))
     }
 }
 
@@ -429,23 +440,18 @@ fun UpdateAllProgressButton(
     downloading: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     minHeight: Dp = ButtonDefaults.MinHeight,
     cornerRadius: Dp = 100.dp,
 ) {
     val primary = MiuixTheme.colorScheme.primary
-    val base = opaqueTintedContainerColor()
+    val base = if (downloading) opaqueTintedContainerColor() else primary
     val baseTextColor = if (downloading) {
-        contrastColor(
-            foreground = primary,
-            background = base.compositeOver(MiuixTheme.colorScheme.surface),
-        )
+        contrastColor(foreground = primary, background = base.compositeOver(MiuixTheme.colorScheme.surface))
     } else {
-        primary
+        contrastColor(foreground = MiuixTheme.colorScheme.onPrimary, background = primary)
     }
-    val fillTextColor = contrastColor(
-        foreground = MiuixTheme.colorScheme.onPrimary,
-        background = primary,
-    )
+    val fillTextColor = contrastColor(foreground = MiuixTheme.colorScheme.onPrimary, background = primary)
     val animatedFraction = animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 300),
@@ -457,28 +463,27 @@ fun UpdateAllProgressButton(
             .heightIn(min = minHeight)
             .squircleSurface(color = base, cornerRadius = cornerRadius)
             .squircleClip(cornerRadius)
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .squircleClip(cornerRadius)
-                .drawBehind {
-                    val filledWidth = size.width * animatedFraction.value
-                    if (filledWidth > 0f) drawRect(color = primary, size = Size(filledWidth, size.height))
-                },
-        )
         Text(
             text = label,
             color = baseTextColor,
-            modifier = Modifier.padding(PaddingValues(horizontal = 16.dp, vertical = 6.dp)),
+            modifier = Modifier.padding(ActionButtonInsideMargin),
             style = MiuixTheme.textStyles.button,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
         )
         if (downloading) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .drawBehind {
+                        val filledWidth = size.width * animatedFraction.value
+                        if (filledWidth > 0f) drawRect(color = primary, size = Size(filledWidth, size.height))
+                    },
+            )
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -492,7 +497,7 @@ fun UpdateAllProgressButton(
                 Text(
                     text = label,
                     color = fillTextColor,
-                    modifier = Modifier.padding(PaddingValues(horizontal = 16.dp, vertical = 6.dp)),
+                    modifier = Modifier.padding(ActionButtonInsideMargin),
                     style = MiuixTheme.textStyles.button,
                     maxLines = 1,
                     softWrap = false,

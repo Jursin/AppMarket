@@ -25,12 +25,14 @@ import top.app.market.domain.model.theme.ThemeColorMode
 import top.app.market.domain.repository.ThemePreferencesRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.platform.AndroidPermissionCoordinator
+import top.app.market.platform.UpdateCheckSignals
 
 class MainActivity : ComponentActivity(), KoinComponent {
 
     private val externalDetailRequest = MutableStateFlow<ExternalDetailRequest?>(null)
     private val externalSearchKeyword = MutableStateFlow<String?>(null)
     private val externalDownloadsRequest = MutableStateFlow(false)
+    private val externalUpdatesRequest = MutableStateFlow(false)
     private val permissions: AndroidPermissionCoordinator by inject()
     private val updatePreferences: UpdatePreferencesRepository by inject()
     private val themePreferences: ThemePreferencesRepository by inject()
@@ -73,6 +75,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
             val detailRequest by externalDetailRequest.collectAsState()
             val searchKeyword by externalSearchKeyword.collectAsState()
             val downloadsRequest by externalDownloadsRequest.collectAsState()
+            val updatesRequest by externalUpdatesRequest.collectAsState()
             val preferencesReady by updatePreferences.initialized.collectAsState()
             val themePreferencesReady by themePreferences.initialized.collectAsState()
             if (preferencesReady && themePreferencesReady) {
@@ -92,6 +95,8 @@ class MainActivity : ComponentActivity(), KoinComponent {
                     },
                     externalOpenDownloads = downloadsRequest,
                     onExternalDownloadsConsumed = { externalDownloadsRequest.value = false },
+                    externalOpenUpdates = updatesRequest,
+                    onExternalUpdatesConsumed = { externalUpdatesRequest.value = false },
                 )
                 SideEffect { contentReady = true }
             }
@@ -107,6 +112,10 @@ class MainActivity : ComponentActivity(), KoinComponent {
     private fun consumeExternalIntent(intent: Intent?) {
         if (intent.isDownloadsRequest()) {
             externalDownloadsRequest.value = true
+            return
+        }
+        if (intent.isUpdatesRequest()) {
+            externalUpdatesRequest.value = true
             return
         }
         val keyword = intent.searchKeyword()
@@ -140,9 +149,17 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 uri.host.orEmpty().lowercase() == "downloads"
     }
 
+    private fun Intent?.isUpdatesRequest(): Boolean {
+        if (this?.action != Intent.ACTION_VIEW) return false
+        val uri = data ?: return false
+        return uri.scheme.orEmpty().lowercase() in setOf("market", "mimarket") &&
+                uri.host.orEmpty().lowercase() == "updates"
+    }
+
     override fun onResume() {
         super.onResume()
         permissions.checkInstalledAppsOnResume()
+        UpdateCheckSignals.notifyForeground()
     }
 
     override fun onDestroy() {

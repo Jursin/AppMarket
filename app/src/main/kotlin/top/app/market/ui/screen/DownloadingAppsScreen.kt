@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -227,14 +228,17 @@ private fun DownloadingAppRow(
                     overflow = TextOverflow.Ellipsis,
                     style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
                 )
-                Row(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(18.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
                     Text(
                         text = statusText(state),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MiuixTheme.textStyles.footnote2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.weight(1f).alignByBaseline(),
+                        modifier = Modifier.weight(1f),
                     )
                     if (sizeText.isNotBlank()) {
                         Text(
@@ -242,12 +246,14 @@ private fun DownloadingAppRow(
                             maxLines = 1,
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.alignByBaseline(),
                         )
                     }
                 }
                 LinearProgressIndicator(
-                    progress = { (state.progress ?: 0).coerceIn(0, 100) / 100f },
+                    progress = {
+                        if (state.phase in SettledProgressPhases) 1f
+                        else (state.progress ?: 0).coerceIn(0, 100) / 100f
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -267,14 +273,18 @@ private fun DownloadingAppRow(
                 )
             }
             val showInstall = state.isComplete
+            val installing = state.phase == DownloadPhase.INSTALLING
             val downloading = state.phase == DownloadPhase.DOWNLOADING
             val buttonText = when {
                 showInstall -> stringResource(R.string.install)
                 state.isPaused -> stringResource(R.string.resume)
-                downloading -> state.progress?.let { "$it%" }
-                    ?: stringResource(R.string.notif_phase_short_queued)
+                installing -> stringResource(R.string.btn_installing)
+                downloading -> state.progress
+                    ?.let { stringResource(R.string.btn_progress, it.toFloat()) }
+                    ?: stringResource(R.string.btn_connecting)
 
-                else -> stringResource(R.string.notif_phase_short_queued)
+                state.phase == DownloadPhase.AWAITING_USER_ACTION -> stringResource(R.string.btn_pending)
+                else -> stringResource(R.string.btn_connecting)
             }
             val onButtonClick = {
                 when {
@@ -283,24 +293,18 @@ private fun DownloadingAppRow(
                     else -> onPause(state.packageName)
                 }
             }
-            if (downloading) {
+            if (installing || downloading) {
                 DownloadProgressButton(
                     label = buttonText,
-                    fraction = (state.progress ?: 0) / 100f,
+                    fraction = if (installing) 1f else (state.progress ?: 0).coerceIn(0, 100) / 100f,
                     onClick = onButtonClick,
                     modifier = Modifier.width(64.dp),
-                    minHeight = 32.dp,
-                    textStyle = MiuixTheme.textStyles.body2,
-                    autoSize = true,
                 )
             } else {
                 AppCompactButton(
                     text = buttonText,
                     onClick = onButtonClick,
                     modifier = Modifier.width(64.dp),
-                    minHeight = 32.dp,
-                    textStyle = MiuixTheme.textStyles.body2,
-                    autoSize = true,
                 )
             }
         }
@@ -376,3 +380,9 @@ private fun DownloadAllFloatingButton(
         modifier = modifier,
     )
 }
+
+private val SettledProgressPhases = setOf(
+    DownloadPhase.INSTALLING,
+    DownloadPhase.AWAITING_USER_ACTION,
+    DownloadPhase.DOWNLOADED,
+)

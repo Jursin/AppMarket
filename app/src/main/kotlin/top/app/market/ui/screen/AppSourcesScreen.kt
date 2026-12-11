@@ -15,7 +15,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.app.market.R
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.preference.FDroidMirror
-import top.app.market.ui.component.CardSegmentContainer
+import top.app.market.ui.component.CardItem
+import top.app.market.ui.component.groupedCardItems
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.blur.rememberBlurBackdrop
@@ -59,66 +60,63 @@ fun AppSourcesScreen(
                 bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
             ),
         ) {
-            item(key = "category-source") {
-                val options = AppSource.CategorySources
-                CardSegmentContainer(isFirst = true, isLast = false) {
-                    GlassDropdownPreference(
-                        backdrop = backdrop,
-                        title = stringResource(R.string.category_source),
-                        summary = stringResource(R.string.category_source_summary),
-                        items = options.map { appSourceLabel(it) },
-                        selectedIndex = options.indexOf(categorySource).coerceAtLeast(0),
-                        onSelectedIndexChange = { viewModel.setCategorySource(options[it]) },
-                    )
-                }
-            }
-            if (appManagementSupported) {
-                item(key = "update-source") {
-                    val options = AppSource.entries.filter { it.capabilities.supportsUpdates }
-                    CardSegmentContainer(isFirst = false, isLast = false) {
+            groupedCardItems(
+                keyPrefix = "appSources",
+                items = buildList {
+                    add(CardItem("category-source") {
+                        val options = AppSource.CategorySources
                         GlassDropdownPreference(
                             backdrop = backdrop,
-                            title = stringResource(R.string.update_source),
-                            summary = stringResource(R.string.update_source_summary),
+                            title = stringResource(R.string.category_source),
+                            summary = stringResource(R.string.category_source_summary),
                             items = options.map { appSourceLabel(it) },
-                            selectedIndex = options.indexOf(selectedUpdateSource).coerceAtLeast(0),
-                            onSelectedIndexChange = { viewModel.setUpdateSource(options[it]) },
+                            selectedIndex = options.indexOf(categorySource).coerceAtLeast(0),
+                            onSelectedIndexChange = { viewModel.setCategorySource(options[it]) },
                         )
+                    })
+                    if (appManagementSupported) {
+                        add(CardItem("update-source") {
+                            val options = AppSource.entries.filter { it.capabilities.supportsUpdates }
+                            GlassDropdownPreference(
+                                backdrop = backdrop,
+                                title = stringResource(R.string.update_source),
+                                summary = stringResource(R.string.update_source_summary),
+                                items = options.map { appSourceLabel(it) },
+                                selectedIndex = options.indexOf(selectedUpdateSource).coerceAtLeast(0),
+                                onSelectedIndexChange = { viewModel.setUpdateSource(options[it]) },
+                            )
+                        })
                     }
-                }
-            }
-            item(key = "search-sources") {
-                val options = AppSource.entries
-                CardSegmentContainer(isFirst = !appManagementSupported, isLast = !showMirror) {
-                    GlassDropdownPreference(
-                        backdrop = backdrop,
-                        title = stringResource(R.string.search_sources),
-                        summary = stringResource(R.string.search_sources_summary),
-                        items = options.map { appSourceLabel(it) },
-                        selectedIndex = options.indexOf(selectedSource).coerceAtLeast(0),
-                        onSelectedIndexChange = { viewModel.setSearchSource(options[it]) },
-                    )
-                }
-            }
-            if (showMirror) {
-                item(key = "fdroid-mirror") {
-                    val options = FDroidMirror.entries
-                    CardSegmentContainer(isFirst = false, isLast = true) {
+                    add(CardItem("search-sources") {
+                        val options = AppSource.entries
                         GlassDropdownPreference(
                             backdrop = backdrop,
-                            title = stringResource(R.string.fdroid_mirror),
-                            summary = stringResource(R.string.fdroid_mirror_summary),
-                            items = listOf(
-                                stringResource(R.string.fdroid_mirror_nju),
-                                stringResource(R.string.fdroid_mirror_tuna),
-                                stringResource(R.string.fdroid_mirror_official),
-                            ),
-                            selectedIndex = options.indexOf(fdroidMirror).coerceAtLeast(0),
-                            onSelectedIndexChange = { viewModel.setFDroidMirror(options[it]) },
+                            title = stringResource(R.string.search_sources),
+                            summary = stringResource(R.string.search_sources_summary),
+                            items = options.map { appSourceLabel(it) },
+                            selectedIndex = options.indexOf(selectedSource).coerceAtLeast(0),
+                            onSelectedIndexChange = { viewModel.setSearchSource(options[it]) },
                         )
+                    })
+                    if (showMirror) {
+                        add(CardItem("fdroid-mirror") {
+                            val options = FDroidMirror.entries
+                            GlassDropdownPreference(
+                                backdrop = backdrop,
+                                title = stringResource(R.string.fdroid_mirror),
+                                summary = stringResource(R.string.fdroid_mirror_summary),
+                                items = listOf(
+                                    stringResource(R.string.fdroid_mirror_nju),
+                                    stringResource(R.string.fdroid_mirror_tuna),
+                                    stringResource(R.string.fdroid_mirror_official),
+                                ),
+                                selectedIndex = options.indexOf(fdroidMirror).coerceAtLeast(0),
+                                onSelectedIndexChange = { viewModel.setFDroidMirror(options[it]) },
+                            )
+                        })
                     }
-                }
-            }
+                },
+            )
         }
     }
 }

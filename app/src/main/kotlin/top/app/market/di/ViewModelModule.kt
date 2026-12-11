@@ -18,7 +18,7 @@ import top.app.market.viewmodel.UpdateHistoryViewModel
 import top.app.market.viewmodel.UpdatesViewModel
 
 val viewModelModule = module {
-    single { AppDetailPreloadManager(get(), get()) }
+    single { AppDetailPreloadManager(get()) }
     viewModelOf(::UpdatesViewModel)
     viewModelOf(::ThemeSettingsViewModel)
     viewModelOf(::UpdateHistoryViewModel)

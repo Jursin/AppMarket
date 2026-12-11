@@ -113,6 +113,7 @@ private fun LazyListScope.ignoredSection(
     onRestore: (IgnoredUpdate) -> Unit,
     isFirst: Boolean = false,
 ) {
+    if (entries.isEmpty()) return
     item(key = "title-$title") {
         SectionTitle(text = title, topPadding = if (isFirst) 0.dp else 20.dp)
     }

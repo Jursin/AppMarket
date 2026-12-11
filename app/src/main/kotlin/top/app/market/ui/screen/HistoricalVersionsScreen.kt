@@ -35,6 +35,7 @@ import top.app.market.domain.model.download.DownloadTaskKey
 import top.app.market.domain.model.market.HistoricalVersion
 import top.app.market.ui.component.AppCompactButton
 import top.app.market.ui.component.CardSegmentContainer
+import top.app.market.ui.component.DownloadProgressButton
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
@@ -184,24 +185,35 @@ private fun HistoricalVersionRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        AppCompactButton(
-            text = when {
-                downloadState?.isComplete == true -> stringResource(R.string.download_finished)
-                downloadState?.phase == DownloadPhase.AWAITING_USER_ACTION -> {
-                    stringResource(R.string.waiting_install_confirmation)
-                }
+        val inTransfer = downloadState?.phase in ActiveHistoricalTransferPhases
+        val buttonText = when {
+            downloadState?.isComplete == true -> stringResource(R.string.download_finished)
+            downloadState?.phase == DownloadPhase.AWAITING_USER_ACTION -> stringResource(R.string.btn_pending)
+            downloadState?.phase == DownloadPhase.QUEUED -> stringResource(R.string.btn_connecting)
+            downloadState?.phase == DownloadPhase.INSTALLING -> stringResource(R.string.btn_installing)
+            inTransfer -> downloadState?.progress
+                ?.let { stringResource(R.string.btn_progress, it.toFloat()) }
+                ?: stringResource(R.string.btn_connecting)
 
-                downloadState?.phase == DownloadPhase.INSTALLING -> stringResource(R.string.installing_short)
-                downloadState?.phase in ActiveHistoricalTransferPhases -> stringResource(R.string.downloading_short)
-                downloadState?.phase == DownloadPhase.PAUSED -> stringResource(R.string.resume)
-                else -> stringResource(R.string.download)
-            },
-            onClick = {
-                if (downloadState?.phase in ActiveHistoricalTransferPhases) onPause()
-                else onDownload()
-            },
-            enabled = historicalDownloadButtonEnabled(downloadState),
-        )
+            downloadState?.phase == DownloadPhase.PAUSED -> stringResource(R.string.resume)
+            else -> stringResource(R.string.download)
+        }
+        val onButtonClick = {
+            if (inTransfer) onPause() else onDownload()
+        }
+        if (inTransfer && downloadState != null) {
+            DownloadProgressButton(
+                label = buttonText,
+                fraction = (downloadState.progress ?: 0).coerceIn(0, 100) / 100f,
+                onClick = onButtonClick,
+            )
+        } else {
+            AppCompactButton(
+                text = buttonText,
+                onClick = onButtonClick,
+                enabled = historicalDownloadButtonEnabled(downloadState),
+            )
+        }
     }
 }
 

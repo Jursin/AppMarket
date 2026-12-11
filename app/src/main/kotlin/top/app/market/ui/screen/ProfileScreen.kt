@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,7 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.app.market.R
 import top.app.market.ui.component.CardCornerRadius
-import top.app.market.ui.component.CardSegmentContainer
+import top.app.market.ui.component.CardItem
+import top.app.market.ui.component.groupedCardItems
 import top.app.market.ui.component.MainTabScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.navigation.Route
@@ -59,6 +62,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 fun ProfileTab(
     updatesViewModel: UpdatesViewModel,
     bottomPadding: Dp,
+    scrollToTopTrigger: Int = 0,
     appManagementSupported: Boolean = true,
     installationSupported: Boolean = true,
     onNavigateUpdates: () -> Unit,
@@ -72,11 +76,16 @@ fun ProfileTab(
 ) {
     val updatesState by updatesViewModel.uiState.collectAsStateWithLifecycle()
     val updateCount = updatesState.updates.size
+    val listState = rememberLazyListState()
+    LaunchedEffect(scrollToTopTrigger) {
+        if (scrollToTopTrigger > 0) listState.animateScrollToItem(0)
+    }
 
     MainTabScaffold(
         title = stringResource(R.string.nav_profile),
     ) { topPadding, backdropModifier, scrollBehavior ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().then(backdropModifier).scrollEndHaptic()
                 .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -156,50 +165,51 @@ fun ProfileTab(
                     }
                 }
             }
-            item(key = "sources") {
-                CardSegmentContainer(isFirst = true, isLast = false) {
-                    ArrowPreference(
-                        title = stringResource(R.string.profile_sources),
-                        onClick = onNavigateSources,
-                    )
-                }
-            }
-            if (appManagementSupported) {
-                item(key = "update-settings") {
-                    CardSegmentContainer(isFirst = false, isLast = false) {
+            groupedCardItems(
+                keyPrefix = "profileSettings",
+                items = buildList {
+                    add(CardItem("sources") {
                         ArrowPreference(
-                            title = stringResource(R.string.update_settings),
+                            title = stringResource(R.string.profile_sources),
+                            onClick = onNavigateSources,
+                        )
+                    })
+                    if (appManagementSupported) {
+                        add(CardItem("update-settings") {
+                            ArrowPreference(
+                                title = stringResource(R.string.update_settings),
                                 onClick = onNavigateUpdateSettings,
-                        )
+                            )
+                        })
                     }
-                }
-            }
-            if (installationSupported) {
-                item(key = "installer") {
-                    CardSegmentContainer(isFirst = false, isLast = false) {
-                        ArrowPreference(
-                            title = stringResource(R.string.installer_section),
+                    if (installationSupported) {
+                        add(CardItem("installer") {
+                            ArrowPreference(
+                                title = stringResource(R.string.installer_section),
                                 onClick = onNavigateInstaller,
-                        )
+                            )
+                        })
                     }
-                }
-            }
-            item(key = "appearance") {
-                CardSegmentContainer(isFirst = false, isLast = true) {
-                    ArrowPreference(
-                        title = stringResource(R.string.theme),
-                        onClick = onNavigateAppearance,
-                    )
-                }
-            }
-            item(key = "about") {
-                CardSegmentContainer(isFirst = true, isLast = true, modifier = Modifier.padding(top = 12.dp)) {
-                    ArrowPreference(
-                        title = stringResource(R.string.about),
-                        onClick = onNavigateAbout,
-                    )
-                }
-            }
+                    add(CardItem("appearance") {
+                        ArrowPreference(
+                            title = stringResource(R.string.theme),
+                            onClick = onNavigateAppearance,
+                        )
+                    })
+                },
+            )
+            groupedCardItems(
+                keyPrefix = "profileAbout",
+                outerTopPadding = 12.dp,
+                items = listOf(
+                    CardItem("about") {
+                        ArrowPreference(
+                            title = stringResource(R.string.about),
+                            onClick = onNavigateAbout,
+                        )
+                    },
+                ),
+            )
         }
     }
 }

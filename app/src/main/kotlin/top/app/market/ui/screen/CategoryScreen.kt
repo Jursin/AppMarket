@@ -71,6 +71,7 @@ fun CategoryTab(
     onOpenDetail: (MarketAppInfo) -> Unit,
     onOpenDownloads: () -> Unit,
     isCurrentPage: Boolean = true,
+    scrollToTopTrigger: Int = 0,
 ) {
     val sections by viewModel.sectionStates.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
@@ -117,6 +118,9 @@ fun CategoryTab(
     }
     LaunchedEffect(state.epoch, selection) {
         if (state.epoch > 0) listState.scrollToItem(0)
+    }
+    LaunchedEffect(scrollToTopTrigger) {
+        if (scrollToTopTrigger > 0) listState.animateScrollToItem(0)
     }
 
     val installText = installActionText()

@@ -11,7 +11,6 @@ import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.repository.MarketSourceRepository
-import top.app.market.domain.repository.UpdatePreferencesRepository
 import kotlin.time.Clock
 
 private const val MAX_PREVIEW_ENTRIES = 24
@@ -33,7 +32,6 @@ private data class CachedDetailEntry(
 
 class AppDetailPreloadManager(
     private val sources: MarketSourceRepository,
-    private val prefs: UpdatePreferencesRepository,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
@@ -75,7 +73,7 @@ class AppDetailPreloadManager(
     }
 
     fun prefetchVisible(apps: List<MarketAppInfo>) {
-        if (!prefs.prefetchAppDetails.value || apps.isEmpty()) return
+        if (apps.isEmpty()) return
         val candidates = apps.asSequence()
             .filter { it.source.capabilities.supportsBackgroundPrefetch }
             .filter { it.packageName.isNotBlank() || it.appId > 0L }
@@ -95,7 +93,6 @@ class AppDetailPreloadManager(
             scope.launch {
                 try {
                     semaphore.withPermit {
-                        if (!prefs.prefetchAppDetails.value) return@withPermit
                         val detail = sources.appDetail(
                             source = app.source,
                             appId = app.appId,

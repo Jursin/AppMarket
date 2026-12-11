@@ -293,9 +293,10 @@ class SearchViewModel(
         else -> sources.search(source, keyword, page)
     }
 
-    /** 小米在前，让合并结果保持主源的相关性排序。 */
     private fun orderedApps(fetched: Map<AppSource, Result<SearchPage>>): List<MarketAppInfo> =
-        AppSource.entries.flatMap { fetched[it]?.getOrNull()?.items.orEmpty() }
+        AppSource.entries
+            .flatMap { fetched[it]?.getOrNull()?.items.orEmpty() }
+            .filterNot(MarketAppInfo::isAd)
 
     private fun pagingOf(
         fetched: Map<AppSource, Result<SearchPage>>,

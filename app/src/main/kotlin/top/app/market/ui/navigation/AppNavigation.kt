@@ -75,6 +75,8 @@ fun AppNavigation(
     onExternalSearchConsumed: (String) -> Unit = {},
     externalOpenDownloads: Boolean = false,
     onExternalDownloadsConsumed: () -> Unit = {},
+    externalOpenUpdates: Boolean = false,
+    onExternalUpdatesConsumed: () -> Unit = {},
 ) {
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
@@ -107,6 +109,14 @@ fun AppNavigation(
             navigator.push(Route.DownloadingApps)
         }
         onExternalDownloadsConsumed()
+    }
+
+    LaunchedEffect(externalOpenUpdates) {
+        if (!externalOpenUpdates) return@LaunchedEffect
+        if (navigator.current() != Route.AppUpdates) {
+            navigator.push(Route.AppUpdates)
+        }
+        onExternalUpdatesConsumed()
     }
 
     CompositionLocalProvider(LocalNavigator provides navigator) {

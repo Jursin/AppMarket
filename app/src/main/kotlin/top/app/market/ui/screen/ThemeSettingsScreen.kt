@@ -32,8 +32,10 @@ import top.app.market.domain.model.theme.ThemePaletteStyle
 import top.app.market.domain.repository.ThemePreferencesRepository
 import top.app.market.platform.isBlurSettingSupported
 import top.app.market.platform.isPredictiveBackSupported
+import top.app.market.ui.component.CardItem
 import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.MarketScaffold
+import top.app.market.ui.component.groupedCardItems
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.SectionTitle
 import top.app.market.ui.component.blur.rememberBlurBackdrop
@@ -205,30 +207,31 @@ private fun ThemeSettingsContent(
             item(key = "section-interface") {
                 SectionTitle(text = stringResource(R.string.theme_section_interface))
             }
-            if (blurSupported) {
-                item(key = "blur") {
-                    CardSegmentContainer(isFirst = true, isLast = !predictiveBackSupported) {
-                        SwitchPreference(
-                            title = stringResource(R.string.theme_enable_blur),
-                            summary = stringResource(R.string.theme_enable_blur_summary),
-                            checked = state.enableBlur,
-                            onCheckedChange = onEnableBlur,
-                        )
+            groupedCardItems(
+                keyPrefix = "themeInterface",
+                items = buildList {
+                    if (blurSupported) {
+                        add(CardItem("blur") {
+                            SwitchPreference(
+                                title = stringResource(R.string.theme_enable_blur),
+                                summary = stringResource(R.string.theme_enable_blur_summary),
+                                checked = state.enableBlur,
+                                onCheckedChange = onEnableBlur,
+                            )
+                        })
                     }
-                }
-            }
-            if (predictiveBackSupported) {
-                item(key = "predictive-back") {
-                    CardSegmentContainer(isFirst = !blurSupported, isLast = true) {
-                        SwitchPreference(
-                            title = stringResource(R.string.theme_predictive_back),
-                            summary = stringResource(R.string.theme_predictive_back_summary),
-                            checked = state.enablePredictiveBack,
-                            onCheckedChange = onEnablePredictiveBack,
-                        )
+                    if (predictiveBackSupported) {
+                        add(CardItem("predictive-back") {
+                            SwitchPreference(
+                                title = stringResource(R.string.theme_predictive_back),
+                                summary = stringResource(R.string.theme_predictive_back_summary),
+                                checked = state.enablePredictiveBack,
+                                onCheckedChange = onEnablePredictiveBack,
+                            )
+                        })
                     }
-                }
-            }
+                },
+            )
         }
     }
 }

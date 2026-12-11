@@ -12,7 +12,7 @@ object UpdatePreferenceKeys {
     val ShowAppComments = BooleanPreferenceKey(NS, "show_app_comments")
     val ShowSameDeveloper = BooleanPreferenceKey(NS, "show_same_developer")
     val ShowPromotions = BooleanPreferenceKey(NS, "show_promotions")
-    val PrefetchAppDetails = BooleanPreferenceKey(NS, "prefetch_app_details", true)
+    val BackgroundCheckIntervalHours = StringPreferenceKey(NS, "background_check_interval_hours")
     val SearchSources = StringPreferenceKey(NS, "search_sources")
     val CategorySource = StringPreferenceKey(NS, "category_source")
     val UpdateSource = StringPreferenceKey(NS, "update_source")

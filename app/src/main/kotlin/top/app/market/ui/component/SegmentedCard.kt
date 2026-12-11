@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -49,5 +50,36 @@ fun CardSegmentContainer(
                 .then(surfaceModifier),
             content = content,
         )
+    }
+}
+
+class CardItem(
+    val key: String,
+    val content: @Composable ColumnScope.() -> Unit,
+)
+
+fun LazyListScope.groupedCardItems(
+    keyPrefix: String,
+    items: List<CardItem>,
+    horizontalPadding: Dp = 12.dp,
+    outerTopPadding: Dp = 0.dp,
+    outerBottomPadding: Dp = 0.dp,
+    contentType: Any? = "card_segment",
+) {
+    if (items.isEmpty()) return
+    val lastIndex = items.lastIndex
+    items.forEachIndexed { index, cardItem ->
+        item(key = "$keyPrefix:${cardItem.key}", contentType = contentType) {
+            CardSegmentContainer(
+                isFirst = index == 0,
+                isLast = index == lastIndex,
+                modifier = Modifier.padding(
+                    top = if (index == 0) outerTopPadding else 0.dp,
+                    bottom = if (index == lastIndex) outerBottomPadding else 0.dp,
+                ),
+                horizontalPadding = horizontalPadding,
+                content = cardItem.content,
+            )
+        }
     }
 }

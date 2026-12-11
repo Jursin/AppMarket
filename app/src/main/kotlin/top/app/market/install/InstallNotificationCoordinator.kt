@@ -2,7 +2,6 @@ package top.app.market.install
 
 import top.app.market.platform.AppStrings
 import android.annotation.SuppressLint
-import android.app.ActivityManager
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
@@ -104,7 +103,7 @@ internal class InstallNotificationCoordinator(
     suspend fun handleUserConfirmation(packageName: String, displayName: String, confirmIntent: Intent?): Boolean {
         confirmIntent?.let { confirmIntents[packageName] = it }
         val autoLaunch = runCatching { preferences.autoLaunchConfirmUi() }.getOrDefault(true)
-        if (autoLaunch && confirmIntent != null && appInForeground()) {
+        if (autoLaunch && confirmIntent != null && InstallNotifications.appInForeground()) {
             val launched = runCatching {
                 context.startActivity(Intent(confirmIntent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }.isSuccess
@@ -177,7 +176,7 @@ internal class InstallNotificationCoordinator(
         confirmIntents.remove(packageName)
         userAborted.remove(packageName)
         cancelAlert(packageName)
-        if (appInForeground()) return
+        if (InstallNotifications.appInForeground()) return
         val icon = icons.installedIcon(packageName) ?: icons.remoteIcon(task.icon)
         postAlert(
             packageName = packageName,
@@ -196,7 +195,7 @@ internal class InstallNotificationCoordinator(
             cancelAlert(state.packageName)
             return
         }
-        if (appInForeground()) {
+        if (InstallNotifications.appInForeground()) {
             cancelAlert(state.packageName)
             return
         }
@@ -326,12 +325,6 @@ internal class InstallNotificationCoordinator(
 
     private fun cancelAlert(packageName: String) {
         notificationManager.cancel(InstallNotifications.alertId(packageName))
-    }
-
-    private fun appInForeground(): Boolean {
-        val info = ActivityManager.RunningAppProcessInfo()
-        ActivityManager.getMyMemoryState(info)
-        return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
 
     private companion object {

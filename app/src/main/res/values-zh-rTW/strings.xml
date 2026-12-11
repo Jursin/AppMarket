@@ -17,6 +17,11 @@
     <string name="notif_install_failed">安裝失敗</string>
     <string name="notif_action_open">開啟</string>
     <string name="notif_action_cancel">取消</string>
+    <string name="notif_action_update">更新</string>
+    <string name="update_alert_channel_name">應用程式更新提醒</string>
+    <string name="notif_pending_updates_title">%1$d 款應用程式有新版本！</string>
+    <string name="name_list_separator">、</string>
+    <string name="name_list_suffix">等</string>
     <string name="nav_games">遊戲</string>
     <string name="nav_apps">應用程式</string>
     <string name="nav_search">搜尋</string>
@@ -29,6 +34,10 @@
     <string name="restore">還原</string>
     <string name="view_more">更多</string>
     <string name="install">安裝</string>
+    <string name="btn_connecting">連線中</string>
+    <string name="btn_installing">安裝中</string>
+    <string name="btn_pending">等待中</string>
+    <string name="btn_progress">%1$.1f%%</string>
     <string name="download">下載</string>
     <string name="update">更新</string>
     <string name="open">開啟</string>
@@ -47,6 +56,9 @@
     <string name="updating_progress">正在更新 %1$d/%2$d</string>
     <string name="show_system_apps">顯示系統應用程式</string>
     <string name="show_system_apps_summary">在可更新列表中包含系統應用程式</string>
+    <string name="background_check_interval">背景檢查更新</string>
+    <string name="background_check_never">從不</string>
+    <string name="background_check_every_hours">每 %1$d 小時</string>
     <string name="no_updates">所有應用程式均為最新版本</string>
     <string name="update_check_failed">檢查更新失敗</string>
     <string name="go_to_settings">前往授權</string>
@@ -279,8 +291,6 @@
     <string name="installer_delete_after_install">安裝完成刪除安裝包</string>
     <string name="installer_delete_after_install_summary">僅在安裝成功後刪除 Download 中的安裝包</string>
     <string name="app_detail">應用程式詳情</string>
-    <string name="prefetch_app_details">預載入應用程式詳情</string>
-    <string name="prefetch_app_details_summary">瀏覽列表時提前快取可見應用程式的詳情，加快開啟速度</string>
     <string name="preview">預覽</string>
     <string name="video_play">播放影片</string>
     <string name="video_pause">暫停</string>

@@ -107,6 +107,9 @@ fun UpdatesScreen(
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
+    // 进入应用更新页时检查更新（前台固定节流）
+    LaunchedEffect(Unit) { viewModel.refreshForegroundIfDue() }
+
     val updatesByKey = remember(state.updates) { state.updates.associateBy { it.packageName as Any } }
     LaunchedEffect(listState, updatesByKey) {
         if (updatesByKey.isEmpty()) return@LaunchedEffect
@@ -541,9 +544,6 @@ private fun UpdateItemRow(
                 actionText = actionText,
                 actionKind = AppActionKind.UPDATE,
                 downloadState = downloadState,
-                minHeight = 32.dp,
-                textStyle = MiuixTheme.textStyles.body2,
-                autoSize = true,
                 onAction = onAction,
                 onResumeDownload = onAction,
                 onInstallDownloaded = onInstallDownloaded,

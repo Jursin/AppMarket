@@ -377,7 +377,6 @@ internal class AndroidDownloadDataSource(
         val record = tasks.get(taskId) ?: return
         if (record.phase !in PendingResultPhases) return
         val packageName = record.request.packageName
-        val expected = record.request.versionCode
         // 特权模式无需用户交互，很快就该有结果；标准模式（含自动回退）要留出系统确认弹窗的时间
         val actualMode = effectiveMode ?: preferences.mode()
         val timeout = if (actualMode in PrivilegedModes) {
@@ -390,16 +389,22 @@ internal class AndroidDownloadDataSource(
             // 转入 AWAITING_USER_ACTION 后进度由用户掌握，不能按超时判失败
             val current = tasks.get(taskId) ?: return
             if (current.phase != DownloadPhase.INSTALLING) return
-            val installed = runCatching { packages.freshInstalledVersionCode(packageName) }.getOrNull()
-            if (installed != null && (expected <= 0L || installed >= expected)) {
+            if (installApplied(packageName)) {
                 onPackageChanged(packageName)
                 return
             }
             delay(INSTALL_CONFIRM_INTERVAL_MS.milliseconds)
             elapsed += INSTALL_CONFIRM_INTERVAL_MS
         }
+        if (installApplied(packageName)) {
+            onPackageChanged(packageName)
+            return
+        }
         timeOutInstall(taskId, AppStrings.get(R.string.err_install_no_result))
     }
+
+    private suspend fun installApplied(packageName: String): Boolean =
+        runCatching { packages.freshInstalledVersionCode(packageName) }.getOrNull() != null
 
     /** 无回执的 INSTALLING / AWAITING_USER_ACTION 收敛回可操作相位：有本地包退回 DOWNLOADED，否则判失败。 */
     private suspend fun timeOutInstall(taskId: String, message: String) {
@@ -834,7 +839,7 @@ saveToDownloads = preferences.mode() == InstallerMode.THIRD_PARTY && preferences
         val ResumablePhases = setOf(DownloadPhase.PAUSED, DownloadPhase.FAILED)
         val PendingResultPhases = setOf(DownloadPhase.INSTALLING, DownloadPhase.AWAITING_USER_ACTION)
         val PrivilegedModes = setOf(InstallerMode.SHIZUKU, InstallerMode.DHIZUKU, InstallerMode.ROOT)
-        const val PRIVILEGED_CONFIRM_TIMEOUT_MS = 30_000L
+        const val PRIVILEGED_CONFIRM_TIMEOUT_MS = 90_000L
         const val STANDARD_CONFIRM_TIMEOUT_MS = 180_000L
         const val INSTALL_CONFIRM_INTERVAL_MS = 400L
         const val MAX_CONCURRENT_DOWNLOADS = 3

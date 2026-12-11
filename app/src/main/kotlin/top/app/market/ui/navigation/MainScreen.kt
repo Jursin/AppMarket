@@ -132,7 +132,14 @@ fun MainPage(
         blurEnabled = LocalEnableBlur.current,
     ) { searchBarAlpha.value }
     val openSearch = { searchExpanded = true }
-    val onTabClick: (Int) -> Unit = { index -> mainPagerState.animateToPage(index) }
+    val scrollToTopTriggers = remember(tabs.size) { List(tabs.size) { mutableIntStateOf(0) } }
+    val onTabClick: (Int) -> Unit = { index ->
+        if (index == mainPagerState.selectedPage) {
+            scrollToTopTriggers.getOrNull(index)?.let { it.intValue++ }
+        } else {
+            mainPagerState.animateToPage(index)
+        }
+    }
     val startInitialCheckAfterAppListPermission = {
         val launched = uiPlatform.requestInstalledAppsPermission {
             updatesViewModel.startInitialCheck()
@@ -151,6 +158,13 @@ fun MainPage(
     // not just when a tab is tapped (animateToPage).
     LaunchedEffect(mainPagerState.pagerState.currentPage) {
         mainPagerState.syncPage()
+    }
+
+    // 进入「我的」页时检查更新（前台固定节流）
+    LaunchedEffect(mainPagerState.selectedPage) {
+        if (tabs.getOrNull(mainPagerState.selectedPage) == MainTab.Profile) {
+            updatesViewModel.refreshForegroundIfDue()
+        }
     }
 
     // Update checking (and its permission dance) only applies where app management is supported.
@@ -189,6 +203,7 @@ fun MainPage(
                     onOpenDetail = openDetail,
                     onOpenDownloads = { navigator.push(Route.DownloadingApps) },
                     isCurrentPage = selectedPage == tabs.indexOf(MainTab.Games),
+                    scrollToTopTrigger = scrollToTopTriggers[tabs.indexOf(MainTab.Games)].intValue,
                 )
 
                 MainTab.Apps -> CategoryTab(
@@ -198,10 +213,12 @@ fun MainPage(
                     onOpenDetail = openDetail,
                     onOpenDownloads = { navigator.push(Route.DownloadingApps) },
                     isCurrentPage = selectedPage == tabs.indexOf(MainTab.Apps),
+                    scrollToTopTrigger = scrollToTopTriggers[tabs.indexOf(MainTab.Apps)].intValue,
                 )
 
                 MainTab.Profile -> ProfileTab(
                     updatesViewModel = updatesViewModel,
+                    scrollToTopTrigger = scrollToTopTriggers[tabs.indexOf(MainTab.Profile)].intValue,
                     bottomPadding = bottomPadding,
                     appManagementSupported = appManagementSupported,
                     installationSupported = appManagementSupported,

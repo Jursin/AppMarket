@@ -26,6 +26,7 @@ import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.domain.repository.MarketSourceRepository
 import top.app.market.domain.repository.PackageRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
+import top.app.market.platform.UpdateCheckSignals
 import top.app.market.platform.UiPlatform
 
 @Immutable
@@ -72,7 +73,7 @@ class UpdatesViewModel(
     val showAppComments: StateFlow<Boolean> = prefs.showAppComments
     val showSameDeveloper: StateFlow<Boolean> = prefs.showSameDeveloper
     val showPromotions: StateFlow<Boolean> = prefs.showPromotions
-    val prefetchAppDetails: StateFlow<Boolean> = prefs.prefetchAppDetails
+    val backgroundCheckIntervalHours: StateFlow<Int> = prefs.backgroundCheckIntervalHours
 
     // Visible list = pure function of the raw result + preference flows; filtered off-main via flowOn.
     val uiState: StateFlow<UpdatesUiState> =
@@ -91,8 +92,17 @@ class UpdatesViewModel(
     private val pendingDownloads = mutableSetOf<String>()
     private var initialCheckStarted = false
     private var checkJob: kotlinx.coroutines.Job? = null
+    private var lastCheckAt = 0L
 
     init {
+        // 回到前台 / 进页面时重新检查
+        viewModelScope.launch {
+            UpdateCheckSignals.foregroundEvents.collect { refreshForegroundIfDue() }
+        }
+        // 网络恢复 / 包变化等后台事件重新检查
+        viewModelScope.launch {
+            UpdateCheckSignals.backgroundEvents.collect { refreshBackgroundIfDue() }
+        }
         // Seed the last result for an instant warm launch — reconciled against the installed set so
         // out-of-band updates don't flash a stale row. Only while the live check hasn't returned yet.
         viewModelScope.launch {
@@ -109,14 +119,17 @@ class UpdatesViewModel(
         }
         viewModelScope.launch {
             packages.changes.collect { change ->
-                val installedVersion = change.installedVersionCode ?: return@collect
-                _raw.update {
-                    it.copy(
-                        all = it.all.filterNot { app ->
-                            app.packageName == change.packageName && installedVersion >= app.versionCode
-                        }
-                    )
+                val installedVersion = change.installedVersionCode
+                if (installedVersion != null) {
+                    _raw.update {
+                        it.copy(
+                            all = it.all.filterNot { app ->
+                                app.packageName == change.packageName && installedVersion >= app.versionCode
+                            }
+                        )
+                    }
                 }
+                refreshBackgroundIfDue()
             }
         }
         viewModelScope.launch {
@@ -138,7 +151,7 @@ class UpdatesViewModel(
     fun setShowAppComments(value: Boolean) = persist { prefs.setShowAppComments(value) }
     fun setShowSameDeveloper(value: Boolean) = persist { prefs.setShowSameDeveloper(value) }
     fun setShowPromotions(value: Boolean) = persist { prefs.setShowPromotions(value) }
-    fun setPrefetchAppDetails(value: Boolean) = persist { prefs.setPrefetchAppDetails(value) }
+    fun setBackgroundCheckIntervalHours(value: Int) = persist { prefs.setBackgroundCheckIntervalHours(value) }
     fun setSearchSource(value: AppSource) = persist { prefs.setSearchSources(setOf(value)) }
     fun setCategorySource(value: AppSource) = persist { prefs.setCategorySource(value) }
     fun setUpdateSource(value: AppSource) = persist { prefs.setUpdateSource(value) }
@@ -150,7 +163,24 @@ class UpdatesViewModel(
         runCheck()
     }
 
-    private fun runCheck() {
+    fun refreshForegroundIfDue() {
+        if (!initialCheckStarted) return
+        val now = System.currentTimeMillis()
+        if (now - lastCheckAt < FOREGROUND_THROTTLE_MS) return
+        runCheck()
+    }
+
+    fun refreshBackgroundIfDue() {
+        if (!initialCheckStarted) return
+        val hours = backgroundCheckIntervalHours.value
+        if (hours <= 0) return
+        val now = System.currentTimeMillis()
+        if (now - lastCheckAt < hours * HOUR_MS) return
+        runCheck(fromBackground = true)
+    }
+
+    private fun runCheck(fromBackground: Boolean = false) {
+        lastCheckAt = System.currentTimeMillis()
         checkJob?.cancel()
         _raw.update {
             it.copy(loading = true, checkFailed = false, appListPermissionRequired = false)
@@ -175,6 +205,12 @@ class UpdatesViewModel(
                         checkFailed = false,
                         appListPermissionRequired = false,
                         all = finalUpdates,
+                    )
+                }
+                if (fromBackground) {
+                    UpdateCheckSignals.notifyUpdatesFound(
+                        count = finalUpdates.size,
+                        names = finalUpdates.take(3).map { it.displayName },
                     )
                 }
                 // The persisted cache predates source-aware rows and is Xiaomi-only.
@@ -266,21 +302,11 @@ class UpdatesViewModel(
             updates = visible,
         )
     }
-}
 
-internal fun mergeUpdateSources(
-    primary: List<MarketAppInfo>,
-    secondary: List<MarketAppInfo>,
-): List<MarketAppInfo> {
-    val merged = LinkedHashMap<String, MarketAppInfo>(primary.size + secondary.size)
-    primary.forEach { merged[it.packageName] = it }
-    secondary.forEach { incoming ->
-        val current = merged[incoming.packageName]
-        if (current == null || incoming.versionCode > current.versionCode) {
-            merged[incoming.packageName] = incoming
-        }
+    companion object {
+        private const val HOUR_MS = 60 * 60 * 1000L
+        private const val FOREGROUND_THROTTLE_MS = 30 * 60 * 1000L
     }
-    return merged.values.toList()
 }
 
 internal fun preserveKnownDeltaSizes(

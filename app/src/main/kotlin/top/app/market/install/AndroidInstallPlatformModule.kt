@@ -14,4 +14,5 @@ val androidInstallPlatformModule = module {
     singleOf(::XmsfFirewallGate)
     singleOf(::NotificationIconLoader)
     singleOf(::InstallNotificationCoordinator)
+    singleOf(::UpdateNotificationCoordinator)
 }

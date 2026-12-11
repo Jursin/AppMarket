@@ -53,8 +53,8 @@ internal class UpdatePreferencesRepositoryImpl(
     override val showSameDeveloper: StateFlow<Boolean> = _showSameDeveloper.asStateFlow()
     private val _showPromotions = MutableStateFlow(false)
     override val showPromotions: StateFlow<Boolean> = _showPromotions.asStateFlow()
-    private val _prefetchAppDetails = MutableStateFlow(UpdatePreferenceKeys.PrefetchAppDetails.default)
-    override val prefetchAppDetails: StateFlow<Boolean> = _prefetchAppDetails.asStateFlow()
+    private val _backgroundCheckIntervalHours = MutableStateFlow(DEFAULT_BACKGROUND_CHECK_INTERVAL_HOURS)
+    override val backgroundCheckIntervalHours: StateFlow<Int> = _backgroundCheckIntervalHours.asStateFlow()
 
     private val _searchSources = MutableStateFlow(AppSource.Default)
     override val searchSources: StateFlow<Set<AppSource>> = _searchSources.asStateFlow()
@@ -82,7 +82,9 @@ internal class UpdatePreferencesRepositoryImpl(
             observe("showAppComments", preferences.observe(UpdatePreferenceKeys.ShowAppComments)) { _showAppComments.value = it },
             observe("showSameDeveloper", preferences.observe(UpdatePreferenceKeys.ShowSameDeveloper)) { _showSameDeveloper.value = it },
             observe("showPromotions", preferences.observe(UpdatePreferenceKeys.ShowPromotions)) { _showPromotions.value = it },
-            observe("prefetchAppDetails", preferences.observe(UpdatePreferenceKeys.PrefetchAppDetails)) { _prefetchAppDetails.value = it },
+            observe("backgroundCheckIntervalHours", preferences.observe(UpdatePreferenceKeys.BackgroundCheckIntervalHours)) {
+                _backgroundCheckIntervalHours.value = it?.toIntOrNull()?.coerceIn(0, 12) ?: DEFAULT_BACKGROUND_CHECK_INTERVAL_HOURS
+            },
             observe("searchSources", preferences.observe(UpdatePreferenceKeys.SearchSources)) {
                 _searchSources.value = AppSource.parse(it)
             },
@@ -146,8 +148,8 @@ internal class UpdatePreferencesRepositoryImpl(
     override suspend fun setShowPromotions(value: Boolean) =
         preferences.put(UpdatePreferenceKeys.ShowPromotions, value)
 
-    override suspend fun setPrefetchAppDetails(value: Boolean) =
-        preferences.put(UpdatePreferenceKeys.PrefetchAppDetails, value)
+    override suspend fun setBackgroundCheckIntervalHours(value: Int) =
+        preferences.put(UpdatePreferenceKeys.BackgroundCheckIntervalHours, value.coerceIn(0, 12).toString())
 
     override suspend fun setSearchSources(value: Set<AppSource>) =
         preferences.put(UpdatePreferenceKeys.SearchSources, AppSource.serialize(value.ifEmpty { AppSource.Default }))
@@ -337,6 +339,8 @@ internal class UpdatePreferencesRepositoryImpl(
         return state.value
     }
 }
+
+private const val DEFAULT_BACKGROUND_CHECK_INTERVAL_HOURS = 3
 
 private fun AppSource?.categoryOrDefault(): AppSource =
     this?.takeIf { it in AppSource.CategorySources } ?: AppSource.DefaultCategorySource
