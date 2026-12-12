@@ -71,6 +71,8 @@ import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -150,7 +152,7 @@ fun DeviceProfileScreen(
                         coroutineScope.launch {
                             pagerState.animateScrollToPage(
                                 page = index,
-                                animationSpec = top.app.market.ui.navigation.PagerNavigationSpringSpec,
+                                animationSpec = PagerNavigationSpringSpec,
                             )
                         }
                     },
@@ -166,6 +168,7 @@ fun DeviceProfileScreen(
             modifier = Modifier.fillMaxSize().then(backdropModifier),
             overscrollEffect = null,
             userScrollEnabled = false,
+            pageNestedScrollConnection = PagerGestureNestedScrollConnection,
         ) { page ->
             val appSource = editableSources[page]
             DeviceProfileSourcePage(

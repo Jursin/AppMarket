@@ -88,6 +88,9 @@ val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
  */
 val LocalSearchBarTransition = staticCompositionLocalOf<Modifier> { Modifier }
 
+/** 侧栏折叠成顶部导航时隐藏页面标题 */
+val LocalTopBarTitleAlpha = staticCompositionLocalOf { { 1f } }
+
 @Composable
 private fun rememberTopBarBandBrush(): Brush {
     val surfaceColor = MiuixTheme.colorScheme.surface
@@ -496,6 +499,7 @@ fun MainTabScaffold(
                     title = title,
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
+                    titleAlpha = LocalTopBarTitleAlpha.current,
                     actions = actions,
                 )
             },
@@ -533,6 +537,7 @@ fun CompactMainTabScaffold(
                     progressiveBlur = backdrop != null,
                     bandBrush = bandBrush,
                     bandOverhang = GlassTopAppBarDefaults.BandOverhang,
+                    titleAlpha = LocalTopBarTitleAlpha.current,
                     actions = actions,
                     bottomContent = bottomContent,
                 )

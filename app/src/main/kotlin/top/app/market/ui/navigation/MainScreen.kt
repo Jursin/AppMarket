@@ -1,8 +1,6 @@
 ﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.ui.navigation
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,20 +18,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,10 +44,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import top.app.market.R
 import top.app.market.domain.model.market.AppCategory
@@ -62,6 +51,7 @@ import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.repository.ThemePreferencesRepository
 import top.app.market.platform.UiPlatform
 import top.app.market.ui.component.LocalSearchBarTransition
+import top.app.market.ui.component.LocalTopBarTitleAlpha
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.screen.CategoryTab
 import top.app.market.ui.screen.ProfileTab
@@ -92,14 +82,10 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // 更新入口已移入「我的」；应用与游戏两页固定显示。
 private enum class MainTab { Games, Apps, Profile }
-
-// 横屏 rail 收起态占位（外边距 + 图标列宽），搜索浮层据此避让
-private val WideScreenRailClearance = GlassNavigationRailDefaults.Margin + 72.dp
 
 @Composable
 fun MainPage(
@@ -117,11 +103,7 @@ fun MainPage(
     val appManagementSupported = uiPlatform.packageInstallationSupported
     val tabs = listOf(MainTab.Apps, MainTab.Games, MainTab.Profile)
     val homeIndex = 0
-    val pagerState = rememberPagerState(
-        initialPage = homeIndex,
-        pageCount = { tabs.size },
-    )
-    val mainPagerState = rememberMainPagerState(pagerState)
+    val mainPagerState = rememberMainPagerState(pageCount = tabs.size, initialPage = homeIndex)
     val selectedPage = mainPagerState.selectedPage
     val isWideScreen = rememberIsWideScreen()
     var notificationPermissionRequested by remember { mutableStateOf(false) }
@@ -154,12 +136,6 @@ fun MainPage(
         onPendingSearchConsumed()
     }
 
-    // Keep selectedPage (nav-bar highlight + per-tab gating) in sync when the user swipes the pager,
-    // not just when a tab is tapped (animateToPage).
-    LaunchedEffect(mainPagerState.pagerState.currentPage) {
-        mainPagerState.syncPage()
-    }
-
     // 进入「我的」页时检查更新（前台固定节流）
     LaunchedEffect(mainPagerState.selectedPage) {
         if (tabs.getOrNull(mainPagerState.selectedPage) == MainTab.Profile) {
@@ -186,14 +162,12 @@ fun MainPage(
         navigator.push(Route.AppDetail(app.appId, app.packageName, app.displayName, source = app.source))
     }
 
-    val pagerContent: @Composable (Modifier, Dp) -> Unit = { pagerModifier, bottomPadding ->
-        HorizontalPager(
+    val pagerContent: @Composable (Modifier, Dp, Boolean) -> Unit = { pagerModifier, bottomPadding, vertical ->
+        TabPager(
+            pageCount = tabs.size,
+            position = { mainPagerState.position },
+            vertical = vertical,
             modifier = pagerModifier,
-            state = mainPagerState.pagerState,
-            overscrollEffect = null,
-            userScrollEnabled = false,
-            verticalAlignment = Alignment.Top,
-            key = { tabs.getOrNull(it) ?: it },
         ) { page ->
             when (tabs.getOrElse(page) { MainTab.Profile }) {
                 MainTab.Games -> CategoryTab(
@@ -254,7 +228,8 @@ fun MainPage(
                                 themePreferences.setNavRailExpanded(railState.expanded)
                             }
                             val density = LocalDensity.current
-                            pagerContent(
+                            CompositionLocalProvider(LocalTopBarTitleAlpha provides { railState.progress }) {
+                                pagerContent(
                                 Modifier
                                     .fillMaxSize()
                                     .then(if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier)
@@ -286,7 +261,9 @@ fun MainPage(
                                             .only(WindowInsetsSides.End),
                                     ),
                                 WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                            )
+                                railState.expanded,
+                                )
+                            }
                             GlassNavigationRail(
                                 items = tabs.map { tab ->
                                     GlassNavigationItem(
@@ -312,6 +289,7 @@ fun MainPage(
                             pagerContent(
                                 Modifier.fillMaxSize(),
                                 WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                                false,
                             )
                         }
                     }
@@ -392,6 +370,7 @@ fun MainPage(
                         pagerContent(
                             Modifier.fillMaxSize(),
                             padding.calculateBottomPadding(),
+                            false,
                         )
                     }
                 }
@@ -402,11 +381,6 @@ fun MainPage(
                 viewModel = searchViewModel,
                 bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                 onOpenDetail = openDetail,
-                modifier = if (isWideScreen) {
-                    Modifier.padding(start = WideScreenRailClearance)
-                } else {
-                    Modifier
-                },
             )
         }
     }
@@ -427,105 +401,6 @@ private val MainTab.labelRes
         MainTab.Apps -> R.string.nav_apps
         MainTab.Profile -> R.string.nav_profile
     }
-
-@Stable
-class MainPagerState(
-    val pagerState: PagerState,
-    private val coroutineScope: CoroutineScope,
-) {
-    var selectedPage by mutableIntStateOf(pagerState.currentPage)
-        private set
-
-    var isNavigating by mutableStateOf(false)
-        private set
-
-    private var navJob: Job? = null
-
-    fun animateToPage(targetIndex: Int) {
-        if (targetIndex == selectedPage) return
-        navJob?.cancel()
-        selectedPage = targetIndex
-        isNavigating = true
-        navJob = coroutineScope.launch {
-            val myJob = coroutineContext.job
-            try {
-                pagerState.springAnimateToPage(targetIndex)
-            } finally {
-                if (navJob == myJob) {
-                    isNavigating = false
-                    if (pagerState.currentPage != targetIndex) selectedPage = pagerState.currentPage
-                }
-            }
-        }
-    }
-
-    /** 分頁集合變動後直接跳到目標頁（無動畫），並重設選中狀態。 */
-    suspend fun jumpToPage(targetIndex: Int) {
-        navJob?.cancel()
-        isNavigating = false
-        val index = targetIndex.coerceIn(0, (pagerState.pageCount - 1).coerceAtLeast(0))
-        selectedPage = index
-        pagerState.scrollToPage(index)
-    }
-
-    /** Sync [selectedPage] to the pager after a manual swipe (when not animating a tab tap). */
-    fun syncPage() {
-        if (!isNavigating && selectedPage != pagerState.currentPage) selectedPage =
-            pagerState.currentPage
-    }
-}
-
-private suspend fun PagerState.springAnimateToPage(target: Int) {
-    if (target !in 0 until pageCount) return
-    var shouldSnapToTarget = false
-    scroll(MutatePriority.UserInput) {
-        val pageSize = layoutInfo.pageSize + layoutInfo.pageSpacing
-        val distance = target - currentPage - currentPageOffsetFraction
-        val scrollPixels = distance * pageSize
-        if (abs(scrollPixels) <= 0.5f) return@scroll
-
-        var consumedScroll = 0f
-        var skipScroll = false
-        Animatable(0f).animateTo(
-            targetValue = scrollPixels,
-            animationSpec = PagerNavigationSpringSpec,
-        ) {
-            if (skipScroll) return@animateTo
-
-            val delta = value - consumedScroll
-            if (abs(delta) > 0.5f) {
-                val consumed = scrollBy(delta)
-                consumedScroll += consumed
-                if (abs(delta - consumed) > 0.1f) {
-                    shouldSnapToTarget = true
-                    skipScroll = true
-                }
-            } else {
-                consumedScroll = value
-            }
-
-            if (abs(velocity) < 0.1f && abs(scrollPixels - consumedScroll) < 1.0f) {
-                skipScroll = true
-            }
-        }
-
-        val remaining = scrollPixels - consumedScroll
-        if (abs(remaining) > 0.5f) {
-            scrollBy(remaining)
-        }
-    }
-
-    if (shouldSnapToTarget || currentPage != target) {
-        scrollToPage(target)
-    }
-}
-
-@Composable
-fun rememberMainPagerState(
-    pagerState: PagerState,
-    coroutineScope: CoroutineScope = rememberCoroutineScope(),
-): MainPagerState =
-    remember(pagerState, coroutineScope) { MainPagerState(pagerState, coroutineScope) }
 
 @Composable
 private fun MainScreenBackHandler(
