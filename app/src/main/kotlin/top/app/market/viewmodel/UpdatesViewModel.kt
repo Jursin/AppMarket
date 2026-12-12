@@ -1,4 +1,3 @@
-@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.viewmodel
 
 import androidx.compose.runtime.Immutable
@@ -26,8 +25,8 @@ import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.domain.repository.MarketSourceRepository
 import top.app.market.domain.repository.PackageRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
-import top.app.market.platform.UpdateCheckSignals
 import top.app.market.platform.UiPlatform
+import top.app.market.platform.UpdateCheckSignals
 
 @Immutable
 data class UpdatesUiState(
@@ -69,10 +68,6 @@ class UpdatesViewModel(
     val updateSource: StateFlow<AppSource> = prefs.updateSource
     val fdroidMirror: StateFlow<top.app.market.domain.model.preference.FDroidMirror> = prefs.fdroidMirror
 
-    // App-detail display toggles; consumed by the detail screen, surfaced here for the settings UI.
-    val showAppComments: StateFlow<Boolean> = prefs.showAppComments
-    val showSameDeveloper: StateFlow<Boolean> = prefs.showSameDeveloper
-    val showPromotions: StateFlow<Boolean> = prefs.showPromotions
     val backgroundCheckIntervalHours: StateFlow<Int> = prefs.backgroundCheckIntervalHours
 
     // Visible list = pure function of the raw result + preference flows; filtered off-main via flowOn.
@@ -145,12 +140,6 @@ class UpdatesViewModel(
     }
 
     fun setShowSystemUpdates(value: Boolean) = persist { prefs.setShowSystemUpdates(value) }
-    fun setRemoveSearchAds(value: Boolean) = persist { prefs.setRemoveSearchAds(value) }
-    fun setFilterQuickGames(value: Boolean) = persist { prefs.setFilterQuickGames(value) }
-    fun setFilterReservationApps(value: Boolean) = persist { prefs.setFilterReservationApps(value) }
-    fun setShowAppComments(value: Boolean) = persist { prefs.setShowAppComments(value) }
-    fun setShowSameDeveloper(value: Boolean) = persist { prefs.setShowSameDeveloper(value) }
-    fun setShowPromotions(value: Boolean) = persist { prefs.setShowPromotions(value) }
     fun setBackgroundCheckIntervalHours(value: Int) = persist { prefs.setBackgroundCheckIntervalHours(value) }
     fun setSearchSource(value: AppSource) = persist { prefs.setSearchSources(setOf(value)) }
     fun setCategorySource(value: AppSource) = persist { prefs.setCategorySource(value) }

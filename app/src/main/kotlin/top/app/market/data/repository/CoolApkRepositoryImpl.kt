@@ -1,9 +1,8 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.app.market.R
 import top.app.market.data.remote.coolapk.CoolApkApi
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
@@ -15,6 +14,7 @@ import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.repository.CoolApkRepository
 import top.app.market.domain.repository.InstalledPackagesRepository
+import top.app.market.platform.AppStrings
 
 internal class CoolApkRepositoryImpl(
     private val api: CoolApkApi,

@@ -1,9 +1,8 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.app.market.R
 import top.app.market.data.remote.taptap.TapTapApi
 import top.app.market.data.remote.taptap.TapTapAppRecord
 import top.app.market.data.remote.taptap.TapTapDetailRecord
@@ -31,6 +30,7 @@ import top.app.market.domain.repository.InstalledApkHashRepository
 import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.domain.repository.TapTapRepository
+import top.app.market.platform.AppStrings
 
 internal class TapTapRepositoryImpl(
     private val api: TapTapApi,

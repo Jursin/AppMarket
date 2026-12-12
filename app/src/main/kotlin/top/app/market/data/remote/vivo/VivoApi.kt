@@ -1,7 +1,5 @@
 package top.app.market.data.remote.vivo
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -22,7 +20,9 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.JsonObject
+import top.app.market.R
 import top.app.market.data.platform.debugLog
+import top.app.market.data.remote.decodeHtmlEntities
 import top.app.market.data.remote.kibToBytes
 import top.app.market.data.remote.urlEncodeParameters
 import top.app.market.domain.exception.MarketException
@@ -36,6 +36,7 @@ import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.model.profile.MarketProfile
 import top.app.market.domain.repository.ProfileRepository
+import top.app.market.platform.AppStrings
 
 internal data class VivoPackageSnapshot(
     val appId: Long,
@@ -375,11 +376,7 @@ internal fun vivoHttpsUrl(url: String): String = when {
 internal fun vivoPlainText(html: String): String =
     html.replace(htmlBr, "\n")
         .replace(htmlTag, "")
-        .replace("&nbsp;", " ")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&amp;", "&")
+        .decodeHtmlEntities()
         .trim()
 
 internal fun vivoUploadTimeMillis(uploadTime: String): Long {

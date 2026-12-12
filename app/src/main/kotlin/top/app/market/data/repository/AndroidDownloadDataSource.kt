@@ -1,7 +1,5 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import android.content.pm.PackageInstaller
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -23,6 +21,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import top.app.market.R
 import top.app.market.data.download.PlatformDownloadDataSource
 import top.app.market.data.install.RemotePackageDownloader
 import top.app.market.data.install.platform.InstallResultHandler
@@ -51,6 +50,7 @@ import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.domain.repository.InstallRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.domain.repository.PackageRepository
+import top.app.market.platform.AppStrings
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap

@@ -1,11 +1,11 @@
 package top.app.market.data.install.storage
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import android.annotation.SuppressLint
 import android.content.Context
+import top.app.market.R
 import top.app.market.data.install.InstallPipelineException
 import top.app.market.domain.model.install.InstallFailureCode
+import top.app.market.platform.AppStrings
 import java.io.File
 
 /** 断点续传暂存区：按任务 id 存放下载中的分片，文件长度即已下载字节数。 */

@@ -1,9 +1,8 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.app.market.R
 import top.app.market.data.remote.oppo.OppoApi
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
@@ -22,6 +21,7 @@ import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.domain.repository.OppoRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
+import top.app.market.platform.AppStrings
 
 internal class OppoRepositoryImpl(
     private val api: OppoApi,

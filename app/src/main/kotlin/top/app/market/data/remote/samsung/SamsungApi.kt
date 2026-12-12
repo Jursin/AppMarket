@@ -1,8 +1,6 @@
 @file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.data.remote.samsung
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -15,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import top.app.market.R
 import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.platform.debugLog
 import top.app.market.domain.exception.MarketException
@@ -23,6 +22,7 @@ import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.profile.MarketProfile
 import top.app.market.domain.model.profile.SamsungRequestContext
 import top.app.market.domain.repository.ProfileRepository
+import top.app.market.platform.AppStrings
 
 internal class SamsungApi(
     private val client: HttpClient,

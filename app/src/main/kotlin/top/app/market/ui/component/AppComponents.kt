@@ -1,4 +1,3 @@
-﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.ui.component
 
 import androidx.compose.foundation.background
@@ -158,25 +157,6 @@ fun AppIcon(
             .size(size)
             .squircleBorder(0.2.dp, Color.Gray, size * 0.25f)
             .squircleClip(size * 0.25f),
-    )
-}
-
-@Composable
-fun RelatedAppsList(
-    apps: List<MarketAppInfo>,
-    onOpenApp: (MarketAppInfo) -> Unit,
-    title: (MarketAppInfo) -> String = { app -> app.displayName },
-    summary: (MarketAppInfo) -> String = { app ->
-        app.publisherName.ifBlank { app.packageName }
-    },
-    action: @Composable (MarketAppInfo) -> Unit,
-) {
-    RelatedAppsCard(
-        apps = apps,
-        onOpenApp = onOpenApp,
-        title = title,
-        summary = summary,
-        action = action,
     )
 }
 

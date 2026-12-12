@@ -1,8 +1,5 @@
-@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -13,6 +10,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import top.app.market.R
 import top.app.market.data.remote.vivo.VivoApi
 import top.app.market.data.remote.vivo.VivoAuroraApi
 import top.app.market.data.remote.vivo.VivoPackageSnapshot
@@ -42,6 +40,7 @@ import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.domain.repository.VivoRepository
+import top.app.market.platform.AppStrings
 import kotlin.time.Clock
 
 internal class VivoRepositoryImpl(
@@ -558,9 +557,6 @@ internal fun VivoPackageSnapshot.matchesVivoKeyword(keyword: String): Boolean {
 
 /** vivo's optionpkg is not exhaustive; every installed package must be allowed onto the wire. */
 internal fun vivoUpdateCandidates(installed: List<InstalledPackage>): List<InstalledPackage> = installed
-
-internal fun vivoSelfUpdateCandidates(installed: List<InstalledPackage>): List<InstalledPackage> =
-    installed.filter { it.versionCode > 0L }
 
 internal fun mergeVivoUpdates(
     regular: List<MarketAppInfo>,

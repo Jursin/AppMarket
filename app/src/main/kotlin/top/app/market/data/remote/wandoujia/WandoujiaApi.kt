@@ -1,7 +1,5 @@
 package top.app.market.data.remote.wandoujia
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.header
@@ -18,9 +16,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import top.app.market.R
 import top.app.market.data.platform.debugLog
 import top.app.market.data.platform.gunzip
 import top.app.market.data.platform.gzip
+import top.app.market.data.remote.decodeHtmlEntities
 import top.app.market.data.remote.kibToBytes
 import top.app.market.data.remote.randomHex
 import top.app.market.data.remote.secondsToMillis
@@ -36,6 +36,7 @@ import top.app.market.domain.model.market.HistoricalVersionPage
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
+import top.app.market.platform.AppStrings
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -400,11 +401,7 @@ internal fun parseWandoujiaScreenshots(json: JsonObject): List<AppScreenshot> {
 internal fun wandoujiaPlainText(html: String): String =
     html.replace(WandoujiaBreak, "\n")
         .replace(HtmlTag, "")
-        .replace("&nbsp;", " ")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&amp;", "&")
+        .decodeHtmlEntities()
         .trim()
 
 internal fun wandoujiaDownloadMeta(

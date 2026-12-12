@@ -1,11 +1,10 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import top.app.market.R
 import top.app.market.data.remote.wandoujia.WandoujiaApi
 import top.app.market.data.remote.wandoujia.wandoujiaDownloadMeta
 import top.app.market.domain.exception.MarketException
@@ -17,6 +16,7 @@ import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.WandoujiaRepository
+import top.app.market.platform.AppStrings
 
 internal class WandoujiaRepositoryImpl(
     private val api: WandoujiaApi,

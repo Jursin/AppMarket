@@ -1,7 +1,5 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -13,6 +11,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import top.app.market.R
 import top.app.market.data.remote.xiaomi.XiaomiApi
 import top.app.market.domain.exception.InstalledPackagesUnavailableException
 import top.app.market.domain.exception.MarketException
@@ -32,6 +31,7 @@ import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.domain.repository.MarketRepository
 import top.app.market.domain.repository.ProfileRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
+import top.app.market.platform.AppStrings
 
 /**
  * Platform-agnostic market repository: all networking/parsing lives in the data package ([XiaomiApi]).

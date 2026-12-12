@@ -1,7 +1,5 @@
 package top.app.market.data.remote.xiaomi
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -12,7 +10,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
+import top.app.market.R
 import top.app.market.domain.exception.MarketException
+import top.app.market.platform.AppStrings
 
 /**
  * Lenient tree reader mirroring the previous `org.json` access patterns (`optString`/`optLong`/...),

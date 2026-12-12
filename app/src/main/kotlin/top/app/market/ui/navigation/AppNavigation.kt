@@ -325,9 +325,7 @@ internal fun ignoredDetailRoute(entry: IgnoredUpdate, activeSource: AppSource): 
 
 internal fun Navigator.openMarketLink(link: MarketLink, xiaomiQuery: String? = null) {
     if (link.packageName.isBlank() && link.storeAppId <= 0L) return
-    val source = link.source
-        ?.takeIf { link.storeAppId > 0L || it in PackageResolvableSources }
-        ?: AppSource.XIAOMI
+    val source = link.source?.takeIf { it in PackageResolvableSources } ?: AppSource.XIAOMI
     val target = Route.AppDetail(
         appId = link.storeAppId,
         packageName = link.packageName,

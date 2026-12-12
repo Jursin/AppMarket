@@ -1,18 +1,18 @@
 package top.app.market.data.remote.coolapk
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+import top.app.market.R
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.market.AppScreenshot
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
+import top.app.market.platform.AppStrings
 
 private val SCREENSHOT_DIMENSION_REGEX = Regex("""@(\d+)x(\d+)(?:$|[.?])""")
 private val json = Json { ignoreUnknownKeys = true }

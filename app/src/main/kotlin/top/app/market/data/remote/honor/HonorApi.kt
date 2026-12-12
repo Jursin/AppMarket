@@ -1,7 +1,5 @@
 package top.app.market.data.remote.honor
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.http.Url
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,6 +16,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import top.app.market.R
 import top.app.market.data.platform.debugLog
 import top.app.market.data.remote.xiaomi.arr
 import top.app.market.data.remote.xiaomi.int
@@ -38,6 +37,7 @@ import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.model.profile.MarketProfile
 import top.app.market.domain.repository.ProfileRepository
+import top.app.market.platform.AppStrings
 import kotlin.random.Random
 
 internal class HonorApi(

@@ -1,8 +1,4 @@
-@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.viewmodel
-
-import top.app.market.platform.AppStrings
-import top.app.market.R
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -16,18 +12,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import top.app.market.R
 import top.app.market.domain.model.download.DownloadState
-import top.app.market.domain.model.market.AppComments
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.isDownloadBlocked
 import top.app.market.domain.model.market.isReservation
 import top.app.market.domain.repository.DownloadRepository
-import top.app.market.domain.repository.MarketRepository
 import top.app.market.domain.repository.MarketSourceRepository
 import top.app.market.domain.repository.PackageRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
+import top.app.market.platform.AppStrings
 import top.app.market.platform.UiPlatform
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.actionKind
@@ -292,57 +288,4 @@ class AppDetailViewModel(
 
     fun installDownloaded(packageName: String) = downloads.install(packageName)
     fun cancelDownload(packageName: String) = downloads.cancel(packageName)
-    fun clearDownload(packageName: String) = downloads.clear(packageName)
-}
-
-internal suspend fun loadRequestedDetail(
-    market: MarketRepository,
-    appId: Long,
-    packageName: String,
-    externalQuery: String?,
-): AppDetail {
-    val detail = market.appDetail(appId.coerceAtLeast(0L), packageName, externalQuery)
-    if (detail.app.appId <= 0L || detail.app.packageName.isBlank()) {
-        error(appNotListedMessage())
-    }
-    return detail
-}
-
-internal suspend fun loadOptionalDetailSections(
-    market: MarketRepository,
-    detail: AppDetail,
-    loadComments: Boolean,
-    loadSameDeveloper: Boolean,
-    onCommentsLoaded: (AppComments) -> Unit,
-    onSameDeveloperLoaded: (List<MarketAppInfo>) -> Unit,
-) = supervisorScope {
-    if (loadComments) {
-        launch {
-            loadOptionalSection(
-                request = { market.appComments(detail.app.appId, detail.app.versionCode) },
-                onLoaded = onCommentsLoaded,
-            )
-        }
-    }
-    if (loadSameDeveloper) {
-        launch {
-            loadOptionalSection(
-                request = { market.sameDeveloperApps(detail.app.appId) },
-                onLoaded = onSameDeveloperLoaded,
-            )
-        }
-    }
-}
-
-private suspend fun <T> loadOptionalSection(
-    request: suspend () -> T,
-    onLoaded: (T) -> Unit,
-) {
-    try {
-        onLoaded(request())
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Throwable) {
-        // Optional sections must never hold back or replace the basic detail content.
-    }
 }

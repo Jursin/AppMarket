@@ -1,12 +1,11 @@
 @file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.data.remote.xiaomi
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import top.app.market.R
 import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.platform.debugLog
 import top.app.market.data.remote.xiaomi.platform.XiaomiDeviceIdentityDataSource
@@ -36,6 +35,7 @@ import top.app.market.domain.model.today.TodayFeedPage
 import top.app.market.domain.model.update.ManualUpdateRequest
 import top.app.market.domain.model.update.ManualUpdateResult
 import top.app.market.domain.model.update.ManualUpdateStatus
+import top.app.market.platform.AppStrings
 
 private val todayImageTag = Regex(
     """<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>""",

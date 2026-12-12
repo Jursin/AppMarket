@@ -1,7 +1,5 @@
 package top.app.market.data.remote.huawei
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -11,6 +9,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
+import top.app.market.R
 import top.app.market.data.remote.xiaomi.arr
 import top.app.market.data.remote.xiaomi.double
 import top.app.market.data.remote.xiaomi.int
@@ -20,6 +19,7 @@ import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.installed.InstalledPackage
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.repository.ProfileRepository
+import top.app.market.platform.AppStrings
 
 internal class HuaweiApi(
     private val protocol: HuaweiProtocol,

@@ -1,7 +1,7 @@
 package top.app.market.data.remote.fdroid
 
 import top.app.market.R
-import top.app.market.platform.AppStrings
+import top.app.market.data.remote.decodeHtmlEntities
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.download.DownloadPart
@@ -13,6 +13,7 @@ import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.model.preference.FDroidMirror
+import top.app.market.platform.AppStrings
 
 private const val SearchPageSize = 20
 private val Whitespace = Regex("""\s+""")
@@ -156,12 +157,7 @@ internal class FDroidApi(
     private fun cleanHtml(raw: String): String =
         raw.replace("</li>", "\n").replace("<li>", "• ")
             .let { HtmlTag.replace(it, "") }
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace("&#x27;", "'")
+            .decodeHtmlEntities()
             .trim()
 }
 

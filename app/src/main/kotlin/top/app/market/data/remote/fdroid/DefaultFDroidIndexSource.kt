@@ -1,7 +1,5 @@
 package top.app.market.data.remote.fdroid
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout
@@ -20,8 +18,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import top.app.market.R
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.preference.FDroidMirror
+import top.app.market.platform.AppStrings
 import java.io.File
 import java.util.zip.ZipFile
 

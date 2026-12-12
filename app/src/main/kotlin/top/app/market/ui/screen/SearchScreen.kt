@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import org.koin.compose.koinInject
 import top.app.market.R
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.MarketAppInfo
@@ -58,7 +59,6 @@ import top.app.market.ui.theme.LocalEnableBlur
 import top.app.market.ui.util.installActionText
 import top.app.market.viewmodel.SearchUiState
 import top.app.market.viewmodel.SearchViewModel
-import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons

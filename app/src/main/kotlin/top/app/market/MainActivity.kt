@@ -135,7 +135,6 @@ class MainActivity : ComponentActivity(), KoinComponent {
         val keys = listOf("q", "keyword", "query", "key", "kw")
         return keys.firstNotNullOfOrNull { uri.getQueryParameter(it)?.asKeyword() }
             ?: keys.firstNotNullOfOrNull { getStringExtra(it)?.asKeyword() }
-            ?: getStringExtra(Intent.EXTRA_TEXT)?.asKeyword()
             ?: ""
     }
 

@@ -1,8 +1,8 @@
 package top.app.market.data.remote.wandoujia
 
 import top.app.market.R
-import top.app.market.platform.AppStrings
 import top.app.market.domain.exception.MarketException
+import top.app.market.platform.AppStrings
 import kotlin.random.Random
 
 private val RequestKey = "d861a5214f1849a1".encodeToByteArray()

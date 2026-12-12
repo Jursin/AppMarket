@@ -1,7 +1,5 @@
 package top.app.market.viewmodel
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import top.app.market.R
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.profile.DefaultOppoRequestContext
 import top.app.market.domain.model.profile.DefaultSamsungRequestContext
@@ -19,6 +18,7 @@ import top.app.market.domain.model.profile.ProfileSource
 import top.app.market.domain.model.profile.ProfileTemplate
 import top.app.market.domain.model.profile.SamsungRequestContext
 import top.app.market.domain.repository.ProfileRepository
+import top.app.market.platform.AppStrings
 
 class DeviceProfileViewModel(
     private val store: ProfileRepository,

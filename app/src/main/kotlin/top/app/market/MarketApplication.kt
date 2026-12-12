@@ -76,7 +76,7 @@ class MarketApplication : Application(), KoinComponent {
                 // 断开时不检查，等 onAvailable 恢复时再查
             }
         }
-        runCatching { manager.registerDefaultNetworkCallback(callback) }
+        runCatching { manager.registerDefaultNetworkCallback(callback) }.let { }
     }
 
     private fun registerPackageChangedReceiver() {

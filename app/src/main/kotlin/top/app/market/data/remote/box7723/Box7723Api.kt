@@ -1,7 +1,5 @@
 package top.app.market.data.remote.box7723
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -20,6 +18,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import top.app.market.R
+import top.app.market.data.remote.decodeHtmlEntities
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.download.DownloadPart
@@ -29,6 +29,7 @@ import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
+import top.app.market.platform.AppStrings
 
 internal data class Box7723ApiConfig(
     val searchBaseUrl: String = "https://www.7723.cn",
@@ -279,14 +280,7 @@ internal fun box7723DownloadMeta(
 }
 
 private fun String.cleanHtmlText(): String =
-    replace("&middot;", "·")
-        .replace("&nbsp;", " ")
-        .replace("&reg;", "®")
-        .replace("&copy;", "©")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
+    decodeHtmlEntities()
         .replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
         .replace(HtmlTag, "")
         .trim()

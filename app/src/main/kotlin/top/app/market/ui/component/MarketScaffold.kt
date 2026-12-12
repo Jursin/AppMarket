@@ -1,5 +1,4 @@
-﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
-package top.app.market.ui.component
+﻿package top.app.market.ui.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -62,11 +60,11 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
@@ -343,69 +341,6 @@ fun CollapsibleContentTopAppBar(
                 x = constraints.maxWidth - actionIcons.width,
                 y = verticalCenter - actionIcons.height / 2,
             )
-        }
-    }
-}
-
-@Composable
-fun CollapsibleMarketScaffold(
-    title: String,
-    onBack: () -> Unit,
-    actions: @Composable RowScope.() -> Unit = {},
-    expandedContentBehindToolbar: Boolean = false,
-    showNavigationIcon: Boolean = true,
-    applyWindowInsets: Boolean = true,
-    backdrop: LayerBackdrop? = rememberBlurBackdrop(),
-    expandedContent: @Composable () -> Unit,
-    content: @Composable (
-        innerPadding: PaddingValues,
-        backdropModifier: Modifier,
-        scrollBehavior: ScrollBehavior,
-    ) -> Unit,
-) {
-    val scrollBehavior = MiuixScrollBehavior()
-
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-        Scaffold(
-            topBar = {
-                CollapsibleContentTopAppBar(
-                    title = title,
-                    backdrop = backdrop,
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = {
-                        if (showNavigationIcon) {
-                            val layoutDirection = LocalLayoutDirection.current
-                            // 对齐 Demo BackNavigationIcon：Glass 顶栏用 GlassIconButton + ChevronBackward 28dp + onSurface。
-                            TooltipBox(text = stringResource(R.string.back)) {
-                                GlassIconButton(onClick = onBack) {
-                                    Icon(
-                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
-                                        contentDescription = stringResource(R.string.back),
-                                        tint = MiuixTheme.colorScheme.onSurface,
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .graphicsLayer {
-                                                scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                                            },
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    actions = actions,
-                    expandedContentBehindToolbar = expandedContentBehindToolbar,
-                    applyWindowInsets = applyWindowInsets,
-                    expandedContent = expandedContent,
-                )
-            },
-            contentWindowInsets = if (applyWindowInsets) {
-                WindowInsets.systemBars.union(WindowInsets.displayCutout)
-            } else {
-                WindowInsets(0)
-            },
-        ) { innerPadding ->
-            val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
-            content(innerPadding, backdropModifier, scrollBehavior)
         }
     }
 }

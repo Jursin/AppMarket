@@ -1,13 +1,12 @@
 package top.app.market.data.remote.vivo
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import top.app.market.R
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
@@ -15,6 +14,7 @@ import top.app.market.domain.model.today.TodayArticle
 import top.app.market.domain.model.today.TodayArticleBlock
 import top.app.market.domain.model.today.TodayFeaturedItem
 import top.app.market.domain.model.today.TodayFeedPage
+import top.app.market.platform.AppStrings
 
 internal class VivoAuroraApi(private val client: HttpClient) {
     suspend fun feed(page: Int, pageSize: Int): TodayFeedPage {

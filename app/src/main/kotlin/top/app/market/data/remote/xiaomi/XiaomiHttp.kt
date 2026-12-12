@@ -1,7 +1,5 @@
 package top.app.market.data.remote.xiaomi
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -12,8 +10,10 @@ import io.ktor.client.statement.request
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import top.app.market.R
 import top.app.market.data.platform.debugLog
 import top.app.market.domain.exception.MarketException
+import top.app.market.platform.AppStrings
 
 internal class XiaomiHttpClient(
     private val client: HttpClient,

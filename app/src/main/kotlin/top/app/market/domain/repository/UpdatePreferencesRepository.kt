@@ -23,12 +23,6 @@ interface UpdatePreferencesRepository {
     val permanentIgnores: StateFlow<List<IgnoredUpdate>>
     val onceIgnores: StateFlow<List<IgnoredUpdate>>
     suspend fun setShowSystemUpdates(value: Boolean)
-    suspend fun setRemoveSearchAds(value: Boolean)
-    suspend fun setFilterQuickGames(value: Boolean)
-    suspend fun setFilterReservationApps(value: Boolean)
-    suspend fun setShowAppComments(value: Boolean)
-    suspend fun setShowSameDeveloper(value: Boolean)
-    suspend fun setShowPromotions(value: Boolean)
     suspend fun setBackgroundCheckIntervalHours(value: Int)
     suspend fun setSearchSources(value: Set<AppSource>)
     suspend fun setCategorySource(value: AppSource)

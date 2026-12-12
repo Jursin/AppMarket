@@ -1,7 +1,5 @@
 package top.app.market.data.remote.honor
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.head
 import io.ktor.client.request.header
@@ -21,6 +19,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import top.app.market.R
 import top.app.market.data.platform.debugLog
 import top.app.market.data.platform.hmac
 import top.app.market.data.platform.sha256
@@ -29,6 +28,7 @@ import top.app.market.data.remote.xiaomi.parseJsonObject
 import top.app.market.data.remote.xiaomi.str
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.profile.MarketProfile
+import top.app.market.platform.AppStrings
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 import kotlin.time.Clock

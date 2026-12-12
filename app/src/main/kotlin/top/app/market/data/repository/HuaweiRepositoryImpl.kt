@@ -1,13 +1,12 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import top.app.market.R
 import top.app.market.data.remote.huawei.HuaweiApi
 import top.app.market.data.remote.huawei.HuaweiAppRecord
 import top.app.market.data.remote.huawei.HuaweiUpdateRecord
@@ -31,6 +30,7 @@ import top.app.market.domain.repository.HuaweiRepository
 import top.app.market.domain.repository.InstalledApkHashRepository
 import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
+import top.app.market.platform.AppStrings
 import kotlin.math.absoluteValue
 
 internal class HuaweiRepositoryImpl(

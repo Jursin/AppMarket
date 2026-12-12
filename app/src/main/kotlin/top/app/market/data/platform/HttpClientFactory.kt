@@ -1,18 +1,10 @@
-﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.data.platform
 
-import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
-import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.cookies.AcceptAllCookiesStorage
 import io.ktor.client.plugins.cookies.HttpCookies
-
-/** API 与图片加载共用的唯一客户端。Android 端另有使用平台 TLS 的 OkHttp 版本。 */
-fun createHttpClient(): HttpClient = HttpClient(CIO) {
-    installSharedHttp()
-}
 
 internal fun HttpClientConfig<*>.installSharedHttp() {
     install(HttpCookies) {

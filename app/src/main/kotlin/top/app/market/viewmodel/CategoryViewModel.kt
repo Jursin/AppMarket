@@ -1,7 +1,5 @@
 package top.app.market.viewmodel
 
-import top.app.market.R
-
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import top.app.market.R
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.AppCategory
 import top.app.market.domain.model.market.AppSource

@@ -1,9 +1,8 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import top.app.market.R
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.market.AppCategory
 import top.app.market.domain.model.market.AppComments
@@ -29,6 +28,7 @@ import top.app.market.domain.repository.TapTapRepository
 import top.app.market.domain.repository.TodayRepository
 import top.app.market.domain.repository.VivoRepository
 import top.app.market.domain.repository.WandoujiaRepository
+import top.app.market.platform.AppStrings
 
 /** Central source router. Capabilities are declared on [AppSource.capabilities]. */
 internal class MarketSourceRepositoryImpl(

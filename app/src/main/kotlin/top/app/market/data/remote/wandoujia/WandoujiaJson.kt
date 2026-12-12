@@ -1,7 +1,5 @@
 package top.app.market.data.remote.wandoujia
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -11,7 +9,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
+import top.app.market.R
 import top.app.market.domain.exception.MarketException
+import top.app.market.platform.AppStrings
 
 internal val WandoujiaJson = Json { ignoreUnknownKeys = true; isLenient = true }
 

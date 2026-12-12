@@ -1,7 +1,5 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -12,9 +10,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import top.app.market.R
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.update.AppReleaseInfo
 import top.app.market.domain.repository.AppUpdateRepository
+import top.app.market.platform.AppStrings
 
 @Serializable
 private data class GitHubReleaseDto(

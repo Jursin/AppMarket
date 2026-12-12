@@ -1,6 +1,5 @@
 package top.app.market.install
 
-import top.app.market.platform.AppStrings
 import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -16,6 +15,7 @@ import top.app.market.MainActivity
 import top.app.market.R
 import top.app.market.domain.model.download.DownloadPhase
 import top.app.market.domain.model.download.DownloadState
+import top.app.market.platform.AppStrings
 
 // 通道管理与各形态通知构建；发出与节流由 InstallNotificationCoordinator 负责。
 internal object InstallNotifications {

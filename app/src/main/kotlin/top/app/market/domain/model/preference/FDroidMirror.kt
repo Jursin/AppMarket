@@ -1,7 +1,8 @@
 package top.app.market.domain.model.preference
 
-import top.app.market.platform.AppStrings
 import top.app.market.R
+import top.app.market.platform.AppStrings
+
 enum class FDroidMirror(
     val token: String,
     private val displayNameResId: Int,

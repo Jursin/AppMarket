@@ -1,7 +1,5 @@
-@file:Suppress("SameReturnValue")
 package top.app.market.platform
 
-import top.app.market.platform.AppStrings
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues

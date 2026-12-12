@@ -1,7 +1,5 @@
 package top.app.market.data.repository
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,6 +12,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
+import top.app.market.R
 import top.app.market.data.local.PreferenceChanges
 import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.remote.xiaomi.LenientJson
@@ -37,6 +36,7 @@ import top.app.market.domain.model.profile.ProfileSource
 import top.app.market.domain.model.profile.ProfileTemplate
 import top.app.market.domain.model.profile.SamsungRequestContext
 import top.app.market.domain.repository.ProfileRepository
+import top.app.market.platform.AppStrings
 
 internal class ProfileRepositoryImpl(
     private val preferences: PreferencesDataSource,

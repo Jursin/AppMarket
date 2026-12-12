@@ -16,3 +16,17 @@ internal fun Long.secondsToMillis(): Long = if (this > 0L) this * 1000L else 0L
 internal fun randomHex(bytes: Int): String = Random.nextBytes(bytes).joinToString("") { byte ->
     (byte.toInt() and 0xff).toString(16).padStart(2, '0')
 }
+
+/** 解码 HTML 实体；&amp; 必须最后处理，避免把 &amp;lt; 二次解成 <。 */
+internal fun String.decodeHtmlEntities(): String = this
+    .replace("&middot;", "·")
+    .replace("&nbsp;", " ")
+    .replace("&reg;", "®")
+    .replace("&copy;", "©")
+    .replace("&lt;", "<")
+    .replace("&gt;", ">")
+    .replace("&quot;", "\"")
+    .replace("&apos;", "'")
+    .replace("&#39;", "'")
+    .replace("&#x27;", "'")
+    .replace("&amp;", "&")

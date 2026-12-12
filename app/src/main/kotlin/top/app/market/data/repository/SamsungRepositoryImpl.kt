@@ -1,7 +1,6 @@
 package top.app.market.data.repository
 
 import top.app.market.R
-import top.app.market.platform.AppStrings
 import top.app.market.data.remote.samsung.SamsungApi
 import top.app.market.data.remote.samsung.SamsungDownload
 import top.app.market.data.remote.samsung.SamsungProduct
@@ -22,6 +21,7 @@ import top.app.market.domain.model.update.ManualUpdateResult
 import top.app.market.domain.model.update.ManualUpdateStatus
 import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.SamsungRepository
+import top.app.market.platform.AppStrings
 import kotlin.math.absoluteValue
 
 internal class SamsungRepositoryImpl(

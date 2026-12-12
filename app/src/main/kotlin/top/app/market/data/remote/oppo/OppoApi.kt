@@ -1,7 +1,5 @@
 package top.app.market.data.remote.oppo
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.header
@@ -14,6 +12,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import top.app.market.R
 import top.app.market.data.platform.debugLog
 import top.app.market.data.platform.gunzip
 import top.app.market.data.platform.gzip
@@ -34,6 +33,7 @@ import top.app.market.domain.model.today.TodayArticle
 import top.app.market.domain.model.today.TodayFeedPage
 import top.app.market.domain.model.update.ManualUpdateRequest
 import top.app.market.domain.repository.ProfileRepository
+import top.app.market.platform.AppStrings
 
 internal class OppoApi(
     private val client: HttpClient,

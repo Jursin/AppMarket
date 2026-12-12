@@ -1,7 +1,5 @@
 package top.app.market.data.remote.vivo
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.head
@@ -22,6 +20,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.JsonObject
+import top.app.market.R
 import top.app.market.data.platform.debugLog
 import top.app.market.data.remote.urlEncodeParameters
 import top.app.market.domain.exception.MarketException
@@ -29,6 +28,7 @@ import top.app.market.domain.model.installed.InstalledPackage
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.profile.MarketProfile
 import top.app.market.domain.repository.ProfileRepository
+import top.app.market.platform.AppStrings
 import kotlin.time.Clock
 
 internal data class VivoUpdateEntry(

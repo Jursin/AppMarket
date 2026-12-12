@@ -1,6 +1,5 @@
 package top.app.market.install
 
-import top.app.market.platform.AppStrings
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.content.Context
@@ -15,13 +14,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import rikka.shizuku.Shizuku
 import top.app.market.R
 import top.app.market.data.install.HyperOsFocusCapability
 import top.app.market.domain.model.download.DownloadPhase
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.repository.DownloadRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
-import rikka.shizuku.Shizuku
+import top.app.market.platform.AppStrings
 import java.util.concurrent.ConcurrentHashMap
 
 // 安装通知的唯一出口。进程级单例、生命周期长于 InstallForegroundService，

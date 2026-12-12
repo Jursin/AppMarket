@@ -1,7 +1,5 @@
 package top.app.market.data.remote.coolapk
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
@@ -10,8 +8,10 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
+import top.app.market.R
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.market.SearchPage
+import top.app.market.platform.AppStrings
 import kotlin.time.Clock
 
 private const val COOLAPK_BASE_URL = "https://api.coolapk.com/v6"

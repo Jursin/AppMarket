@@ -1,7 +1,4 @@
-@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.viewmodel
-
-import top.app.market.R
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -14,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import top.app.market.R
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
@@ -104,29 +102,6 @@ class SearchViewModel(
                     )
                 }
             }
-        }
-    }
-
-    fun setKeyword(value: String) {
-        // Clearing the field drops results (history reappears) and resets pagination so infinite-scroll
-        // won't refetch the old query; the in-flight search is canceled so its late result can't repopulate.
-        if (value.isBlank()) {
-            searchJob?.cancel()
-            searchJob = null
-            _uiState.update {
-                it.copy(
-                    keyword = value,
-                    loading = false,
-                    results = emptyList(),
-                    showNoResults = false,
-                    errorMessage = "",
-                    activeKeyword = "",
-                    paging = emptyMap(),
-                    loadingMore = false,
-                )
-            }
-        } else {
-            _uiState.update { it.copy(keyword = value) }
         }
     }
 
@@ -413,7 +388,6 @@ class SearchViewModel(
 
     fun installDownloaded(packageName: String) = downloads.install(packageName)
     fun cancelDownload(packageName: String) = downloads.cancel(packageName)
-    fun clearDownload(packageName: String) = downloads.clear(packageName)
 
     private suspend fun reloadHistory() {
         val history = historyStore.load()

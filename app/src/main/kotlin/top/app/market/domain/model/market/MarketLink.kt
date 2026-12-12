@@ -50,31 +50,15 @@ object MarketLinkParser {
             "wandoujia" -> return AppSource.WANDOUJIA
             "coolmarket" -> return AppSource.COOLAPK
         }
-        if (scheme != "http" && scheme != "https") return null
-        return when {
-            host.matches("app.mi.com", "app.xiaomi.com") -> AppSource.XIAOMI
-            host.matches("appgallery.huawei.com", "appgallery.cloud.huawei.com", "appstore.huawei.com") ->
-                AppSource.HUAWEI
-            host.matches("vivo.com.cn", "vivo.com") -> AppSource.VIVO
-            host.matches("heytap.com", "oppomobile.com", "heytapmobi.com") -> AppSource.OPPO
-            host.matches("hihonor.com", "honor.com") -> AppSource.HONOR
-            host.matches("galaxystore.samsung.com", "apps.samsung.com") -> AppSource.SAMSUNG
-            host.matches("taptap.cn", "taptap.com", "taptap.io") -> AppSource.TAPTAP
-            host.matches("wandoujia.com") -> AppSource.WANDOUJIA
-            host.matches("coolapk.com") -> AppSource.COOLAPK
-            else -> null
-        }
+        return null
     }
 
-    private fun ParsedUri.isKnownStoreWithoutSource(): Boolean = when (scheme) {
-        "market" -> true
-        "http", "https" -> host.matches("play.google.com", "market.android.com")
-        else -> false
-    }
+    // market:// 无对应来源，后续回退小米
+    private fun ParsedUri.isKnownStoreWithoutSource(): Boolean = scheme == "market"
 
     private fun ParsedUri.packageName(): String? {
         PackageKeys.firstNotNullOfOrNull { key -> query(key)?.asPackageName() }?.let { return it }
-        // 包名放在路径里的链接：三星 ProductDetail/<pkg>、豌豆荚 apps/<pkg>、酷安 apk/<pkg> 等
+        // 包名放在路径里的链接：samsungapps://ProductDetail/<pkg>、wandoujia://apps/<pkg> 等
         return pathSegments.firstNotNullOfOrNull { it.asPackageName() }
     }
 
@@ -99,9 +83,6 @@ object MarketLinkParser {
         return value.removePrefix("C").removePrefix("c").toLongOrNull()?.takeIf { it > 0L }
     }
 
-    private fun String.matches(vararg domains: String): Boolean =
-        domains.any { this == it || endsWith(".$it") }
-
     private val PackageKeys = listOf(
         "id", "packageName", "packagename", "package_name", "package", "pkg", "pkgName", "pkgname",
         "pName", "pname", "appPackage", "apppkg",
@@ -125,7 +106,6 @@ private val FileExtensions = setOf("html", "htm", "php", "jsp", "asp", "aspx", "
 
 private class ParsedUri(
     val scheme: String,
-    val host: String,
     val pathSegments: List<String>,
     private val params: Map<String, String>,
 ) {
@@ -143,7 +123,6 @@ private class ParsedUri(
             rest = rest.substringBefore('#')
             val query = rest.substringAfter('?', "")
             val authorityAndPath = rest.substringBefore('?')
-            val host = authorityAndPath.substringBefore('/').substringAfterLast('@').substringBefore(':').lowercase()
             val path = authorityAndPath.substringAfter('/', "")
             val fragmentQuery = fragment.substringAfter('?', fragment)
             val params = LinkedHashMap<String, String>()
@@ -155,7 +134,7 @@ private class ParsedUri(
             val segments = (path.split('/') + fragment.substringBefore('?').split('/'))
                 .map(::percentDecode)
                 .filter(String::isNotBlank)
-            return ParsedUri(scheme, host, segments, params)
+            return ParsedUri(scheme, segments, params)
         }
 
         private fun percentDecode(value: String): String {

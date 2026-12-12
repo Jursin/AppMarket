@@ -1,7 +1,5 @@
 package top.app.market.data.remote.taptap
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -22,10 +20,13 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import top.app.market.R
+import top.app.market.data.remote.decodeHtmlEntities
 import top.app.market.data.remote.randomHex
 import top.app.market.data.remote.urlEncodeParameters
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadPatch
+import top.app.market.platform.AppStrings
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -423,11 +424,7 @@ private fun requireSuccess(response: HttpResponse, operation: String) {
 private fun plainText(value: String?): String = value.orEmpty()
     .replace(HtmlBreak, "\n")
     .replace(HtmlTag, "")
-    .replace("&amp;", "&")
-    .replace("&lt;", "<")
-    .replace("&gt;", ">")
-    .replace("&quot;", "\"")
-    .replace("&#39;", "'")
+    .decodeHtmlEntities()
     .trim()
 
 private fun JsonObject.obj(name: String): JsonObject? = this[name] as? JsonObject

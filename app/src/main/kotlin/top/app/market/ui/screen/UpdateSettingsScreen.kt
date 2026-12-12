@@ -18,9 +18,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.app.market.R
 import top.app.market.ui.component.CardItem
 import top.app.market.ui.component.MarketScaffold
-import top.app.market.ui.component.groupedCardItems
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.blur.rememberBlurBackdrop
+import top.app.market.ui.component.groupedCardItems
 import top.app.market.viewmodel.InstallerSettingsViewModel
 import top.app.market.viewmodel.UpdatesViewModel
 import top.yukonga.miuix.kmp.basic.SliderDefaults

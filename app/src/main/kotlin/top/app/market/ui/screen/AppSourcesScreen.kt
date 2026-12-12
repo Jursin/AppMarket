@@ -16,10 +16,10 @@ import top.app.market.R
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.preference.FDroidMirror
 import top.app.market.ui.component.CardItem
-import top.app.market.ui.component.groupedCardItems
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.blur.rememberBlurBackdrop
+import top.app.market.ui.component.groupedCardItems
 import top.app.market.ui.util.appSourceLabel
 import top.app.market.viewmodel.UpdatesViewModel
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference

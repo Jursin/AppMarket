@@ -1,4 +1,3 @@
-@file:Suppress("SameReturnValue")
 package top.app.market.domain.repository
 
 import top.app.market.domain.model.installer.InstallerAttributionMode

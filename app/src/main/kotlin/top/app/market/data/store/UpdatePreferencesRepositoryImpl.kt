@@ -130,24 +130,6 @@ internal class UpdatePreferencesRepositoryImpl(
     override suspend fun setShowSystemUpdates(value: Boolean) =
         preferences.put(UpdatePreferenceKeys.ShowSystemUpdates, value)
 
-    override suspend fun setRemoveSearchAds(value: Boolean) =
-        preferences.put(UpdatePreferenceKeys.RemoveSearchAds, value)
-
-    override suspend fun setFilterQuickGames(value: Boolean) =
-        preferences.put(UpdatePreferenceKeys.FilterQuickGames, value)
-
-    override suspend fun setFilterReservationApps(value: Boolean) =
-        preferences.put(UpdatePreferenceKeys.FilterReservationApps, value)
-
-    override suspend fun setShowAppComments(value: Boolean) =
-        preferences.put(UpdatePreferenceKeys.ShowAppComments, value)
-
-    override suspend fun setShowSameDeveloper(value: Boolean) =
-        preferences.put(UpdatePreferenceKeys.ShowSameDeveloper, value)
-
-    override suspend fun setShowPromotions(value: Boolean) =
-        preferences.put(UpdatePreferenceKeys.ShowPromotions, value)
-
     override suspend fun setBackgroundCheckIntervalHours(value: Int) =
         preferences.put(UpdatePreferenceKeys.BackgroundCheckIntervalHours, value.coerceIn(0, 12).toString())
 

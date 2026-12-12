@@ -1,7 +1,5 @@
 package top.app.market.data.remote.googleplay
 
-import top.app.market.R
-import top.app.market.platform.AppStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
@@ -17,7 +15,9 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import top.app.market.R
 import top.app.market.data.platform.gunzip
+import top.app.market.data.remote.decodeHtmlEntities
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.download.DownloadPart
@@ -28,6 +28,7 @@ import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
+import top.app.market.platform.AppStrings
 import kotlin.io.encoding.Base64
 
 private const val Host = "https://android.clients.google.com/fdfe"
@@ -313,8 +314,7 @@ internal class GooglePlayApi(
     private fun cleanHtml(raw: String): String =
         raw.replace("<br>", "\n").replace("<br/>", "\n").replace("</li>", "\n").replace("<li>", "• ")
             .let { HtmlTag.replace(it, "") }
-            .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-            .replace("&quot;", "\"").replace("&#39;", "'")
+            .decodeHtmlEntities()
             .trim()
 
     /** Play 的校验值是 base64 编码；下载器按十六进制长度识别算法，所以统一转成十六进制。 */
