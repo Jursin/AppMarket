@@ -1,7 +1,5 @@
 ﻿package top.app.market.install
 
-import android.app.Notification
-import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -23,77 +21,72 @@ import kotlin.math.roundToInt
 // 超级岛载荷：param_v2 JSON 与 miui.focus.pics 图片表分开写入通知 extras
 internal object MiIslandExtras {
 
-    enum class Kind { DOWNLOADING, INSTALLING, SUCCESS, FAILED }
+    enum class Kind { DOWNLOADING, PAUSED, INSTALLING, SUCCESS, FAILED }
 
     data class Action(
         val title: String,
-        val pendingIntent: PendingIntent,
         val intentUri: String,
+        val type: Int,
+        val intentType: Int = 2,
     )
 
     fun pics(
         context: Context,
         kind: Kind,
         appIcon: Bitmap?,
-        actions: List<Action>,
     ): Bundle {
         val store = storeBitmap(context)
-        val app = appIcon ?: store
-        val bundle = Bundle().apply {
-            putParcelable("miui.focus.pic_app_icon", icon(context, app, 56f))
+        val avatar = appIcon ?: store
+        val pics = Bundle().apply {
+            putParcelable("miui.focus.pic_app_icon", icon(context, avatar, 56f))
             putParcelable("miui.focus.pic_aod_icon", icon(context, store, 56f))
             putParcelable(PIC_BIG, icon(context, store, 22f))
             putParcelable(PIC_SMALL, icon(context, store, if (kind == Kind.INSTALLING) 22f else 14f))
+            if (kind == Kind.SUCCESS) {
+                putParcelable(PIC_SUCCESS, successIcon(context, 48f))
+                putParcelable(PIC_SUCCESS_SMALL, successIcon(context, 24f))
+            }
+            if (kind != Kind.SUCCESS && kind != Kind.FAILED) {
+                val paused = kind == Kind.PAUSED
+                putParcelable(actionIconKey(kind), Icon.createWithResource(context, if (paused) R.drawable.action_island_resume else R.drawable.action_island_pause))
+                putParcelable(actionIconDarkKey(kind), Icon.createWithResource(context, if (paused) R.drawable.action_island_resume_dark else R.drawable.action_island_pause_dark))
+            }
         }
-        if (kind == Kind.SUCCESS) {
-            bundle.putParcelable(PIC_SUCCESS, successIcon(context, 48f))
-            bundle.putParcelable(PIC_SUCCESS_SMALL, successIcon(context, 24f))
-        }
-        if (kind == Kind.DOWNLOADING) {
-            bundle.putParcelable(PIC_DOWNLOADING, pauseIcon(context, dark = false))
-            bundle.putParcelable("${PIC_DOWNLOADING}_dark", pauseIcon(context, dark = true))
-        }
-        val first = actions.firstOrNull()
-        if (first != null) {
-            val action = Notification.Action.Builder(
-                Icon.createWithResource(context, R.drawable.ic_notification),
-                first.title,
-                first.pendingIntent,
-            ).build()
-            bundle.putBundle(
-                "miui.focus.actions",
-                Bundle().apply { putParcelable("miui.focus.action_pause_or_resume", action) },
-            )
-        }
-        return bundle
+        return Bundle().apply { putBundle("miui.focus.pics", pics) }
+    }
+
+    // 岛浮起开关：JSON 之外系统还会读这三个 extras，缺失时更新可能被当成首次浮起
+    fun islandExtras(alert: Boolean): Bundle = Bundle().apply {
+        putBoolean("miui.island.firstFloat", alert)
+        putBoolean("miui.enableFloat", alert)
+        putBoolean("miui.island.updateNoFloat", !alert)
     }
 
     fun param(
         mode: FocusMode,
         kind: Kind,
         status: String,
-        title: String,
-        content: String,
+        chatTitle: String,
+        chatContent: String,
         percent: Int?,
         actions: List<Action>,
     ): String {
-        val isOs3 = mode == FocusMode.OS3
-        val progress = percent ?: 100
+        val progress = percent ?: 0
         val alert = kind == Kind.SUCCESS || kind == Kind.FAILED
-        val layout = if (isOs3) {
+        val layout = if (mode == FocusMode.OS3) {
             os3Layout(kind, status, progress)
         } else {
-            os2Layout(status, progress)
+            os2Layout(kind, status, progress)
         }
         val params = ParamsV2(
             islandFirstFloat = alert,
             enableFloat = alert,
             updatable = !alert,
-            timeout = if (alert) 10 else 30,
+            timeout = if (alert || kind == Kind.PAUSED) 10 else 30,
             ticker = status,
             aodTitle = status,
             paramIsland = layout,
-            chatInfo = ChatInfo(title = title, content = content),
+            chatInfo = ChatInfo(title = chatTitle, content = chatContent),
             actions = islandActions(mode, kind, progress, actions),
         )
         return json.encodeToString(Params(params))
@@ -121,6 +114,16 @@ internal object MiIslandExtras {
                 smallIslandArea = SmallIslandArea(CombinePicInfo(ImageInfo(pic = PIC_SMALL))),
             )
 
+            Kind.INSTALLING -> IslandLayout(
+                bigIslandArea = BigIslandArea(
+                    imageTextInfoLeft = TextImageInfo(
+                        picInfo = ImageInfo(pic = PIC_BIG),
+                        textInfo = TextInfo(status),
+                    ),
+                ),
+                smallIslandArea = SmallIslandArea(CombinePicInfo(ImageInfo(type = 5, pic = PIC_SMALL))),
+            )
+
             else -> IslandLayout(
                 bigIslandArea = BigIslandArea(
                     imageTextInfoLeft = TextImageInfo(
@@ -141,7 +144,7 @@ internal object MiIslandExtras {
             )
         }
 
-    private fun os2Layout(status: String, progress: Int): IslandLayout =
+    private fun os2Layout(kind: Kind, status: String, progress: Int): IslandLayout =
         IslandLayout(
             bigIslandArea = BigIslandArea(
                 imageTextInfoLeft = TextImageInfo(
@@ -153,51 +156,63 @@ internal object MiIslandExtras {
             smallIslandArea = SmallIslandArea(
                 CombinePicInfo(
                     picInfo = ImageInfo(type = 5, pic = PIC_SMALL),
-                    progressInfo = ProgressInfo(progress, colorUnReach = "#D9D9D9"),
+                    progressInfo = if (kind == Kind.INSTALLING) null else ProgressInfo(progress, colorUnReach = "#D9D9D9"),
                 ),
             ),
         )
 
     private fun islandActions(mode: FocusMode, kind: Kind, progress: Int, actions: List<Action>): List<IslandAction> {
-        if (mode == FocusMode.OS2) {
-            return listOf(
-                IslandAction(
-                    type = 0,
-                    progressInfo = ActionProgressInfo(progress),
-                    action = "miui.focus.action_pause_or_resume",
-                ),
-            )
-        }
-        if (kind != Kind.DOWNLOADING) {
-            return actions.take(2).map { item ->
-                IslandAction(
-                    type = 2,
+        val os3 = mode == FocusMode.OS3
+        val paused = kind == Kind.PAUSED
+        return actions.map { item ->
+            when (item.type) {
+                TYPE_PROGRESS if os3 -> IslandAction(
+                    type = TYPE_PROGRESS,
+                    clickWithCollapse = false,
+                    progressInfo = ActionProgressInfo(progress, actionBgColor = if (paused) "#D9D9D9" else "#0000FF"),
+                    actionIcon = actionIconKey(kind),
+                    actionIconDark = actionIconDarkKey(kind),
+                    actionTitle = item.title,
+                    actionTitleColor = "#006EFF",
+                    actionTitleColorDark = "#006EFF",
+                    actionBgColor = "#0000FF",
+                    actionBgColorDark = "#0000FF",
+                    actionIntentType = 2,
+                    actionIntent = item.intentUri,
+                )
+                TYPE_TEXT if os3 -> IslandAction(
+                    type = TYPE_TEXT,
                     clickWithCollapse = true,
                     actionTitle = item.title,
                     actionTitleColor = "#FFFFFF",
                     actionTitleColorDark = "#FFFFFF",
                     actionBgColor = "#4788FF",
                     actionBgColorDark = "#4788FF",
-                    actionIntentType = 2,
+                    actionIntentType = item.intentType,
+                    actionIntent = item.intentUri,
+                )
+                else -> IslandAction(
+                    type = TYPE_NORMAL,
+                    clickWithCollapse = item.type != TYPE_PROGRESS,
+                    actionIcon = if (item.type == TYPE_PROGRESS) actionIconKey(kind) else null,
+                    actionIconDark = if (item.type == TYPE_PROGRESS) actionIconDarkKey(kind) else null,
+                    actionTitle = item.title,
+                    actionTitleColor = "#FFFFFF",
+                    actionTitleColorDark = "#FFFFFF",
+                    actionBgColor = "#4788FF",
+                    actionBgColorDark = "#4788FF",
+                    actionIntentType = item.intentType,
                     actionIntent = item.intentUri,
                 )
             }
         }
-        return actions.take(2).map { item ->
-            IslandAction(
-                type = 1,
-                progressInfo = ActionProgressInfo(progress, actionBgColor = "#0000FF"),
-                actionIcon = PIC_DOWNLOADING,
-                actionIconDark = "${PIC_DOWNLOADING}_dark",
-                actionTitle = "111",
-                actionTitleColor = "#006EFF",
-                actionTitleColorDark = "#006EFF",
-                actionBgColor = "#0000FF",
-                actionIntentType = 2,
-                actionIntent = item.intentUri,
-            )
-        }
     }
+
+    private fun actionIconKey(kind: Kind): String =
+        if (kind == Kind.PAUSED) PIC_ACTION_PAUSED else PIC_ACTION_DOWNLOADING
+
+    private fun actionIconDarkKey(kind: Kind): String =
+        if (kind == Kind.PAUSED) PIC_ACTION_PAUSED_DARK else PIC_ACTION_DOWNLOADING_DARK
 
     private fun storeBitmap(context: Context): Bitmap {
         val drawable = context.packageManager.getApplicationIcon(context.packageName)
@@ -244,27 +259,21 @@ internal object MiIslandExtras {
         return Icon.createWithBitmap(bitmap)
     }
 
-    private fun pauseIcon(context: Context, dark: Boolean): Icon {
-        val size = dp(context, 24f)
-        val bitmap = createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (dark) 0xFFFFFFFF.toInt() else 0xFF006EFF.toInt()
-        }
-        val canvas = Canvas(bitmap)
-        val bar = size / 8f
-        canvas.drawRoundRect(size * 0.32f, size * 0.25f, size * 0.32f + bar, size * 0.75f, bar / 2f, bar / 2f, paint)
-        canvas.drawRoundRect(size * 0.68f - bar, size * 0.25f, size * 0.68f, size * 0.75f, bar / 2f, bar / 2f, paint)
-        return Icon.createWithBitmap(bitmap)
-    }
-
     private fun dp(context: Context, value: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics).roundToInt()
+
+    const val TYPE_NORMAL = 0
+    const val TYPE_PROGRESS = 1
+    const val TYPE_TEXT = 2
 
     private const val PIC_BIG = "miui.focus.pic_app_icon_big_island"
     private const val PIC_SMALL = "miui.focus.pic_app_icon_small_island"
     private const val PIC_SUCCESS = "miui.focus.pic_install_success"
     private const val PIC_SUCCESS_SMALL = "miui.focus.pic_install_success_small_icon"
-    private const val PIC_DOWNLOADING = "miui.focus.pic_action_downloading"
+    private const val PIC_ACTION_DOWNLOADING = "miui.focus.pic_action_downloading"
+    private const val PIC_ACTION_DOWNLOADING_DARK = "miui.focus.pic_action_downloading_dark"
+    private const val PIC_ACTION_PAUSED = "miui.focus.pic_action_paused"
+    private const val PIC_ACTION_PAUSED_DARK = "miui.focus.pic_action_paused_dark"
 
     private val json = Json { encodeDefaults = true; explicitNulls = false }
 }
@@ -280,7 +289,7 @@ private data class ParamsV2(
     val updatable: Boolean,
     val timeout: Int,
     val business: String = "app_download",
-    val reopen: String = "reopen",
+    val reopen: String = "close",
     val ticker: String,
     @SerialName("tickerPic") val tickerPic: String = "miui.focus.pic_aod_icon",
     @SerialName("tickerPicDark") val tickerPicDark: String = "miui.focus.pic_aod_icon",
@@ -364,7 +373,7 @@ private data class IslandAction(
     val clickWithCollapse: Boolean? = null,
     val progressInfo: ActionProgressInfo? = null,
     val actionIcon: String? = null,
-    val actionIconDark: String? = null,
+    @SerialName("actionIconDark") val actionIconDark: String? = null,
     val actionTitle: String? = null,
     val actionTitleColor: String? = null,
     val actionTitleColorDark: String? = null,

@@ -40,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -87,6 +89,11 @@ fun SearchOverlay(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
     val overlayListState = rememberLazyListState()
+
+    LaunchedEffect(expanded) {
+        if (expanded) viewModel.refreshInstalledState()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshInstalledState() }
 
     val itemsByKey = remember(state.results) { state.results.associate { it.app.packageName as Any to it.app } }
     LaunchedEffect(overlayListState, itemsByKey) {

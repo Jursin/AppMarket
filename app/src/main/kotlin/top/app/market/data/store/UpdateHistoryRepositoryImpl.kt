@@ -36,8 +36,10 @@ internal class UpdateHistoryRepositoryImpl(
 
     private var loaded = false
 
-    private val _entries = MutableStateFlow<List<UpdateHistoryEntry>>(emptyList())
-    override val entries: StateFlow<List<UpdateHistoryEntry>> = _entries.asStateFlow()
+    private val _allEntries = MutableStateFlow<List<UpdateHistoryEntry>>(emptyList())
+    private val _updateEntries = MutableStateFlow<List<UpdateHistoryEntry>>(emptyList())
+    override val entries: StateFlow<List<UpdateHistoryEntry>> = _updateEntries.asStateFlow()
+    override val installEntries: StateFlow<List<UpdateHistoryEntry>> = _allEntries.asStateFlow()
 
     init {
         scope.launch { serialized { ensureLoaded() } }
@@ -52,17 +54,18 @@ internal class UpdateHistoryRepositoryImpl(
         ensureLoaded()
         val pending = read(HistoryPreferenceKeys.PendingUpdates)
         val entry = pending.firstOrNull { it.packageName == packageName } ?: return@serialized
-        val updated = (listOf(entry.copy(installedAt = epochMillis())) + _entries.value).take(maxSize)
+        val remainingPending = pending.filterNot { it.packageName == packageName }
+        val updated = (listOf(entry.copy(installedAt = epochMillis())) + _allEntries.value).take(maxSize)
         preferences.update(
             HistoryPreferenceKeys.Updates.namespace,
             PreferenceChanges(
                 strings = mapOf(
-                    HistoryPreferenceKeys.PendingUpdates to encode(pending.filterNot { it.packageName == packageName }),
+                    HistoryPreferenceKeys.PendingUpdates to encode(remainingPending),
                     HistoryPreferenceKeys.Updates to encode(updated),
                 )
             ),
         )
-        _entries.value = updated
+        publish(updated)
     }
 
     override suspend fun removePending(packageName: String) = serialized {
@@ -75,9 +78,30 @@ internal class UpdateHistoryRepositoryImpl(
         serialized { read(HistoryPreferenceKeys.PendingUpdates) }
 
     override suspend fun clear() = serialized {
-        preferences.remove(HistoryPreferenceKeys.Updates)
-        loaded = true
-        _entries.value = emptyList()
+        ensureLoaded()
+        val remaining = _allEntries.value.filter { it.previousVersionName.isBlank() }
+        writeOrRemove(remaining)
+        publish(remaining)
+    }
+
+    override suspend fun clearInstallEntries() = serialized {
+        ensureLoaded()
+        val remaining = _allEntries.value.filter { it.previousVersionName.isNotBlank() }
+        writeOrRemove(remaining)
+        publish(remaining)
+    }
+
+    private suspend fun writeOrRemove(items: List<UpdateHistoryEntry>) {
+        if (items.isEmpty()) {
+            preferences.remove(HistoryPreferenceKeys.Updates)
+        } else {
+            write(HistoryPreferenceKeys.Updates, items)
+        }
+    }
+
+    private fun publish(items: List<UpdateHistoryEntry>) {
+        _allEntries.value = items
+        _updateEntries.value = items.filter { it.previousVersionName.isNotBlank() }
     }
 
     private suspend inline fun <T> serialized(crossinline block: suspend () -> T): T =
@@ -85,7 +109,7 @@ internal class UpdateHistoryRepositoryImpl(
 
     private suspend fun ensureLoaded() {
         if (loaded) return
-        _entries.value = read(HistoryPreferenceKeys.Updates)
+        publish(read(HistoryPreferenceKeys.Updates))
         loaded = true
     }
 

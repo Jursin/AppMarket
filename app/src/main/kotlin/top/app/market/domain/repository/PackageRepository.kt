@@ -10,6 +10,9 @@ interface PackageRepository {
     /** PackageManager-backed changes, emitted only after the local installed-app cache is updated. */
     val changes: SharedFlow<PackageChange>
     suspend fun installedVersionCodes(packageNames: Collection<String>): Map<String, Long>
+
+    /** 绕过缓存重新扫描 PackageManager，并刷新缓存；用于回到前台、切换页面与下拉刷新。 */
+    suspend fun freshInstalledVersionCodes(packageNames: Collection<String>): Map<String, Long>
     suspend fun installedVersionName(packageName: String): String?
 
     /** 绕过缓存直查：缓存靠包变化广播刷新，而调用方要判断的正是广播丢没丢。 */

@@ -50,6 +50,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.Help
 import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.icon.symbol.Waiting
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -70,6 +71,7 @@ fun ProfileTab(
     onNavigateUpdateSettings: () -> Unit,
     onNavigateInstaller: () -> Unit,
     onNavigateInstalledApps: () -> Unit,
+    onNavigateInstallHistory: () -> Unit,
     onNavigateAppearance: () -> Unit,
     onNavigateAbout: () -> Unit,
     onNavigateDeviceProfile: () -> Unit,
@@ -160,6 +162,12 @@ fun ProfileTab(
                                 label = stringResource(R.string.installed_apps),
                                 modifier = Modifier.weight(1f),
                                 onClick = onNavigateInstalledApps,
+                            )
+                            ShortcutTile(
+                                icon = rememberSymbolPainter(MiuixIcons.Symbol.Waiting),
+                                label = stringResource(R.string.install_history),
+                                modifier = Modifier.weight(1f),
+                                onClick = onNavigateInstallHistory,
                             )
                         }
                     }

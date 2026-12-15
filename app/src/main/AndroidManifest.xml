@@ -167,7 +167,8 @@
 
         <receiver
             android:name=".install.InstallNotificationActionReceiver"
-            android:exported="false" />
+            android:exported="true"
+            tools:ignore="ExportedReceiver" />
 
     </application>
 </manifest>

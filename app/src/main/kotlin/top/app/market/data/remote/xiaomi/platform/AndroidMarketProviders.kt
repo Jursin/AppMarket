@@ -42,21 +42,29 @@ class AndroidInstalledPackagesRepositoryImpl(
     private val receiverRegistered = AtomicBoolean(false)
     private val scanMutex = Mutex()
 
-    override suspend fun installed(): List<InstalledPackage> = withContext(Dispatchers.IO) {
+    override suspend fun installed(): List<InstalledPackage> = loadInstalled(force = false)
+
+    override suspend fun freshInstalled(): List<InstalledPackage> = loadInstalled(force = true)
+
+    private suspend fun loadInstalled(force: Boolean): List<InstalledPackage> = withContext(Dispatchers.IO) {
         ensureReceiver()
-        cache?.let { return@withContext it }
+        if (!force) cache?.let { return@withContext it }
         // Serialize the cold scan so concurrent first callers (seed reconciliation + live check) share
         // one enumeration instead of each running confirmedScan().
         scanMutex.withLock {
-            cache?.let { return@withContext it }
-            val genBefore = generation.get()
-            val scanned = confirmedScan()
-            // Publish then re-check the generation: drop the cache if a package change raced the scan,
-            // so the broadcast's invalidation wins over this now-stale scan.
-            cache = scanned
-            if (generation.get() != genBefore) cache = null
-            scanned
+            if (!force) cache?.let { return@withContext it }
+            scanAndPublish()
         }
+    }
+
+    private suspend fun scanAndPublish(): List<InstalledPackage> {
+        val genBefore = generation.get()
+        val scanned = confirmedScan()
+        // Publish then re-check the generation: drop the cache if a package change raced the scan,
+        // so the broadcast's invalidation wins over this now-stale scan.
+        cache = scanned
+        if (generation.get() != genBefore) cache = null
+        return scanned
     }
 
     override suspend fun installedPackage(packageName: String): InstalledPackage? = withContext(Dispatchers.IO) {

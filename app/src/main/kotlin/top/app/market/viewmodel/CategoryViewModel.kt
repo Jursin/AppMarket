@@ -20,7 +20,6 @@ import top.app.market.domain.model.market.GameRanking
 import top.app.market.domain.model.market.GameSubCategory
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.isDownloadBlocked
-import top.app.market.domain.model.market.isReservation
 import top.app.market.domain.repository.DownloadRepository
 import top.app.market.domain.repository.MarketSourceRepository
 import top.app.market.domain.repository.PackageRepository
@@ -28,7 +27,8 @@ import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.platform.UiPlatform
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.SearchResultItem
-import top.app.market.ui.model.resolveActionKind
+import top.app.market.ui.model.actionKind
+import top.app.market.ui.model.withInstalledVersion
 
 @Immutable
 data class CategoryUiState(
@@ -94,6 +94,7 @@ class CategoryViewModel(
     private var activeSource = prefs.categorySource.value
     private var generation = 0L
     private val pendingDownloads = mutableSetOf<String>()
+    private var installedRefreshJob: Job? = null
 
     val downloadStates: StateFlow<Map<String, DownloadState>> = downloads.states
 
@@ -120,14 +121,7 @@ class CategoryViewModel(
                     all.mapValues { [_, state] ->
                         state.copy(items = state.items.map { item ->
                             if (item.app.packageName != change.packageName) item
-                            else {
-                                val code = change.installedVersionCode ?: 0L
-                                val app = item.app.copy(
-                                    installedVersionCode = code,
-                                    installedVersionName = change.installedVersionName,
-                                )
-                                item.copy(app = app, actionKind = actionKind(app, code))
-                            }
+                            else item.withInstalledVersion(change.installedVersionCode ?: 0L, change.installedVersionName)
                         })
                     }
                 }
@@ -186,7 +180,30 @@ class CategoryViewModel(
 
     /** 失败重试与下拉刷新共用：重载第一页，成功前保留现有列表。 */
     fun refresh(category: AppCategory) {
-        if (needsOptions(category)) loadOptions(category) else load(keyOf(category), replace = true)
+        if (needsOptions(category)) {
+            refreshInstalledState()
+            loadOptions(category)
+        } else {
+            load(keyOf(category), replace = true, freshInstalled = true)
+        }
+    }
+
+    /** 切页 / 回到前台 / 下拉刷新时绕过缓存重查所有已加载条目的安装状态，不重新请求网络列表。 */
+    fun refreshInstalledState() {
+        val names = sections.value.values.flatMap { it.items }.map { it.app.packageName }.distinct()
+        if (names.isEmpty()) return
+        installedRefreshJob?.cancel()
+        installedRefreshJob = viewModelScope.launch {
+            val installed = runCatchingCancellable { packages.freshInstalledVersionCodes(names) }
+                .getOrNull() ?: return@launch
+            sections.update { all ->
+                all.mapValues { [_, state] ->
+                    state.copy(items = state.items.map { item ->
+                        item.withInstalledVersion(installed[item.app.packageName] ?: 0L)
+                    })
+                }
+            }
+        }
     }
 
     fun loadMore(category: AppCategory) {
@@ -196,7 +213,7 @@ class CategoryViewModel(
         load(key, replace = false)
     }
 
-    private fun load(key: CategoryKey, replace: Boolean) {
+    private fun load(key: CategoryKey, replace: Boolean, freshInstalled: Boolean = false) {
         if (jobs[key]?.isActive == true) return
         val source = activeSource
         val gen = generation
@@ -218,6 +235,7 @@ class CategoryViewModel(
             if (gen != generation) return@launch
             val fetched = result.getOrNull()
             if (fetched == null) {
+                refreshInstalledState()
                 update(key) {
                     it.copy(
                         loading = false,
@@ -230,7 +248,7 @@ class CategoryViewModel(
             nextPage[key] = page + 1
             val existing = if (replace) emptyList() else sections.value[key]?.items.orEmpty()
             val known = existing.mapTo(HashSet()) { it.app.packageName }
-            val incoming = resolveItems(fetched.items.filter { known.add(it.packageName) })
+            val incoming = resolveItems(fetched.items.filter { known.add(it.packageName) }, freshInstalled)
             if (gen != generation) return@launch
             update(key) {
                 it.copy(
@@ -248,20 +266,19 @@ class CategoryViewModel(
         sections.update { it + (key to transform(it[key] ?: CategoryUiState())) }
     }
 
-    private suspend fun resolveItems(apps: List<MarketAppInfo>): List<SearchResultItem> {
+    private suspend fun resolveItems(apps: List<MarketAppInfo>, freshInstalled: Boolean = false): List<SearchResultItem> {
         if (apps.isEmpty()) return emptyList()
-        val installed = packages.installedVersionCodes(apps.map { it.packageName })
+        val names = apps.map { it.packageName }
+        val installed = if (freshInstalled) {
+            packages.freshInstalledVersionCodes(names)
+        } else {
+            packages.installedVersionCodes(names)
+        }
         return apps.map { app ->
-            val code = installed[app.packageName] ?: 0L
-            val resolved = app.copy(installedVersionCode = code)
-            SearchResultItem(resolved, actionKind(resolved, code))
+            val resolved = app.copy(installedVersionCode = installed[app.packageName] ?: 0L)
+            SearchResultItem(resolved, resolved.actionKind())
         }
     }
-
-    private fun actionKind(app: MarketAppInfo, installedVersionCode: Long): AppActionKind =
-        if (app.isReservation()) AppActionKind.RESERVE
-        else if (installedVersionCode > 0L && app.isDownloadBlocked()) AppActionKind.OPEN
-        else resolveActionKind(installedVersionCode, app.versionCode)
 
     fun onAction(item: SearchResultItem) {
         when (item.actionKind) {

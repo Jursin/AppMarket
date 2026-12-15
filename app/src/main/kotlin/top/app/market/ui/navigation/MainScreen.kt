@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -101,8 +103,7 @@ fun MainPage(
     val preferencesInitialized by themePreferences.initialized.collectAsStateWithLifecycle()
     val appManagementSupported = uiPlatform.packageInstallationSupported
     val tabs = listOf(MainTab.Apps, MainTab.Games, MainTab.Profile)
-    val homeIndex = 0
-    val mainPagerState = rememberMainPagerState(pageCount = tabs.size, initialPage = homeIndex)
+    val mainPagerState = rememberMainPagerState(pageCount = tabs.size, initialPage = HOME_INDEX)
     val selectedPage = mainPagerState.selectedPage
     val isWideScreen = rememberIsWideScreen()
     var notificationPermissionRequested by remember { mutableStateOf(false) }
@@ -142,6 +143,11 @@ fun MainPage(
         }
     }
 
+    // 从后台回到前台时重查应用安装状态
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        categoryViewModel.refreshInstalledState()
+    }
+
     // Update checking (and its permission dance) only applies where app management is supported.
     LaunchedEffect(Unit) {
         if (appManagementSupported && !notificationPermissionRequested) {
@@ -153,7 +159,7 @@ fun MainPage(
         }
     }
 
-    MainScreenBackHandler(mainPagerState, navigator, homeIndex, enabled = !searchExpanded)
+    MainScreenBackHandler(mainPagerState, navigator, enabled = !searchExpanded)
 
     val openDetail: (MarketAppInfo) -> Unit = { app ->
         preloadManager.rememberPreview(app)
@@ -200,6 +206,7 @@ fun MainPage(
                     onNavigateUpdateSettings = { navigator.push(Route.UpdateSettings) },
                     onNavigateInstaller = { navigator.push(Route.InstallerSettings) },
                     onNavigateInstalledApps = { navigator.push(Route.InstalledApps) },
+                    onNavigateInstallHistory = { navigator.push(Route.InstallHistory) },
                     onNavigateAppearance = { navigator.push(Route.ThemeSettings) },
                     onNavigateAbout = { navigator.push(Route.About) },
                     onNavigateDeviceProfile = { navigator.push(Route.DeviceProfile) },
@@ -401,26 +408,27 @@ private val MainTab.labelRes
         MainTab.Profile -> R.string.nav_profile
     }
 
+private const val HOME_INDEX = 0
+
 @Composable
 private fun MainScreenBackHandler(
     mainState: MainPagerState,
     navigator: Navigator,
-    homeIndex: Int,
     enabled: Boolean = true,
 ) {
-    val isPagerBackHandlerEnabled by remember(homeIndex, enabled) {
+    val isPagerBackHandlerEnabled by remember(enabled) {
         derivedStateOf {
             enabled &&
                     navigator.current() is Route.Main &&
                     navigator.backStackSize() == 1 &&
-                    mainState.selectedPage != homeIndex
+                    mainState.selectedPage != HOME_INDEX
         }
     }
     val navEventState = rememberNavigationEventState(NavigationEventInfo.None)
     NavigationBackHandler(
         state = navEventState,
         isBackEnabled = isPagerBackHandlerEnabled,
-        onBackCompleted = { mainState.animateToPage(homeIndex) },
+        onBackCompleted = { mainState.animateToPage(HOME_INDEX) },
     )
 }
 

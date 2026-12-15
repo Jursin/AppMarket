@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.SystemClock
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.CoroutineScope
@@ -45,8 +46,13 @@ internal class InstallNotificationCoordinator(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val tracked = HashMap<String, TrackedTask>()
-    private val confirmIntents = ConcurrentHashMap<String, Intent>()
     private val userAborted = ConcurrentHashMap.newKeySet<String>()
+
+    // 已成功的应用短暂忽略迟到的旧失败态，避免已划走的失败通知被重新顶出来
+    private val succeededAt = ConcurrentHashMap<String, Long>()
+
+    // 队列/恢复瞬间状态可能暂时没有 progress，沿用最近一次已知进度避免进度环跳到满或归零
+    private val lastPercent = ConcurrentHashMap<String, Int>()
 
     @Volatile
     private var foregroundActive = false
@@ -64,8 +70,23 @@ internal class InstallNotificationCoordinator(
     private var lastPhaseSignature: List<String>? = null
     private var lastOngoingTime = 0L
 
+    @Volatile
+    private var pauseTransition = false
+
+    @Volatile
+    private var resumeTransition = false
+
+    @Volatile
+    private var transitionDeadline = 0L
+
+    private val binderListener = Shizuku.OnBinderReceivedListener {
+        focusProbed = false
+        scope.launch { refreshOngoing() }
+    }
+
     init {
         InstallNotifications.createChannels(context)
+        runCatching { Shizuku.addBinderReceivedListener(binderListener) }
         scope.launch { firewall.sweepLeakedRule() }
         scope.launch {
             merge(
@@ -81,9 +102,31 @@ internal class InstallNotificationCoordinator(
     }
 
     fun foregroundNotification(): Notification {
-        val active = downloads.states.value.values.filter { it.phase in ActivePhases }
+        val active = activeStates()
         if (active.isEmpty()) return InstallNotifications.preparing(context)
-        return InstallNotifications.ongoing(context, InstallNotifications.ongoingContent(active)).build()
+        val content = InstallNotifications.ongoingContent(active)
+        val appIcon = icons.installedIcon(content.packageName)
+        // 进前台先用无岛占位，岛载荷统一由 updateOngoing 走防火墙门禁补挂
+        return buildOngoing(active, content, appIcon, focus = null, liveUpdate = resolveFocus() == null)
+    }
+
+    fun hasActiveTasks(): Boolean = activeStates().isNotEmpty()
+
+    fun beginPauseTransition() {
+        pauseTransition = true
+        transitionDeadline = SystemClock.elapsedRealtime() + TRANSITION_TIMEOUT_MS
+    }
+
+    fun beginResumeTransition() {
+        resumeTransition = true
+        transitionDeadline = SystemClock.elapsedRealtime() + TRANSITION_TIMEOUT_MS
+    }
+
+    fun endTransitions() {
+        val pending = pauseTransition || resumeTransition
+        pauseTransition = false
+        resumeTransition = false
+        if (pending) scope.launch { refreshOngoing() }
     }
 
     fun onForegroundChanged(active: Boolean) {
@@ -95,13 +138,25 @@ internal class InstallNotificationCoordinator(
             if (SystemClock.elapsedRealtime() - lastCapabilityProbe > CAPABILITY_PROBE_INTERVAL_MS) {
                 focusProbed = false
             }
-        } else {
-            notificationManager.cancel(InstallNotifications.ONGOING_ID)
+            scope.launch { updateOngoing(activeStates()) }
+        } else if (activeStates().isEmpty()) {
+            clearOngoing()
         }
     }
 
+    private fun activeStates(): List<DownloadState> =
+        downloads.states.value.values.filter { it.phase in ActivePhases }.sortedBy { it.packageName }
+
+    private fun clearOngoing() {
+        notificationManager.cancel(InstallNotifications.ONGOING_ID)
+        lastSignature = null
+        lastPhaseSignature = null
+        lastPercent.clear()
+        pauseTransition = false
+        resumeTransition = false
+    }
+
     suspend fun handleUserConfirmation(packageName: String, displayName: String, confirmIntent: Intent?): Boolean {
-        confirmIntent?.let { confirmIntents[packageName] = it }
         val autoLaunch = runCatching { preferences.autoLaunchConfirmUi() }.getOrDefault(true)
         if (autoLaunch && confirmIntent != null && InstallNotifications.appInForeground()) {
             val launched = runCatching {
@@ -134,7 +189,12 @@ internal class InstallNotificationCoordinator(
         tracked.entries.removeAll { [packageName, task] ->
             packageName !in states && task.phase !in PendingResultPhases
         }
-        updateOngoing(states.values.filter { it.phase in ActivePhases }.sortedBy { it.packageName })
+        val active = states.values.filter { it.phase in ActivePhases }.sortedBy { it.packageName }
+        if (active.isEmpty() && !foregroundActive) {
+            clearOngoing()
+            return
+        }
+        updateOngoing(active)
     }
 
     private suspend fun onPhaseTransition(packageName: String, previous: DownloadPhase?, state: DownloadState) {
@@ -143,6 +203,7 @@ internal class InstallNotificationCoordinator(
                 // 重试 / 新任务：清掉遗留的确认或失败通知
                 cancelAlert(packageName)
                 userAborted.remove(packageName)
+                succeededAt.remove(packageName)
             }
 
             DownloadPhase.FAILED -> postFailure(state)
@@ -172,16 +233,16 @@ internal class InstallNotificationCoordinator(
     }
 
     private suspend fun onInstalled(packageName: String) {
-        val task = tracked.remove(packageName) ?: return
-        confirmIntents.remove(packageName)
+        val task = tracked.remove(packageName)
         userAborted.remove(packageName)
+        succeededAt[packageName] = SystemClock.elapsedRealtime()
         cancelAlert(packageName)
-        if (InstallNotifications.appInForeground()) return
-        val icon = icons.installedIcon(packageName) ?: icons.remoteIcon(task.icon)
+        val icon = icons.installedIcon(packageName) ?: task?.let { icons.remoteIcon(it.icon) }
+        val displayName = task?.displayName?.takeIf { it.isNotBlank() } ?: installedAppLabel(packageName)
         postAlert(
             packageName = packageName,
-            notification = InstallNotifications.installSuccess(context, packageName, task.displayName, icon),
-            islandTitle = task.displayName,
+            notification = InstallNotifications.installSuccess(context, displayName, icon),
+            islandTitle = displayName,
             islandContent = AppStrings.get(R.string.notif_install_success),
             islandStatus = AppStrings.get(R.string.notif_install_success),
             kind = MiIslandExtras.Kind.SUCCESS,
@@ -189,13 +250,21 @@ internal class InstallNotificationCoordinator(
         )
     }
 
-    private suspend fun postFailure(state: DownloadState) {
-        confirmIntents.remove(state.packageName)
-        if (userAborted.remove(state.packageName)) {
-            cancelAlert(state.packageName)
-            return
+    private fun installedAppLabel(packageName: String): String = runCatching {
+        val pm = context.packageManager
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getApplicationInfo(packageName, 0)
         }
-        if (InstallNotifications.appInForeground()) {
+        pm.getApplicationLabel(info).toString()
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: packageName
+
+    private suspend fun postFailure(state: DownloadState) {
+        val succeeded = succeededAt[state.packageName]
+        if (succeeded != null && SystemClock.elapsedRealtime() - succeeded < STALE_FAILURE_WINDOW_MS) return
+        if (userAborted.remove(state.packageName)) {
             cancelAlert(state.packageName)
             return
         }
@@ -212,7 +281,26 @@ internal class InstallNotificationCoordinator(
     }
 
     private suspend fun updateOngoing(active: List<DownloadState>) {
-        if (!foregroundActive || active.isEmpty()) return
+        if (active.isEmpty()) {
+            pauseTransition = false
+            resumeTransition = false
+            return
+        }
+        if (!foregroundActive && active.any { it.phase != DownloadPhase.PAUSED }) return
+        if (pauseTransition || resumeTransition) {
+            val expired = SystemClock.elapsedRealtime() > transitionDeadline
+            if (expired) {
+                pauseTransition = false
+                resumeTransition = false
+            } else if (pauseTransition && active.any { it.phase == DownloadPhase.QUEUED || it.phase == DownloadPhase.DOWNLOADING }) {
+                return
+            } else if (resumeTransition && active.any { it.phase == DownloadPhase.PAUSED }) {
+                return
+            } else {
+                pauseTransition = false
+                resumeTransition = false
+            }
+        }
         val signature = active.map { "${it.packageName}:${it.phase}:${it.progress}" }
         if (signature == lastSignature) return
         val phaseSignature = active.map { "${it.packageName}:${it.phase}" }
@@ -222,24 +310,54 @@ internal class InstallNotificationCoordinator(
         lastPhaseSignature = phaseSignature
         lastOngoingTime = now
 
-        val content = InstallNotifications.ongoingContent(active)
+        lastPercent.keys.retainAll(active.mapTo(HashSet()) { it.packageName })
+        active.forEach { state -> state.progress?.let { lastPercent[state.packageName] = it } }
+        val content = InstallNotifications.ongoingContent(active).let { base ->
+            val percent = base.percent ?: if (base.installing) null else lastPercent[base.packageName]
+            if (percent == base.percent) base else base.copy(percent = percent)
+        }
         val appIcon = content.iconUrl.takeIf { it.isNotBlank() }?.let { icons.remoteIcon(it) }
+            ?: icons.installedIcon(content.packageName)
         val focus = resolveFocus()
-        val kind = if (content.installing) MiIslandExtras.Kind.INSTALLING else MiIslandExtras.Kind.DOWNLOADING
-        val actions = content.cancelablePackage?.let { packageName ->
+        val notification = buildOngoing(active, content, appIcon, focus)
+        notify(InstallNotifications.ONGOING_ID, notification, focus != null)
+    }
+
+    private suspend fun refreshOngoing() {
+        lastSignature = null
+        lastPhaseSignature = null
+        lastOngoingTime = 0L
+        updateOngoing(activeStates())
+    }
+
+    private fun buildOngoing(
+        active: List<DownloadState>,
+        content: InstallNotifications.OngoingContent,
+        appIcon: Bitmap?,
+        focus: HyperOsFocusCapability.FocusMode?,
+        liveUpdate: Boolean = focus == null,
+    ): Notification {
+        val kind = when {
+            content.installing -> MiIslandExtras.Kind.INSTALLING
+            content.paused -> MiIslandExtras.Kind.PAUSED
+            else -> MiIslandExtras.Kind.DOWNLOADING
+        }
+        val actions = if (active.any { it.phase != DownloadPhase.INSTALLING }) {
             listOf(
                 MiIslandExtras.Action(
-                    title = AppStrings.get(R.string.notif_action_cancel),
-                    pendingIntent = InstallNotifications.cancelIntent(context, packageName),
-                    intentUri = InstallNotifications.cancelIntentData(context, packageName)
-                        .toUri(Intent.URI_INTENT_SCHEME),
-                )
+                    title = AppStrings.get(if (content.paused) R.string.resume else R.string.video_pause),
+                    intentUri = InstallNotifications.toggleIntentData(context).toUri(Intent.URI_INTENT_SCHEME),
+                    type = MiIslandExtras.TYPE_PROGRESS,
+                ),
             )
-        } ?: emptyList()
+        } else {
+            emptyList()
+        }
         // 挂岛载荷时不申请 Live Update 晋升，二者互斥
-        val builder = InstallNotifications.ongoing(context, content, appIcon, promoteLiveUpdate = focus == null)
+        val builder = InstallNotifications.ongoing(context, content, appIcon, promoteLiveUpdate = liveUpdate)
         if (focus != null) {
-            builder.addExtras(MiIslandExtras.pics(context, kind, appIcon, actions))
+            builder.addExtras(MiIslandExtras.pics(context, kind, appIcon))
+            builder.addExtras(MiIslandExtras.islandExtras(alert = false))
         }
         val notification = builder.build()
         if (focus != null) {
@@ -249,14 +367,14 @@ internal class InstallNotificationCoordinator(
                     mode = focus,
                     kind = kind,
                     status = content.capsuleStatus,
-                    title = content.text,
-                    content = content.title,
+                    chatTitle = content.title,
+                    chatContent = content.text,
                     percent = content.percent,
                     actions = actions,
                 ),
             )
         }
-        notify(InstallNotifications.ONGOING_ID, notification, focus != null)
+        return notification
     }
 
     private suspend fun postAlert(
@@ -270,27 +388,31 @@ internal class InstallNotificationCoordinator(
     ) {
         val focus = resolveFocus()
         if (focus != null) {
-            val actions = notification.contentIntent?.let { contentIntent ->
-                listOf(
-                    MiIslandExtras.Action(
-                        title = AppStrings.get(R.string.notif_action_open),
-                        pendingIntent = contentIntent,
-                        intentUri = Intent(Intent.ACTION_MAIN)
-                            .addCategory(Intent.CATEGORY_LAUNCHER)
-                            .setPackage(packageName)
-                            .toUri(Intent.URI_INTENT_SCHEME),
+            val actions = if (kind == MiIslandExtras.Kind.SUCCESS) {
+                context.packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    listOf(
+                        MiIslandExtras.Action(
+                            title = AppStrings.get(R.string.notif_action_open),
+                            intentUri = launch.toUri(Intent.URI_INTENT_SCHEME),
+                            type = MiIslandExtras.TYPE_TEXT,
+                            intentType = 1,
+                        ),
                     )
-                )
-            } ?: emptyList()
-            notification.extras.putAll(MiIslandExtras.pics(context, kind, icon, actions))
+                } ?: emptyList()
+            } else {
+                emptyList()
+            }
+            notification.extras.putAll(MiIslandExtras.pics(context, kind, icon))
+            notification.extras.putAll(MiIslandExtras.islandExtras(alert = true))
             notification.extras.putString(
                 "miui.focus.param",
                 MiIslandExtras.param(
                     mode = focus,
                     kind = kind,
                     status = islandStatus,
-                    title = islandTitle,
-                    content = islandContent,
+                    chatTitle = islandTitle,
+                    chatContent = islandContent,
                     percent = null,
                     actions = actions,
                 ),
@@ -311,12 +433,12 @@ internal class InstallNotificationCoordinator(
     // 设备支持焦点通知/超级岛且 Shizuku 已授权时挂载岛载荷；发岛一律断 xmsf 网绕过白名单校验
     private fun resolveFocus(): HyperOsFocusCapability.FocusMode? {
         if (!shizukuAuthorized()) return null
-        if (!focusProbed) {
-            focusMode = HyperOsFocusCapability.detectMode(context)
-            focusProbed = true
-            lastCapabilityProbe = SystemClock.elapsedRealtime()
-        }
-        return focusMode
+        if (focusProbed) focusMode?.let { return it }
+        val mode = HyperOsFocusCapability.detectMode(context) ?: return null
+        focusMode = mode
+        focusProbed = true
+        lastCapabilityProbe = SystemClock.elapsedRealtime()
+        return mode
     }
 
     private fun shizukuAuthorized(): Boolean = runCatching {
@@ -330,7 +452,14 @@ internal class InstallNotificationCoordinator(
     private companion object {
         const val ONGOING_MIN_INTERVAL_MS = 500L
         const val CAPABILITY_PROBE_INTERVAL_MS = 60_000L
-        val ActivePhases = setOf(DownloadPhase.QUEUED, DownloadPhase.DOWNLOADING, DownloadPhase.INSTALLING)
+        const val TRANSITION_TIMEOUT_MS = 5_000L
+        const val STALE_FAILURE_WINDOW_MS = 10_000L
+        val ActivePhases = setOf(
+            DownloadPhase.QUEUED,
+            DownloadPhase.DOWNLOADING,
+            DownloadPhase.PAUSED,
+            DownloadPhase.INSTALLING,
+        )
         val PendingResultPhases = setOf(DownloadPhase.INSTALLING, DownloadPhase.AWAITING_USER_ACTION)
     }
 }

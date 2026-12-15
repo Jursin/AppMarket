@@ -103,7 +103,7 @@ class InstalledAppsViewModel(
                 it.displayName.ifBlank { it.packageName }.lowercase()
             }.thenBy { it.packageName }
 
-            InstalledSortMode.PACKAGE -> compareBy<InstalledPackage> { it.packageName }
+            InstalledSortMode.PACKAGE -> compareBy { it.packageName }
             InstalledSortMode.APK_SIZE -> compareBy<InstalledPackage> { it.apkSizeBytes }
                 .thenBy { it.packageName }
 
@@ -154,7 +154,7 @@ class InstalledAppsViewModel(
         }
     }
 
-    fun reload(showLoading: Boolean = true) {
+    fun reload(showLoading: Boolean = true, fresh: Boolean = false) {
         loadJob?.cancel()
         if (showLoading) {
             _raw.update { it.copy(loading = true, appListPermissionRequired = false, loadFailed = false) }
@@ -165,7 +165,7 @@ class InstalledAppsViewModel(
                     loading = false,
                     appListPermissionRequired = false,
                     loadFailed = false,
-                    all = installedPackages.installed(),
+                    all = if (fresh) installedPackages.freshInstalled() else installedPackages.installed(),
                 )
             } catch (_: InstalledPackagesUnavailableException) {
                 _raw.value = RawInstalledApps(

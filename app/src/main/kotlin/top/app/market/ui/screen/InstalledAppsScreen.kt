@@ -50,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import top.app.market.R
@@ -140,6 +142,8 @@ fun InstalledAppsScreen(
 
     // 搜索词只属于浮层：进入页面时清空 ViewModel 的过滤条件，避免上一次残留状态影响主列表。
     LaunchedEffect(Unit) { viewModel.setQuery("") }
+    // 进入页面或从后台回到前台时绕过缓存重新枚举已安装应用
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload(showLoading = false, fresh = true) }
 
     val searchResults = remember(searchQuery, state.apps) {
         val trimmed = searchQuery.trim()

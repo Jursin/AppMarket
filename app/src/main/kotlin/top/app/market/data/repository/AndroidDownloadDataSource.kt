@@ -113,11 +113,11 @@ internal class AndroidDownloadDataSource(
             }.getOrDefault(false)
             val record = lifecycleMutex.withLock {
                 val taskKey = meta.taskKey
-                val existing = tasks.all().filter { it.taskKey == taskKey }
+                val existing = tasks.all().filter { it.request.packageName == meta.packageName }
                 if (existing.any { it.phase in ActivePhases }) return@withLock null
                 // 暂停/失败的同版本任务保留原 id，复用暂存数据实现断点续传；其余记录清掉
                 val resumable = existing.lastOrNull {
-                    it.phase in ResumablePhases
+                    it.taskKey == taskKey && it.phase in ResumablePhases
                 }
                 existing.forEach { stale ->
                     if (stale.id == resumable?.id) return@forEach

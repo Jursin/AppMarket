@@ -63,6 +63,7 @@ class AppDetailViewModel(
 
     // in-flight 去重靠 job 而非布尔标记：失败后必须允许重新加载，否则错误态永久卡死
     private var loadJob: Job? = null
+    private var installedRefreshJob: Job? = null
     private val pendingDownloads = mutableSetOf<String>()
 
     init {
@@ -197,7 +198,7 @@ class AppDetailViewModel(
     /** 匿名第三方商店不认识本机，已安装版本得自己补，否则已装应用会显示成「安装」。 */
     private suspend fun AppDetail.withInstalledState(): AppDetail {
         val name = app.packageName
-        val installedVersionCode = packages.installedVersionCodes(listOf(name))[name] ?: 0L
+        val installedVersionCode = packages.freshInstalledVersionCode(name) ?: 0L
         if (installedVersionCode <= 0L) return this
         return copy(
             app = app.copy(
@@ -205,6 +206,33 @@ class AppDetailViewModel(
                 installedVersionName = packages.installedVersionName(name).orEmpty(),
             )
         )
+    }
+
+    /** 切回详情页或回到前台时绕过缓存重查当前应用的安装状态。 */
+    fun refreshInstalledState() {
+        val current = _uiState.value.detail ?: return
+        val packageName = current.app.packageName
+        installedRefreshJob?.cancel()
+        installedRefreshJob = viewModelScope.launch {
+            val code = runCatchingCancellable { packages.freshInstalledVersionCode(packageName) }.getOrNull() ?: 0L
+            val versionName = if (code > 0L) {
+                runCatchingCancellable { packages.installedVersionName(packageName) }.getOrNull().orEmpty()
+            } else {
+                ""
+            }
+            _uiState.update { state ->
+                val detail = state.detail
+                if (detail?.app?.packageName != packageName) {
+                    state
+                } else {
+                    val app = detail.app.copy(
+                        installedVersionCode = code,
+                        installedVersionName = versionName,
+                    )
+                    state.copy(detail = detail.copy(app = app), actionKind = app.actionKind())
+                }
+            }
+        }
     }
 
     private fun updateCurrentDetail(expected: AppDetail, transform: (AppDetail) -> AppDetail) {

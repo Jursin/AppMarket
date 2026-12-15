@@ -32,12 +32,20 @@ class PackageRepositoryImpl(private val context: Context) : PackageRepository, P
     private var versionCacheAt = 0L
 
     override suspend fun installedVersionCodes(packageNames: Collection<String>): Map<String, Long> =
-        withContext(Dispatchers.IO) {
-            val all = installedVersionMap()
-            buildMap {
-                packageNames.distinct().forEach { pkg -> all[pkg]?.let { put(pkg, it) } }
-            }
+        lookupVersionCodes(packageNames, forceScan = false)
+
+    override suspend fun freshInstalledVersionCodes(packageNames: Collection<String>): Map<String, Long> =
+        lookupVersionCodes(packageNames, forceScan = true)
+
+    private suspend fun lookupVersionCodes(
+        packageNames: Collection<String>,
+        forceScan: Boolean,
+    ): Map<String, Long> = withContext(Dispatchers.IO) {
+        val all = installedVersionMap(forceScan)
+        buildMap {
+            packageNames.distinct().forEach { pkg -> all[pkg]?.let { put(pkg, it) } }
         }
+    }
 
     override suspend fun installedVersionName(packageName: String): String? =
         withContext(Dispatchers.IO) {
@@ -57,8 +65,8 @@ class PackageRepositoryImpl(private val context: Context) : PackageRepository, P
         withContext(Dispatchers.IO) { packageInfo(packageName)?.let(::versionCode) }
 
     @Synchronized
-    private fun installedVersionMap(): Map<String, Long> {
-        val fresh = SystemClock.elapsedRealtime() - versionCacheAt < VERSION_CACHE_TTL_MS
+    private fun installedVersionMap(forceScan: Boolean): Map<String, Long> {
+        val fresh = !forceScan && SystemClock.elapsedRealtime() - versionCacheAt < VERSION_CACHE_TTL_MS
         versionCache?.takeIf { fresh }?.let { return it }
         val scanned = scanInstalledVersions()
         versionCache = scanned

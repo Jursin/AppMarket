@@ -93,7 +93,10 @@ fun CategoryTab(
 
     // 切到本页（或切换子分类 / 榜单）时才发起首屏请求，避免未访问的页签空耗网络
     LaunchedEffect(category, selection, isCurrentPage) {
-        if (isCurrentPage) viewModel.ensureLoaded(category)
+        if (isCurrentPage) {
+            viewModel.ensureLoaded(category)
+            viewModel.refreshInstalledState()
+        }
     }
     val itemsByKey = remember(state.items) { state.items.associate { it.app.packageName as Any to it.app } }
     LaunchedEffect(isCurrentPage, listState, itemsByKey) {
@@ -162,7 +165,7 @@ fun CategoryTab(
                         selected = selection.appSubCategory,
                         label = { stringResource(it.labelRes) },
                         onSelect = viewModel::selectSubCategory,
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
                     )
 
                 dynamicOptions && optionList.isNotEmpty() -> {
@@ -172,7 +175,7 @@ fun CategoryTab(
                         selected = optionList.firstOrNull { it.id == selectedId } ?: optionList.first(),
                         label = { it.name },
                         onSelect = { viewModel.selectOption(category, it.id) },
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
                     )
                 }
 
@@ -182,7 +185,7 @@ fun CategoryTab(
                         selected = selection.gameRanking,
                         label = { stringResource(it.labelRes) },
                         onSelect = viewModel::selectGameRanking,
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
                     )
 
                 category == AppCategory.GAMES && categorySource == AppSource.XIAOMI ->
@@ -191,7 +194,7 @@ fun CategoryTab(
                         selected = selection.gameSubCategory,
                         label = { stringResource(it.labelRes) },
                         onSelect = viewModel::selectGameSubCategory,
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
                     )
             }
         },

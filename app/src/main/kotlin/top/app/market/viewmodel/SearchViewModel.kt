@@ -17,7 +17,6 @@ import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.model.market.isDownloadBlocked
-import top.app.market.domain.model.market.isReservation
 import top.app.market.domain.repository.DownloadRepository
 import top.app.market.domain.repository.MarketSourceRepository
 import top.app.market.domain.repository.PackageRepository
@@ -26,7 +25,8 @@ import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.platform.UiPlatform
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.SearchResultItem
-import top.app.market.ui.model.resolveActionKind
+import top.app.market.ui.model.actionKind
+import top.app.market.ui.model.withInstalledVersion
 
 /** 每个来源独立翻页，各自的结尾位置可能不同。 */
 @Immutable
@@ -70,6 +70,7 @@ class SearchViewModel(
     val downloadStates: StateFlow<Map<String, DownloadState>> = downloads.states
     private val pendingDownloads = mutableSetOf<String>()
     private var searchJob: Job? = null
+    private var installedRefreshJob: Job? = null
 
     init {
         viewModelScope.launch { reloadHistory() }
@@ -87,17 +88,7 @@ class SearchViewModel(
                     state.copy(
                         results = state.results.map { item ->
                             if (item.app.packageName != change.packageName) item
-                            else {
-                                val installedVersionCode = change.installedVersionCode ?: 0L
-                                val app = item.app.copy(
-                                    installedVersionCode = installedVersionCode,
-                                    installedVersionName = change.installedVersionName,
-                                )
-                                item.copy(
-                                    app = app,
-                                    actionKind = searchActionKind(app, installedVersionCode),
-                                )
-                            }
+                            else item.withInstalledVersion(change.installedVersionCode ?: 0L, change.installedVersionName)
                         }
                     )
                 }
@@ -317,18 +308,29 @@ class SearchViewModel(
                 cachedVersionCode
             }
             val resolvedApp = app.copy(installedVersionCode = installedVersionCode)
-            app.packageName to SearchResultItem(
-                resolvedApp,
-                searchActionKind(resolvedApp, installedVersionCode),
-            )
+            app.packageName to SearchResultItem(resolvedApp, resolvedApp.actionKind())
         }
         return apps.mapNotNull { resolved[it.packageName] ?: known[it.packageName] }
     }
 
-    private fun searchActionKind(app: MarketAppInfo, installedVersionCode: Long): AppActionKind =
-        if (app.isReservation()) AppActionKind.RESERVE
-        else if (installedVersionCode > 0L && app.isDownloadBlocked()) AppActionKind.OPEN
-        else resolveActionKind(installedVersionCode, app.versionCode)
+    /** 搜索页切回 / 回到前台时重查当前结果的安装状态 */
+    fun refreshInstalledState() {
+        val results = _uiState.value.results
+        if (results.isEmpty()) return
+        val names = results.map { it.app.packageName }.distinct()
+        installedRefreshJob?.cancel()
+        installedRefreshJob = viewModelScope.launch {
+            val installed = runCatchingCancellable { packages.freshInstalledVersionCodes(names) }
+                .getOrNull() ?: return@launch
+            _uiState.update { state ->
+                state.copy(
+                    results = state.results.map { item ->
+                        item.withInstalledVersion(installed[item.app.packageName] ?: 0L)
+                    }
+                )
+            }
+        }
+    }
 
     fun removeHistory(keyword: String) {
         _uiState.update { it.copy(selectedHistory = null) }

@@ -16,20 +16,40 @@ import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import top.app.market.data.install.platform.InstallTaskProcessor
+import top.app.market.domain.repository.DownloadRepository
 import java.util.concurrent.ConcurrentHashMap
 
 class InstallForegroundService : Service(), KoinComponent {
     private val processor: InstallTaskProcessor by inject()
     private val notifications: InstallNotificationCoordinator by inject()
+    private val downloads: DownloadRepository by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val jobs = ConcurrentHashMap<String, Job>()
     private val jobLock = Any()
     private var latestStartId = 0
 
+    @Volatile
+    private var foreground = false
+
+    override fun onCreate() {
+        super.onCreate()
+        scope.launch {
+            downloads.states.collect {
+                if (foreground && !notifications.hasActiveTasks() && synchronized(jobLock) { jobs.isEmpty() }) {
+                    stopForegroundAndNotify()
+                    stopSelf()
+                }
+            }
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // 先进入前台再校验，避免 startForegroundService 后不调 startForeground 触发 ANR 崩溃
-        startForeground(NOTIFICATION_ID, notifications.foregroundNotification())
-        notifications.onForegroundChanged(true)
+        if (!foreground) {
+            foreground = true
+            // 先进入前台再校验，避免 startForegroundService 后不调 startForeground 触发 ANR 崩溃
+            startForeground(NOTIFICATION_ID, notifications.foregroundNotification())
+            notifications.onForegroundChanged(true)
+        }
         val taskId = intent?.getStringExtra(EXTRA_TASK_ID) ?: run {
             stopForegroundAndNotify()
             stopSelfResult(startId)
@@ -51,7 +71,7 @@ class InstallForegroundService : Service(), KoinComponent {
             } finally {
                 val stopId = synchronized(jobLock) {
                     jobs.remove(taskId, runningJob)
-                    latestStartId.takeIf { jobs.isEmpty() }
+                    latestStartId.takeIf { jobs.isEmpty() && !notifications.hasActiveTasks() }
                 }
                 if (stopId != null && stopSelfResult(stopId)) {
                     stopForegroundAndNotify()
@@ -72,9 +92,11 @@ class InstallForegroundService : Service(), KoinComponent {
     }
 
     private fun stopForegroundAndNotify() {
-        // 让协调器接手后台兜底（终态 / 等待确认通知），并撤下前台进度条
+        if (!foreground) return
+        foreground = false
+        // 让协调器接手后台兜底：仍有暂停任务时保留岛以便「继续」，无任务则撤销
         notifications.onForegroundChanged(false)
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopForeground(STOP_FOREGROUND_DETACH)
     }
 
     override fun onDestroy() {

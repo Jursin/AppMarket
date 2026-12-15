@@ -25,6 +25,7 @@ import top.app.market.ui.screen.DownloadingAppsScreen
 import top.app.market.ui.screen.HistoricalVersionsScreen
 import top.app.market.ui.screen.IgnoredAppsScreen
 import top.app.market.ui.screen.InstalledAppsScreen
+import top.app.market.ui.screen.InstallHistoryScreen
 import top.app.market.ui.screen.InstallerSettingsScreen
 import top.app.market.ui.screen.LicenseScreen
 import top.app.market.ui.screen.ThemeSettingsScreen
@@ -38,6 +39,7 @@ import top.app.market.viewmodel.DeviceProfileViewModel
 import top.app.market.viewmodel.DownloadingAppsViewModel
 import top.app.market.viewmodel.HistoricalVersionsViewModel
 import top.app.market.viewmodel.IgnoredAppsViewModel
+import top.app.market.viewmodel.InstallHistoryViewModel
 import top.app.market.viewmodel.InstalledAppsViewModel
 import top.app.market.viewmodel.InstallerSettingsViewModel
 import top.app.market.viewmodel.SearchViewModel
@@ -204,6 +206,24 @@ fun AppNavigation(
                 PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
                 val vm = koinViewModel<UpdateHistoryViewModel>()
                 UpdateHistoryScreen(
+                    viewModel = vm,
+                    onOpenDetail = {
+                        navigator.push(
+                            Route.AppDetail(
+                                it.appId,
+                                it.packageName,
+                                it.displayName,
+                                source = it.source ?: updatesViewModel.updateSource.value,
+                            )
+                        )
+                    },
+                    onBack = { navigator.pop() },
+                )
+            }
+            entry<Route.InstallHistory> {
+                PredictiveBackInterceptor(interceptPredictiveBack, onBack = { navigator.pop() })
+                val vm = koinViewModel<InstallHistoryViewModel>()
+                InstallHistoryScreen(
                     viewModel = vm,
                     onOpenDetail = {
                         navigator.push(

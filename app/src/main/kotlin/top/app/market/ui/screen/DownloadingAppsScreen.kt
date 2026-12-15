@@ -1,5 +1,7 @@
 ﻿package top.app.market.ui.screen
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +73,7 @@ fun DownloadingAppsScreen(
     val entries = remember(states) { states.values.sortedBy(DownloadState::displayName) }
     var pendingRemove by remember { mutableStateOf<DownloadState?>(null) }
     val backdrop = rememberBlurBackdrop()
+    val view = LocalView.current
 
     MarketScaffold(
         title = stringResource(R.string.downloading_apps),
@@ -144,6 +148,10 @@ fun DownloadingAppsScreen(
         backdrop = backdrop,
         onDismiss = { pendingRemove = null },
         onConfirm = { packageName ->
+            view.performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
+                else HapticFeedbackConstants.VIRTUAL_KEY
+            )
             viewModel.remove(packageName)
             pendingRemove = null
         },
