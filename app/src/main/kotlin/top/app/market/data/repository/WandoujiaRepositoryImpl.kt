@@ -9,6 +9,7 @@ import top.app.market.data.remote.wandoujia.WandoujiaApi
 import top.app.market.data.remote.wandoujia.wandoujiaDownloadMeta
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
+import top.app.market.domain.model.market.AppComments
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.HistoricalVersion
 import top.app.market.domain.model.market.HistoricalVersionPage
@@ -49,6 +50,14 @@ internal class WandoujiaRepositoryImpl(
     override suspend fun appDetail(appId: Long): AppDetail = withContext(Dispatchers.Default) {
         api.appDetail(appId)
     }
+
+    override suspend fun appComments(app: MarketAppInfo, page: Int): AppComments =
+        withContext(Dispatchers.Default) {
+            val appId = resolveWandoujiaHistoryAppId(app.appId, app.packageName) { query ->
+                api.search(query, 0)
+            }
+            api.appComments(appId, page)
+        }
 
     override suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta = withContext(Dispatchers.Default) {
         api.downloadMeta(app)

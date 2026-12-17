@@ -62,10 +62,37 @@ internal object FDroidIndexParser {
         put("sg", app.signer)
         app.zh?.let { put("zh", encodeText(it)) }
         app.en?.let { put("en", encodeText(it)) }
+        put("vs", buildJsonArray {
+            app.versions.forEach { version ->
+                add(buildJsonObject {
+                    put("vn", version.versionName)
+                    put("vc", version.versionCode)
+                    put("a", version.apkName)
+                    put("s", version.apkSize)
+                    put("h", version.apkHash)
+                    put("sg", version.signer)
+                    put("ms", version.minSdkVersion)
+                    put("t", version.added)
+                })
+            }
+        })
     }.toString()
 
     fun decode(line: String): FDroidIndexApp {
         val o = json.parseToJsonElement(line) as JsonObject
+        val versions = (o["vs"] as? JsonArray)?.mapNotNull { element ->
+            val v = element as? JsonObject ?: return@mapNotNull null
+            FDroidIndexVersion(
+                versionName = v.str("vn"),
+                versionCode = v.long("vc"),
+                apkName = v.str("a"),
+                apkSize = v.long("s"),
+                apkHash = v.str("h"),
+                signer = v.str("sg"),
+                minSdkVersion = v.long("ms").toInt(),
+                added = v.long("t"),
+            )
+        }.orEmpty()
         return FDroidIndexApp(
             packageName = o.str("p"),
             icon = o.str("i"),
@@ -78,6 +105,20 @@ internal object FDroidIndexParser {
             signer = o.str("sg"),
             zh = (o["zh"] as? JsonObject)?.let(::decodeText),
             en = (o["en"] as? JsonObject)?.let(::decodeText),
+            versions = versions.ifEmpty {
+                listOf(
+                    FDroidIndexVersion(
+                        versionName = o.str("vn"),
+                        versionCode = o.long("vc"),
+                        apkName = o.str("a"),
+                        apkSize = o.long("s"),
+                        apkHash = o.str("h"),
+                        signer = o.str("sg"),
+                        minSdkVersion = 0,
+                        added = 0L,
+                    )
+                )
+            },
         )
     }
 
@@ -115,6 +156,7 @@ internal object FDroidIndexParser {
         var apkSize: Long = 0L
         var apkHash: String = ""
         var signer: String = ""
+        val versions = mutableListOf<FDroidIndexVersion>()
 
         fun toApp() = FDroidIndexApp(
             apkHash = apkHash,
@@ -128,6 +170,7 @@ internal object FDroidIndexParser {
             lastUpdated = lastUpdated,
             zh = zh,
             en = en,
+            versions = versions.sortedByDescending { it.versionCode },
         )
     }
 
@@ -165,9 +208,29 @@ internal object FDroidIndexParser {
         return null
     }
 
-    /** 版本按新到旧排列：优先取推荐版本，找不到则取最新一条。 */
+    /** 版本按新到旧排列 */
     private fun applyVersion(draft: AppDraft, versions: JsonArray?) {
         val list = versions?.filterIsInstance<JsonObject>().orEmpty()
+        draft.versions.clear()
+        list.forEach { item ->
+            val code = item.long("versionCode")
+            if (code <= 0L) return@forEach
+            val hash = if (item.str("hashType").equals("sha256", ignoreCase = true)) {
+                item.str("hash").lowercase()
+            } else {
+                ""
+            }
+            draft.versions += FDroidIndexVersion(
+                versionName = item.str("versionName"),
+                versionCode = code,
+                apkName = item.str("apkName"),
+                apkSize = item.long("size"),
+                apkHash = hash,
+                signer = item.str("signer").lowercase(),
+                minSdkVersion = item.long("minSdkVersion").toInt(),
+                added = item.long("added"),
+            )
+        }
         val picked = list.firstOrNull { it.long("versionCode") == draft.suggestedVersionCode }
             ?: list.firstOrNull()
             ?: return

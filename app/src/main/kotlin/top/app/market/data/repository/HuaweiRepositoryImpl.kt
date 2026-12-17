@@ -17,19 +17,16 @@ import top.app.market.domain.model.download.DownloadPart
 import top.app.market.domain.model.download.DownloadPatch
 import top.app.market.domain.model.download.DownloadPatchProtocol
 import top.app.market.domain.model.installed.InstalledPackage
+import top.app.market.domain.model.market.AppComments
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.AppScreenshot
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
-import top.app.market.domain.model.update.ManualUpdateRequest
-import top.app.market.domain.model.update.ManualUpdateResult
-import top.app.market.domain.model.update.ManualUpdateStatus
 import top.app.market.domain.repository.HuaweiRepository
 import top.app.market.domain.repository.InstalledApkHashRepository
 import top.app.market.domain.repository.InstalledPackagesRepository
-import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.platform.AppStrings
 import kotlin.math.absoluteValue
 
@@ -37,7 +34,6 @@ internal class HuaweiRepositoryImpl(
     private val api: HuaweiApi,
     private val installedPackages: InstalledPackagesRepository,
     private val installedApkHash: InstalledApkHashRepository,
-    private val updatePreferences: UpdatePreferencesRepository,
 ) : HuaweiRepository {
     private val recordsByPackage = mutableMapOf<String, HuaweiAppRecord>()
     private val recordsById = mutableMapOf<Long, HuaweiAppRecord>()
@@ -47,11 +43,7 @@ internal class HuaweiRepositoryImpl(
         val [records, hasMore] = api.search(keyword, page)
         val items = records.map { record -> toApp(record).also { remember(it, record) } }
         return SearchPage(
-            items = if (updatePreferences.currentRemoveSearchAds()) {
-                items.filterNot(MarketAppInfo::isAd)
-            } else {
-                items
-            },
+            items = items.filterNot(MarketAppInfo::isAd),
             hasMore = hasMore,
         )
     }
@@ -93,8 +85,16 @@ internal class HuaweiRepositoryImpl(
             },
             commentCount = record.commentCount,
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
         )
+    }
+
+    override suspend fun appComments(app: MarketAppInfo, page: Int): AppComments {
+        val appId = app.appId.takeIf { it > 0L }
+            ?: recordsByPackage[app.packageName.lowercase()]?.let {
+                huaweiNumericId(it.rawId.ifBlank { it.packageName })
+            }
+            ?: return AppComments(emptyList(), 0L, hasMore = false)
+        return api.appComments(appId, page)
     }
 
     override suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta {
@@ -149,40 +149,6 @@ internal class HuaweiRepositoryImpl(
                 delta = update.usablePatch(installed.oldApkHash)?.size ?: 0L,
             ).also { remember(it, update.app) }
         }.distinctBy { it.packageName.lowercase() }
-    }
-
-    override suspend fun checkManualUpdate(request: ManualUpdateRequest): ManualUpdateResult {
-        val actual = installedPackages.installedPackage(request.packageName)
-        val local = actual ?: InstalledPackage(
-            packageName = request.packageName,
-            versionCode = request.versionCode,
-            versionName = request.versionName,
-            isSystemApp = request.isSystemApp,
-            installedBy = request.installedBy,
-            splits = request.splits,
-            oldApkHash = request.oldApkHash,
-            apkSource = request.apkSource,
-        )
-        val prepared = prepareHashes(listOf(local)).single()
-        val response = api.updates(listOf(prepared), manual = true)
-        val update = response.updates.firstOrNull { it.app.packageName.equals(request.packageName, true) }
-        if (update != null) {
-            val app = toApp(update.app).withInstalled(prepared)
-            remember(app, update.app)
-            updatesByPackage[request.packageName.lowercase()] = update
-            return ManualUpdateResult(
-                if (app.versionCode > request.versionCode) ManualUpdateStatus.UPDATE_AVAILABLE
-                else ManualUpdateStatus.RECOGNIZED_NO_UPDATE,
-                app,
-            )
-        }
-        if (request.packageName.lowercase() in response.recognizedPackages) {
-            return ManualUpdateResult(ManualUpdateStatus.RECOGNIZED_NO_UPDATE)
-        }
-        val recognized = runCatching { api.detail(request.packageName) }.isSuccess
-        return ManualUpdateResult(
-            if (recognized) ManualUpdateStatus.RECOGNIZED_NO_UPDATE else ManualUpdateStatus.NOT_FOUND,
-        )
     }
 
     private suspend fun prepareHashes(installed: List<InstalledPackage>): List<InstalledPackage> = coroutineScope {

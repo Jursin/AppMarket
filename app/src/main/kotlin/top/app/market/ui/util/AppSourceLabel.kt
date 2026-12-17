@@ -17,7 +17,11 @@ fun appSourceLabel(source: AppSource): String = when (source) {
     AppSource.TAPTAP -> stringResource(R.string.source_taptap)
     AppSource.BOX7723 -> stringResource(R.string.source_box7723)
     AppSource.FDROID -> stringResource(R.string.source_fdroid)
+    AppSource.IZZYONDROID -> stringResource(R.string.source_izzyondroid)
     AppSource.GOOGLE_PLAY -> stringResource(R.string.source_google_play)
     AppSource.TENCENT -> stringResource(R.string.source_tencent)
     AppSource.COOLAPK -> stringResource(R.string.source_coolapk)
+    AppSource.KUAIBAO -> stringResource(R.string.source_kuaibao)
+    AppSource.APPCHINA -> stringResource(R.string.source_appchina)
+    AppSource.GAME4399 -> stringResource(R.string.source_game4399)
 }

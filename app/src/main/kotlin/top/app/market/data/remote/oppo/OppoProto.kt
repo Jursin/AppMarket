@@ -1,11 +1,5 @@
 ﻿package top.app.market.data.remote.oppo
 
-import top.app.market.domain.model.market.AppSource
-import top.app.market.domain.model.market.MarketAppInfo
-import top.app.market.domain.model.today.TodayArticle
-import top.app.market.domain.model.today.TodayArticleBlock
-import top.app.market.domain.model.today.TodayFeaturedItem
-import top.app.market.domain.model.today.TodayFeedPage
 
 /** A small protobuf/protostuff reader. OPPO's store payloads use the protobuf wire format. */
 @Suppress("ArrayInDataClass")
@@ -252,169 +246,6 @@ internal fun parseOppoResources(bytes: ByteArray): List<OppoResource> {
     return result
 }
 
-internal fun parseOppoBeautyFeed(bytes: ByteArray, pageSize: Int): TodayFeedPage {
-    val response = parseOppoProto(bytes)
-    val feedTitle = response.string(2)
-    val items = response.all(3).mapNotNull { cardField ->
-        val card = response.child(cardField) ?: return@mapNotNull null
-        val detailField = card.all(103).firstOrNull { field ->
-            card.child(field)?.hasClass(BEAUTY_DETAIL_CLASS) == true
-        } ?: return@mapNotNull null
-        val detail = card.child(detailField) ?: return@mapNotNull null
-        val snippetId = detail.long(109).takeIf { it > 0L } ?: return@mapNotNull null
-        val resource = detailField.raw?.let(::parseOppoResources)
-            ?.firstOrNull { it.appId == detail.long(1) }
-            ?: return@mapNotNull null
-        val banner = detail.first(108)?.let(detail::child)
-        val ext = detail.stringMap(41)
-        TodayFeaturedItem(
-            rId = snippetId.toString(),
-            title = detail.string(107).ifBlank { feedTitle },
-            summary = detail.string(103)
-                .ifBlank { banner?.string(6).orEmpty() }
-                .ifBlank { resource.brief },
-            coverImage = banner?.string(2).orEmpty()
-                .ifBlank { ext["largeImage"].orEmpty() }
-                .ifBlank { resource.icon },
-            app = resource.toTodayApp(),
-            articleLink = banner?.string(4).orEmpty(),
-            awardName = ext["columnType"].orEmpty().ifBlank { feedTitle },
-        )
-    }.distinctBy(TodayFeaturedItem::rId)
-    return TodayFeedPage(
-        items = items,
-        hasMore = items.size >= pageSize,
-    )
-}
-
-internal fun parseOppoSnippetArticle(rId: String, bytes: ByteArray): TodayArticle {
-    val response = parseOppoProto(bytes)
-    val header = response.first(1)?.let(response::child)
-    val body = response.first(2)?.let(response::child)
-    val components = body?.let { value -> value.all(1).mapNotNull(value::child) }.orEmpty()
-    val firstImage = components.firstNotNullOfOrNull(OppoProtoMessage::imageComponent)
-    val headerImage = header?.string(5).orEmpty().ifBlank { firstImage?.url.orEmpty() }
-    val blocks = mutableListOf<TodayArticleBlock>()
-    if (headerImage.isNotBlank()) {
-        blocks += TodayArticleBlock.Banner(
-            imageUrl = headerImage,
-            width = firstImage?.width ?: 0,
-            height = firstImage?.height ?: 0,
-        )
-    }
-
-    val seenApps = HashSet<String>()
-    var skippedHeaderImage = false
-    components.forEach { component ->
-        when (component.simpleClassName()) {
-            "ImageComponent", "ImageComponentV2", "SubjectImageComponent" -> {
-                val image = component.imageComponent() ?: return@forEach
-                if (!skippedHeaderImage && image.url == headerImage) {
-                    skippedHeaderImage = true
-                } else {
-                    blocks += TodayArticleBlock.Image(
-                        imageUrl = image.url,
-                        width = image.width,
-                        height = image.height,
-                    )
-                }
-            }
-
-            "TextComponent" -> {
-                val html = component.first(2)?.let(component::child)?.string(101).orEmpty()
-                if (html.isNotBlank()) blocks += TodayArticleBlock.RichText(html)
-            }
-
-            "CardComponent" -> {
-                component.bytes(101)?.let(::parseOppoResources).orEmpty()
-                    .map(OppoResource::toTodayApp)
-                    .filter { seenApps.add(it.packageName.lowercase()) }
-                    .forEach { blocks += TodayArticleBlock.App(it) }
-            }
-        }
-    }
-
-    if (seenApps.isEmpty()) {
-        parseOppoResources(bytes)
-            .map(OppoResource::toTodayApp)
-            .filter { seenApps.add(it.packageName.lowercase()) }
-            .forEach { blocks += TodayArticleBlock.App(it) }
-    }
-
-    val apps = blocks.filterIsInstance<TodayArticleBlock.App>()
-        .map(TodayArticleBlock.App::value)
-    val richText = blocks.filterIsInstance<TodayArticleBlock.RichText>()
-        .joinToString("\n\n", transform = TodayArticleBlock.RichText::html)
-    return TodayArticle(
-        rId = rId,
-        title = header?.string(1).orEmpty().ifBlank { header?.string(7).orEmpty() },
-        awardName = response.stringMap(99)["columnType"].orEmpty(),
-        headerImage = headerImage,
-        richTextHtml = richText,
-        app = apps.firstOrNull(),
-        apps = apps,
-        blocks = blocks,
-    )
-}
-
-private data class OppoArticleImage(
-    val url: String,
-    val width: Int,
-    val height: Int,
-)
-
-private fun OppoProtoMessage.imageComponent(): OppoArticleImage? {
-    if (simpleClassName() !in OPPO_IMAGE_COMPONENTS) return null
-    val props = first(2)?.let(::child) ?: return null
-    val url = props.string(101)
-    if (url.isBlank()) return null
-    return OppoArticleImage(
-        url = url,
-        width = props.long(102).toInt(),
-        height = props.long(103).toInt(),
-    )
-}
-
-private fun OppoProtoMessage.hasClass(className: String): Boolean =
-    all(127).any { it.raw?.decodeToString() == className }
-
-private fun OppoProtoMessage.simpleClassName(): String =
-    all(127).firstNotNullOfOrNull { it.raw?.decodeToString() }
-        ?.substringAfterLast('.').orEmpty()
-
-private fun OppoProtoMessage.stringMap(number: Int): Map<String, String> = buildMap {
-    all(number).forEach mapField@{ mapField ->
-        val map = child(mapField) ?: return@mapField
-        map.all(1).forEach entryField@{ entryField ->
-            val entry = map.child(entryField) ?: return@entryField
-            val key = entry.string(1)
-            val valueField = entry.first(2)
-            val value = valueField?.raw?.let { raw ->
-                parseOppoProto(raw).string(9).ifBlank { raw.decodeToString() }
-            }.orEmpty()
-            if (key.isNotBlank() && value.isNotBlank()) put(key, value)
-        }
-    }
-}
-
-private fun OppoResource.toTodayApp(): MarketAppInfo = MarketAppInfo(
-    appId = appId,
-    packageName = packageName,
-    displayName = displayName.ifBlank { packageName },
-    publisherName = "",
-    versionName = versionName,
-    versionCode = versionCode,
-    icon = icon,
-    apkSize = size,
-    ratingScore = rating.toDouble(),
-    changeLog = changeLog,
-    openLink = url,
-    isAd = isAd,
-    source = AppSource.OPPO,
-    category = category,
-    downloadCount = resolvedDownloadCount(),
-)
-
 /** Keeps OPPO's server order within each relevance bucket, but never buries an exact app match. */
 internal fun prioritizeOppoSearchResults(resources: List<OppoResource>, keyword: String): List<OppoResource> {
     val query = keyword.trim()
@@ -500,8 +331,6 @@ private fun OppoProtoMessage.hasOppoAdMetadata(depth: Int = 0): Boolean {
 
 private val CountNumber = Regex("[0-9]+(?:\\.[0-9]+)?")
 private val ImageExtension = Regex("\\.(?:png|jpe?g|webp|gif)$", RegexOption.IGNORE_CASE)
-private val OPPO_IMAGE_COMPONENTS = setOf("ImageComponent", "ImageComponentV2", "SubjectImageComponent")
-private const val BEAUTY_DETAIL_CLASS = "com.heytap.cdo.card.domain.dto.beautyapp.BeautyAppDetailDto"
 private const val UNRELATED_SEARCH_RESULT = 4
 private const val MAX_METADATA_DEPTH = 8
 private const val MAX_SCREENSHOT_DEPTH = 5

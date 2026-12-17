@@ -1,9 +1,13 @@
 package top.app.market.data.repository
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import top.app.market.R
 import top.app.market.data.remote.coolapk.CoolApkApi
+import top.app.market.domain.exception.AppNotListedException
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.download.DownloadPart
@@ -48,7 +52,6 @@ internal class CoolApkRepositoryImpl(
             screenshots = detail.screenshots,
             commentCount = detail.commentCount,
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
         )
     }
 
@@ -79,6 +82,38 @@ internal class CoolApkRepositoryImpl(
             changeLog = resolvedInfo.changeLog,
             source = AppSource.COOLAPK,
         )
+    }
+
+    override suspend fun checkUpdates(): List<MarketAppInfo> = withContext(Dispatchers.Default) {
+        val installed = installedPackages.installed()
+            .filter { it.packageName.isNotBlank() && it.versionCode > 0L }
+            .distinctBy { it.packageName.lowercase() }
+        if (installed.isEmpty()) return@withContext emptyList()
+        coroutineScope {
+            installed.chunked(4).flatMap { batch ->
+                batch.map { local ->
+                    async {
+                        val remote = findApp(local.packageName) ?: return@async null
+                        if (remote.versionCode <= local.versionCode || remote.downloadBlockReason.isNotBlank()) {
+                            null
+                        } else {
+                            remote.withInstalled(local)
+                        }
+                    }
+                }.awaitAll().filterNotNull()
+            }
+        }
+    }
+
+    private suspend fun findApp(packageName: String): MarketAppInfo? = try {
+        api.detail(packageName).info
+    } catch (_: AppNotListedException) {
+        null
+    } catch (error: MarketException) {
+        val message = error.message.orEmpty()
+        val notListed = message == AppStrings.get(R.string.err_coolapk_not_listed) ||
+            message.contains("不存在") || message.contains("未收录") || message.contains("找不到")
+        if (notListed) null else throw error
     }
 }
 

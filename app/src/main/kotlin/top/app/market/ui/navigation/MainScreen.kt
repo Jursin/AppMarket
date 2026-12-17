@@ -85,8 +85,7 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
-// 更新入口已移入「我的」；应用与游戏两页固定显示。
-private enum class MainTab { Games, Apps, Profile }
+private enum class MainTab { Apps, Games, Profile }
 
 @Composable
 fun MainPage(
@@ -175,16 +174,6 @@ fun MainPage(
             modifier = pagerModifier,
         ) { page ->
             when (tabs.getOrElse(page) { MainTab.Profile }) {
-                MainTab.Games -> CategoryTab(
-                    category = AppCategory.GAMES,
-                    viewModel = categoryViewModel,
-                    bottomPadding = bottomPadding,
-                    onOpenDetail = openDetail,
-                    onOpenDownloads = { navigator.push(Route.DownloadingApps) },
-                    isCurrentPage = selectedPage == tabs.indexOf(MainTab.Games),
-                    scrollToTopTrigger = scrollToTopTriggers[tabs.indexOf(MainTab.Games)].intValue,
-                )
-
                 MainTab.Apps -> CategoryTab(
                     category = AppCategory.APPS,
                     viewModel = categoryViewModel,
@@ -193,6 +182,16 @@ fun MainPage(
                     onOpenDownloads = { navigator.push(Route.DownloadingApps) },
                     isCurrentPage = selectedPage == tabs.indexOf(MainTab.Apps),
                     scrollToTopTrigger = scrollToTopTriggers[tabs.indexOf(MainTab.Apps)].intValue,
+                )
+
+                MainTab.Games -> CategoryTab(
+                    category = AppCategory.GAMES,
+                    viewModel = categoryViewModel,
+                    bottomPadding = bottomPadding,
+                    onOpenDetail = openDetail,
+                    onOpenDownloads = { navigator.push(Route.DownloadingApps) },
+                    isCurrentPage = selectedPage == tabs.indexOf(MainTab.Games),
+                    scrollToTopTrigger = scrollToTopTriggers[tabs.indexOf(MainTab.Games)].intValue,
                 )
 
                 MainTab.Profile -> ProfileTab(
@@ -395,16 +394,16 @@ fun MainPage(
 @Composable
 private fun tabIconVector(tab: MainTab): ImageVector = remember(tab) {
     when (tab) {
-        MainTab.Games -> MiuixIcons.Symbol.GameConsole.toImageVector()
         MainTab.Apps -> MiuixIcons.Symbol.OuterScreenApps.toImageVector()
+        MainTab.Games -> MiuixIcons.Symbol.GameConsole.toImageVector()
         MainTab.Profile -> MiuixIcons.Symbol.ContactsCircle.toImageVector()
     }
 }
 
 private val MainTab.labelRes
     get() = when (this) {
-        MainTab.Games -> R.string.nav_games
         MainTab.Apps -> R.string.nav_apps
+        MainTab.Games -> R.string.nav_games
         MainTab.Profile -> R.string.nav_profile
     }
 

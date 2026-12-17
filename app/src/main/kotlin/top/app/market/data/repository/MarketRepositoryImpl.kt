@@ -21,9 +21,6 @@ import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.model.market.hasInstalledSplits
-import top.app.market.domain.model.market.isReservation
-import top.app.market.domain.model.update.ManualUpdateRequest
-import top.app.market.domain.model.update.ManualUpdateResult
 import top.app.market.domain.repository.AccountRepository
 import top.app.market.domain.repository.InstalledApkHashRepository
 import top.app.market.domain.repository.InstalledPackagesRepository
@@ -52,14 +49,7 @@ internal class MarketRepositoryImpl(
     private val metadataSlots = Semaphore(MAX_CONCURRENT_METADATA_REQUESTS)
 
     override suspend fun search(keyword: String, page: Int): SearchPage = withContext(Dispatchers.Default) {
-        var result = api.search(keyword, page, profileStore.load(), cookies.cookie(), updatePrefs.currentRemoveSearchAds())
-        if (updatePrefs.currentFilterQuickGames()) {
-            result = result.copy(items = result.items.filterNot { it.type.equals("quickGame", ignoreCase = true) })
-        }
-        if (updatePrefs.currentFilterReservationApps()) {
-            result = result.copy(items = result.items.filterNot { it.isReservation() })
-        }
-        result
+        api.search(keyword, page, profileStore.load(), cookies.cookie(), removeSearchAds = true)
     }
 
     override suspend fun categoryApps(categoryId: Int, page: Int): SearchPage = withContext(Dispatchers.Default) {
@@ -93,13 +83,10 @@ internal class MarketRepositoryImpl(
         }
     }
 
-    override suspend fun appComments(appId: Long, versionCode: Long) = withContext(Dispatchers.Default) {
-        api.appComments(appId, versionCode, profileStore.load(), cookies.cookie())
-    }
-
-    override suspend fun sameDeveloperApps(appId: Long) = withContext(Dispatchers.Default) {
-        api.sameDeveloperApps(appId, profileStore.load(), cookies.cookie())
-    }
+    override suspend fun appComments(appId: Long, versionCode: Long, page: Int, cursor: String?) =
+        withContext(Dispatchers.Default) {
+            api.appComments(appId, versionCode, profileStore.load(), cookies.cookie(), page, cursor)
+        }
 
     override suspend fun downloadMeta(app: MarketAppInfo, keyword: String): DownloadMeta = withContext(Dispatchers.Default) {
         metadataSlots.withPermit {
@@ -143,10 +130,6 @@ internal class MarketRepositoryImpl(
         val installed = runCatching { installedPackages.installed() }.getOrNull()
             ?: return@withContext cached
         reconcileCachedUpdates(cached, installed)
-    }
-
-    override suspend fun checkManualUpdate(request: ManualUpdateRequest): ManualUpdateResult = withContext(Dispatchers.Default) {
-        api.checkManualUpdate(request, profileStore.load(), cookies.cookie(), cookies.security())
     }
 
     private suspend fun deltaUpdatesEnabled(): Boolean = installerController.deltaUpdateEnabled()

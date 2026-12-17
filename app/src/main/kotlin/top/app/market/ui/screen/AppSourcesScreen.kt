@@ -104,7 +104,6 @@ fun AppSourcesScreen(
                             GlassDropdownPreference(
                                 backdrop = backdrop,
                                 title = stringResource(R.string.fdroid_mirror),
-                                summary = stringResource(R.string.fdroid_mirror_summary),
                                 items = listOf(
                                     stringResource(R.string.fdroid_mirror_nju),
                                     stringResource(R.string.fdroid_mirror_tuna),

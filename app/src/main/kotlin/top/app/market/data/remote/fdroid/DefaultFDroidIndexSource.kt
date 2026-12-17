@@ -30,21 +30,15 @@ private const val IndexJsonEntry = "index-v1.json"
 private const val CacheFileName = "index-v2.jsonl"
 private const val MetaFileName = "index.meta"
 
-/** 缓存多久内不再向镜像确认更新（镜像约每天同步一次）。 */
 private const val RecheckIntervalMillis = 12L * 60 * 60 * 1000
 
-/**
- * 从镜像源下载 `index-v1.jar`（约 16MB，内含完整仓库索引），解析成精简索引后落盘缓存。
- *
- * 缓存与镜像无关（各镜像索引内容一致），只有下载时才用到所选镜像；
- * 超过 [RecheckIntervalMillis] 后先读几 KB 的 `entry.json` 比对时间戳，未更新则不重新下载。
- */
 internal class DefaultFDroidIndexSource(
     private val client: HttpClient,
     cacheDir: File,
+    private val config: FDroidApiConfig = FDroidApiConfig.FDroid,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : FDroidIndexSource {
-    private val dir = File(cacheDir, "fdroid")
+    private val dir = File(cacheDir, config.cacheName)
     private val cacheFile = File(dir, CacheFileName)
     private val metaFile = File(dir, MetaFileName)
     private val mutex = Mutex()
@@ -66,8 +60,8 @@ internal class DefaultFDroidIndexSource(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // 镜像暂时不可用时宁可用旧索引，也不让搜索整体失败
-            cached ?: throw MarketException(AppStrings.get(R.string.err_fdroid_index_download, e.message ?: e::class.simpleName))
+            // 镜像暂时不可用时用旧索引
+            cached ?: throw MarketException(AppStrings.get(config.indexDownloadRes, e.message ?: e::class.simpleName))
         }
     }
 
@@ -81,7 +75,7 @@ internal class DefaultFDroidIndexSource(
     }
 
     private suspend fun fetchRemoteTimestamp(mirror: FDroidMirror): Long {
-        val response = client.get("${mirror.repoBaseUrl}/entry.json")
+        val response = client.get("${config.repoBase(mirror)}/entry.json")
         if (!response.status.isSuccess()) throw MarketException(AppStrings.get(R.string.err_http_status_short, response.status.value))
         return Json.parseToJsonElement(response.bodyAsText()).jsonObject.getValue("timestamp").jsonPrimitive.long
     }
@@ -113,8 +107,7 @@ internal class DefaultFDroidIndexSource(
     }
 
     private suspend fun downloadJar(mirror: FDroidMirror, target: File) {
-        client.prepareGet("${mirror.repoBaseUrl}/$IndexJarName") {
-            // 16MB 的整包下载不能套用共用客户端的 60s 总超时；仅保留空闲超时
+        client.prepareGet("${config.repoBase(mirror)}/$IndexJarName") {
             timeout {
                 requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
                 socketTimeoutMillis = 30_000

@@ -206,7 +206,6 @@ internal class Box7723Api(
             privacyUrl = "",
             screenshots = screenshots,
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
         )
     }
 

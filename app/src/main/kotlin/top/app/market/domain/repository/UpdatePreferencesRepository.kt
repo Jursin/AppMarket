@@ -9,12 +9,6 @@ import top.app.market.domain.model.update.IgnoredUpdate
 interface UpdatePreferencesRepository {
     val initialized: StateFlow<Boolean>
     val showSystemUpdates: StateFlow<Boolean>
-    val removeSearchAds: StateFlow<Boolean>
-    val filterQuickGames: StateFlow<Boolean>
-    val filterReservationApps: StateFlow<Boolean>
-    val showAppComments: StateFlow<Boolean>
-    val showSameDeveloper: StateFlow<Boolean>
-    val showPromotions: StateFlow<Boolean>
     val backgroundCheckIntervalHours: StateFlow<Int>
     val searchSources: StateFlow<Set<AppSource>>
     val categorySource: StateFlow<AppSource>
@@ -33,9 +27,6 @@ interface UpdatePreferencesRepository {
     suspend fun ignorePermanently(app: MarketAppInfo)
     suspend fun removePermanent(packageName: String)
     suspend fun removeOnce(packageName: String)
-    suspend fun currentRemoveSearchAds(): Boolean
-    suspend fun currentFilterQuickGames(): Boolean
-    suspend fun currentFilterReservationApps(): Boolean
     suspend fun loadCachedUpdates(): List<MarketAppInfo>
     suspend fun saveCachedUpdates(updates: List<MarketAppInfo>)
 }

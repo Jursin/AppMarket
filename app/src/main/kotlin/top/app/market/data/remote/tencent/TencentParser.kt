@@ -7,7 +7,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import top.app.market.R
+import top.app.market.data.remote.formatEpochDate
 import top.app.market.domain.exception.MarketException
+import top.app.market.domain.model.market.AppComment
+import top.app.market.domain.model.market.AppComments
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.platform.AppStrings
@@ -105,6 +108,37 @@ internal fun parseDetail(packageName: String, body: String): TencentDetail? {
             .map(::httpsOf),
         downloadable = downloadable,
     )
+}
+
+/** 应用宝动态卡片评论列表，每页 10 条。 */
+internal fun parseTencentDynamicComments(body: String): AppComments {
+    val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+        ?: return AppComments(emptyList(), 0L, hasMore = false)
+    if (root.text("ret") != "0") return AppComments(emptyList(), 0L, hasMore = false)
+    val components = root.child("data")?.list("components").orEmpty().filterIsInstance<JsonObject>()
+    val rawItems = components.flatMap { component ->
+        component.child("data")?.list("itemData").orEmpty().filterIsInstance<JsonObject>()
+    }
+    val items = rawItems.mapNotNull { item ->
+        val comment = item.child("comment") ?: return@mapNotNull null
+        val content = comment.text("content").replace("\r\n", "\n").trim()
+        if (content.isBlank()) return@mapNotNull null
+        val user = item.child("user")
+        val score = comment.child("mulDimensionScore")?.text("total")?.toDoubleOrNull()
+            ?: comment.text("score").toDoubleOrNull() ?: 0.0
+        AppComment(
+            userName = user?.text("nickName").orEmpty().trim()
+                .ifBlank { AppStrings.get(R.string.comment_default_user_tencent) },
+            content = content,
+            score = score.coerceIn(0.0, 5.0),
+            avatar = httpsOf(user?.text("iconURL").orEmpty()),
+            date = formatEpochDate(comment.text("createTime").toLongOrNull() ?: 0L),
+            likeCount = comment.text("praiseNum").toLongOrNull() ?: 0L,
+            versionName = comment.text("versionName").ifBlank { comment.text("appVersion") },
+        )
+    }
+    val hasMore = items.isNotEmpty() && rawItems.size >= 10
+    return AppComments(items = items, totalCount = 0L, hasMore = hasMore)
 }
 
 private fun searchResult(item: JsonObject): MarketAppInfo? {

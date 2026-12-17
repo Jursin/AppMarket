@@ -21,31 +21,23 @@ import top.app.market.domain.model.installed.InstalledPackage
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
-import top.app.market.domain.model.update.ManualUpdateRequest
-import top.app.market.domain.model.update.ManualUpdateResult
-import top.app.market.domain.model.update.ManualUpdateStatus
 import top.app.market.domain.repository.HonorRepository
 import top.app.market.domain.repository.InstalledApkHashRepository
 import top.app.market.domain.repository.InstalledPackagesRepository
-import top.app.market.domain.repository.UpdatePreferencesRepository
 import kotlin.time.Clock
 
 internal class HonorRepositoryImpl(
     private val api: HonorApi,
     private val installedPackages: InstalledPackagesRepository,
     private val installedApkHash: InstalledApkHashRepository,
-    private val updatePreferences: UpdatePreferencesRepository,
 ) : HonorRepository {
     private val configMutex = Mutex()
     private var cachedConfig: HonorUpdateConfig? = null
     private var configLoadedAt = 0L
 
     override suspend fun search(keyword: String, page: Int): SearchPage = withContext(Dispatchers.Default) {
-        val pageResult = api.search(keyword, page)
-        if (updatePreferences.currentRemoveSearchAds()) {
+        api.search(keyword, page).let { pageResult ->
             pageResult.copy(items = pageResult.items.filterNot(MarketAppInfo::isAd))
-        } else {
-            pageResult
         }
     }
 
@@ -142,63 +134,6 @@ internal class HonorRepositoryImpl(
         }
         updates
     }
-
-    override suspend fun checkManualUpdate(request: ManualUpdateRequest): ManualUpdateResult =
-        withContext(Dispatchers.Default) {
-            val installed = installedPackages.installedPackage(request.packageName)
-            var local = (installed ?: InstalledPackage(
-                packageName = request.packageName,
-                versionCode = request.versionCode,
-                versionName = request.versionName,
-                isSystemApp = request.isSystemApp,
-                oldApkHash = request.oldApkHash,
-                splits = request.splits,
-                apkSource = request.apkSource,
-                installedBy = request.installedBy,
-            )).copy(
-                versionCode = request.versionCode,
-                versionName = request.versionName.ifBlank { installed?.versionName.orEmpty() },
-            ).withBaseSha256()
-            val config = updateConfig()
-            val packageKey = local.packageName.lowercase()
-            val listed = runCatching { api.detailRecord(request.packageName) }.getOrNull()
-            if (local.signerSha256List.isEmpty() && local.signerSha256.isBlank() && listed != null) {
-                val signers = targetSigners(listed)
-                local = local.copy(
-                    signerSha256 = signers.firstOrNull().orEmpty(),
-                    signerSha256List = signers,
-                )
-            }
-            val batchLatest = mergeHonorRecords(
-                runCatching { api.silentUpdates(listOf(local), config.systemPolicies) }.getOrDefault(emptyList()) +
-                        api.updates(listOf(local), config.systemPolicies),
-            )
-                .filter { it.packageName.equals(request.packageName, true) }
-                .filter { signaturesCompatible(local, it) }
-                .maxByOrNull(HonorAppRecord::versionCode)
-            val supplemental = if (batchLatest == null) {
-                listed?.copy(
-                    displayOnUpdatePage = config.systemPolicies[packageKey]?.displayOnUpdatePage ?: true,
-                    priorityUpdate = config.systemPolicies[packageKey]?.priorityUpdate ?: false,
-                )
-            } else {
-                null
-            }
-            val latest = mergeHonorRecords(listOfNotNull(batchLatest, supplemental))
-                .maxByOrNull(HonorAppRecord::versionCode)
-            if (latest != null && latest.versionCode > request.versionCode) {
-                return@withContext ManualUpdateResult(
-                    ManualUpdateStatus.UPDATE_AVAILABLE,
-                    latest.toApp(local),
-                )
-            }
-            val recognized = latest != null || listed != null ||
-                    (local.isSystemApp && packageKey in config.systemPolicies)
-            ManualUpdateResult(
-                if (recognized) ManualUpdateStatus.RECOGNIZED_NO_UPDATE else ManualUpdateStatus.NOT_FOUND,
-                latest?.toApp(local),
-            )
-        }
 
     private suspend fun updateConfig(): HonorUpdateConfig {
         val now = Clock.System.now().toEpochMilliseconds()

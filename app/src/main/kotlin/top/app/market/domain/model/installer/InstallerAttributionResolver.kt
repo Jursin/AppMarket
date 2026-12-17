@@ -27,8 +27,12 @@ object StorePackageNames {
         AppSource.WANDOUJIA,
         AppSource.BOX7723,
         AppSource.FDROID,
+        AppSource.IZZYONDROID,
         AppSource.GOOGLE_PLAY,
         AppSource.COOLAPK,
+        AppSource.KUAIBAO,
+        AppSource.APPCHINA,
+        AppSource.GAME4399,
         null -> GOOGLE_PLAY
     }
 }

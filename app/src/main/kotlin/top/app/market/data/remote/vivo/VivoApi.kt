@@ -103,7 +103,6 @@ internal class VivoApi(
             // 该接口只给评分人数，没有评论正文
             commentCount = json.long("raters_count"),
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
         )
     }
 

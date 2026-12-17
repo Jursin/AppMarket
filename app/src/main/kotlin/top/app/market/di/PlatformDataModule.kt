@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import top.app.market.data.download.PlatformDownloadDataSource
 import top.app.market.data.install.AndroidInstallRepositoryImpl
@@ -32,6 +33,7 @@ import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.local.PreferencesDataSourceImpl
 import top.app.market.data.platform.createAndroidHttpClient
 import top.app.market.data.remote.fdroid.DefaultFDroidIndexSource
+import top.app.market.data.remote.fdroid.FDroidApiConfig
 import top.app.market.data.remote.fdroid.FDroidIndexSource
 import top.app.market.data.remote.xiaomi.platform.AndroidDeviceDefaultsDataSource
 import top.app.market.data.remote.xiaomi.platform.AndroidInstalledApkHashRepositoryImpl
@@ -54,7 +56,8 @@ import top.app.market.domain.repository.SavedPackageRepository
 
 internal val platformDataModule: Module = module {
     single { createAndroidHttpClient() }
-    single<FDroidIndexSource> { DefaultFDroidIndexSource(get(), get<Context>().cacheDir) }
+    single<FDroidIndexSource> { DefaultFDroidIndexSource(get(), get<Context>().cacheDir, FDroidApiConfig.FDroid) }
+    single<FDroidIndexSource>(named("izzy")) { DefaultFDroidIndexSource(get(), get<Context>().cacheDir, FDroidApiConfig.IzzyOnDroid) }
     singleOf(::PreferencesDataSourceImpl) { bind<PreferencesDataSource>() }
     singleOf(::AndroidDeviceDefaultsDataSource) { bind<DeviceDefaultsDataSource>() }
     singleOf(::AndroidXiaomiDeviceIdentityDataSource) { bind<XiaomiDeviceIdentityDataSource>() }

@@ -3,8 +3,6 @@
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
 import android.os.Bundle
@@ -43,8 +41,8 @@ internal object MiIslandExtras {
             putParcelable(PIC_BIG, icon(context, store, 22f))
             putParcelable(PIC_SMALL, icon(context, store, if (kind == Kind.INSTALLING) 22f else 14f))
             if (kind == Kind.SUCCESS) {
-                putParcelable(PIC_SUCCESS, successIcon(context, 48f))
-                putParcelable(PIC_SUCCESS_SMALL, successIcon(context, 24f))
+                putParcelable(PIC_SUCCESS, Icon.createWithResource(context, R.drawable.install_success_icon))
+                putParcelable(PIC_SUCCESS_SMALL, Icon.createWithResource(context, R.drawable.install_success_small_icon))
             }
             if (kind != Kind.SUCCESS && kind != Kind.FAILED) {
                 val paused = kind == Kind.PAUSED
@@ -209,10 +207,10 @@ internal object MiIslandExtras {
     }
 
     private fun actionIconKey(kind: Kind): String =
-        if (kind == Kind.PAUSED) PIC_ACTION_PAUSED else PIC_ACTION_DOWNLOADING
+        if (kind == Kind.PAUSED) "miui.focus.pic_action_paused" else "miui.focus.pic_action_downloading"
 
     private fun actionIconDarkKey(kind: Kind): String =
-        if (kind == Kind.PAUSED) PIC_ACTION_PAUSED_DARK else PIC_ACTION_DOWNLOADING_DARK
+        if (kind == Kind.PAUSED) "miui.focus.pic_action_paused_dark" else "miui.focus.pic_action_downloading_dark"
 
     private fun storeBitmap(context: Context): Bitmap {
         val drawable = context.packageManager.getApplicationIcon(context.packageName)
@@ -234,31 +232,6 @@ internal object MiIslandExtras {
         return Icon.createWithBitmap(bitmap.scale(size, size, true))
     }
 
-    private fun successIcon(context: Context, dp: Float): Icon {
-        val size = dp(context, dp)
-        val bitmap = createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF35C759.toInt()
-            style = Paint.Style.FILL
-        }
-        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
-        paint.color = 0xFFFFFFFF.toInt()
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = size / 11f
-        paint.strokeCap = Paint.Cap.ROUND
-        paint.strokeJoin = Paint.Join.ROUND
-        canvas.drawPath(
-            Path().apply {
-                moveTo(size * 0.26f, size * 0.52f)
-                lineTo(size * 0.44f, size * 0.7f)
-                lineTo(size * 0.76f, size * 0.32f)
-            },
-            paint,
-        )
-        return Icon.createWithBitmap(bitmap)
-    }
-
     private fun dp(context: Context, value: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics).roundToInt()
 
@@ -270,10 +243,6 @@ internal object MiIslandExtras {
     private const val PIC_SMALL = "miui.focus.pic_app_icon_small_island"
     private const val PIC_SUCCESS = "miui.focus.pic_install_success"
     private const val PIC_SUCCESS_SMALL = "miui.focus.pic_install_success_small_icon"
-    private const val PIC_ACTION_DOWNLOADING = "miui.focus.pic_action_downloading"
-    private const val PIC_ACTION_DOWNLOADING_DARK = "miui.focus.pic_action_downloading_dark"
-    private const val PIC_ACTION_PAUSED = "miui.focus.pic_action_paused"
-    private const val PIC_ACTION_PAUSED_DARK = "miui.focus.pic_action_paused_dark"
 
     private val json = Json { encodeDefaults = true; explicitNulls = false }
 }

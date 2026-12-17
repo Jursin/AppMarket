@@ -29,9 +29,6 @@ import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.model.profile.MarketProfile
-import top.app.market.domain.model.today.TodayArticle
-import top.app.market.domain.model.today.TodayFeedPage
-import top.app.market.domain.model.update.ManualUpdateRequest
 import top.app.market.domain.repository.ProfileRepository
 import top.app.market.platform.AppStrings
 
@@ -145,7 +142,6 @@ internal class OppoApi(
             screenshots = resource.toScreenshots(),
             commentCount = resource.commentCount,
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
         )
     }
 
@@ -242,68 +238,6 @@ internal class OppoApi(
                 .maxByOrNull { it.versionCode }
                 ?.let { toApp(it, local) }
         }
-    }
-
-    suspend fun checkManualUpdate(request: ManualUpdateRequest): top.app.market.domain.model.update.ManualUpdateResult {
-        val profile = profileStore.load(AppSource.OPPO)
-        val installed = InstalledPackage(
-            packageName = request.packageName,
-            versionCode = request.versionCode,
-            versionName = request.versionName,
-            isSystemApp = request.isSystemApp,
-            oldApkHash = request.oldApkHash,
-            splits = request.splits,
-            apkSource = request.apkSource,
-            installedBy = request.installedBy,
-        )
-        val candidates = requestUpdates(listOf(installed), profile)
-            .filter { it.packageName == request.packageName }
-        val latest = candidates.maxByOrNull { it.versionCode }
-        if (latest != null && latest.versionCode > request.versionCode) {
-            return top.app.market.domain.model.update.ManualUpdateResult(
-                status = top.app.market.domain.model.update.ManualUpdateStatus.UPDATE_AVAILABLE,
-                app = toApp(latest, installed),
-            )
-        }
-        return top.app.market.domain.model.update.ManualUpdateResult(
-            status = if (candidates.isEmpty()) {
-                top.app.market.domain.model.update.ManualUpdateStatus.NOT_FOUND
-            } else {
-                top.app.market.domain.model.update.ManualUpdateStatus.RECOGNIZED_NO_UPDATE
-            }
-        )
-    }
-
-    suspend fun beautyFeed(page: Int, pageSize: Int): TodayFeedPage {
-        require(page >= 0) { "page must be non-negative" }
-        require(pageSize > 0) { "pageSize must be positive" }
-        val profile = profileStore.load(AppSource.OPPO)
-        val response = request(
-            HttpMethod.Get,
-            url(
-                "/card/store/v4/beauty/weekly", mapOf(
-                    "size" to pageSize.toString(),
-                    "start" to (page * pageSize).toString(),
-                    "pageId" to BEAUTY_PAGE_ID,
-                )
-            ),
-            body = null,
-            profile = profile,
-        )
-        return parseOppoBeautyFeed(response, pageSize)
-    }
-
-    suspend fun beautyArticle(snippetId: String): TodayArticle {
-        val id = snippetId.toLongOrNull()?.takeIf { it > 0L }
-            ?: throw MarketException(AppStrings.get(R.string.err_oppo_award_id_invalid))
-        val profile = profileStore.load(AppSource.OPPO)
-        val response = request(
-            HttpMethod.Get,
-            url("/card/store/v5/snippet/$id", mapOf("v" to "3")),
-            body = null,
-            profile = profile,
-        )
-        return parseOppoSnippetArticle(id.toString(), response)
     }
 
     private suspend fun requestUpdates(
@@ -494,7 +428,6 @@ internal class OppoApi(
         const val CN_PAGE_SIZE = 20
         const val MAX_PAGE = 99
         const val OPPO_CATEGORY_CARD = "com.heytap.cdo.card.domain.dto.CategoryCardDto"
-        const val BEAUTY_PAGE_ID = "629"
         const val DETAIL_FIELDS = "1,2,3,4,5,6,7,8,9,10,12,15,16,17,18,19,20,22,26,27,30,32,56,64,102,107,112,201"
         const val HTTP_OK = 200
         const val OPPO_BASE_FILE_TYPE = 0

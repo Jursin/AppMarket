@@ -12,31 +12,22 @@ import top.app.market.domain.model.market.CategoryOption
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.model.market.hasInstalledSplits
-import top.app.market.domain.model.today.TodayArticle
-import top.app.market.domain.model.today.TodayFeedPage
-import top.app.market.domain.model.update.ManualUpdateRequest
-import top.app.market.domain.model.update.ManualUpdateResult
 import top.app.market.domain.repository.InstalledApkHashRepository
 import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.domain.repository.OppoRepository
-import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.platform.AppStrings
 
 internal class OppoRepositoryImpl(
     private val api: OppoApi,
     private val installedPackages: InstalledPackagesRepository,
-    private val updatePreferences: UpdatePreferencesRepository,
     private val installedApkHash: InstalledApkHashRepository,
     private val installerPreferences: InstallerPreferencesRepository,
 ) : OppoRepository {
     override suspend fun search(keyword: String, page: Int): SearchPage = withContext(Dispatchers.Default) {
-        var result = api.search(keyword, page)
-        if (updatePreferences.currentRemoveSearchAds()) {
-            result = result.copy(items = result.items.filterNot(MarketAppInfo::isAd))
-        }
+        val result = api.search(keyword, page)
         result.copy(
-            items = result.items.distinctBy { it.packageName.lowercase() },
+            items = result.items.filterNot(MarketAppInfo::isAd).distinctBy { it.packageName.lowercase() },
         )
     }
 
@@ -72,15 +63,6 @@ internal class OppoRepositoryImpl(
         // every installed base APK whenever the updates page is refreshed.
         api.checkUpdates(installedPackages.installed().withoutOldApkHashes())
     }
-
-    override suspend fun checkManualUpdate(request: ManualUpdateRequest): ManualUpdateResult =
-        withContext(Dispatchers.Default) { api.checkManualUpdate(request) }
-
-    override suspend fun beautyFeed(page: Int, pageSize: Int): TodayFeedPage =
-        withContext(Dispatchers.Default) { api.beautyFeed(page, pageSize) }
-
-    override suspend fun beautyArticle(snippetId: String): TodayArticle =
-        withContext(Dispatchers.Default) { api.beautyArticle(snippetId) }
 
     private suspend fun resolveOldApkHash(app: InstalledPackage, deltaEnabled: Boolean): InstalledPackage = when {
         !deltaEnabled || hasSplits(app.splits) || app.baseApkPath.isBlank() -> app.copy(oldApkHash = "0")

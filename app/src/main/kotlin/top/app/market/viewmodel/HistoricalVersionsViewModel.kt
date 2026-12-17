@@ -11,9 +11,10 @@ import kotlinx.coroutines.launch
 import top.app.market.R
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.download.DownloadTaskKey
+import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.HistoricalVersion
 import top.app.market.domain.repository.DownloadRepository
-import top.app.market.domain.repository.WandoujiaRepository
+import top.app.market.domain.repository.MarketSourceRepository
 import top.app.market.platform.UiPlatform
 
 @Immutable
@@ -28,7 +29,7 @@ data class HistoricalVersionsUiState(
 }
 
 class HistoricalVersionsViewModel(
-    private val wandoujia: WandoujiaRepository,
+    private val sources: MarketSourceRepository,
     private val downloads: DownloadRepository,
     private val uiPlatform: UiPlatform,
 ) : ViewModel() {
@@ -36,17 +37,19 @@ class HistoricalVersionsViewModel(
     val uiState: StateFlow<HistoricalVersionsUiState> = _uiState.asStateFlow()
     val downloadStates: StateFlow<Map<DownloadTaskKey, DownloadState>> = downloads.taskStates
 
-    private var loadedKey: Pair<Long, String>? = null
+    private var loadedKey: Triple<AppSource, Long, String>? = null
     private var resolvedAppId: Long = 0L
+    private var currentSource: AppSource = AppSource.XIAOMI
 
-    fun load(appId: Long, packageName: String) {
-        val key = appId to packageName
+    fun load(source: AppSource, appId: Long, packageName: String) {
+        val key = Triple(source, appId, packageName)
         if (loadedKey == key || _uiState.value.loading && loadedKey != null) return
         loadedKey = key
         resolvedAppId = appId
+        currentSource = source
         _uiState.value = HistoricalVersionsUiState()
         viewModelScope.launch {
-            runCatchingCancellable { wandoujia.historicalVersions(appId, packageName, offset = 0) }
+            runCatchingCancellable { sources.historicalVersions(source, appId, packageName, offset = 0) }
                 .onSuccess { page ->
                     resolvedAppId = page.items.firstOrNull()?.appId?.takeIf { it > 0L } ?: appId
                     _uiState.update {
@@ -65,16 +68,16 @@ class HistoricalVersionsViewModel(
         }
     }
 
-    fun loadMore(appId: Long, packageName: String) {
+    fun loadMore(source: AppSource, appId: Long, packageName: String) {
         val offset = _uiState.value.nextOffset ?: return
         if (_uiState.value.loading || _uiState.value.loadingMore) return
         val targetAppId = resolvedAppId.takeIf { it > 0L } ?: appId
         _uiState.update { it.copy(loadingMore = true, errorMessage = "") }
         viewModelScope.launch {
-            runCatchingCancellable { wandoujia.historicalVersions(targetAppId, packageName, offset) }
+            runCatchingCancellable { sources.historicalVersions(source, targetAppId, packageName, offset) }
                 .onSuccess { page ->
                     _uiState.update { state ->
-                        val known = state.items.asSequence().map { it.versionId }.toHashSet()
+                        val known = state.items.mapTo(HashSet()) { it.versionId }
                         state.copy(
                             loadingMore = false,
                             items = state.items + page.items.filterNot { it.versionId in known },
@@ -94,20 +97,23 @@ class HistoricalVersionsViewModel(
         }
     }
 
-    fun retry(appId: Long, packageName: String) {
+    fun retry(source: AppSource, appId: Long, packageName: String) {
         if (_uiState.value.loading || _uiState.value.loadingMore) return
         if (_uiState.value.items.isEmpty()) {
             loadedKey = null
-            load(appId, packageName)
+            load(source, appId, packageName)
         } else {
-            loadMore(appId, packageName)
+            loadMore(source, appId, packageName)
         }
     }
 
     fun download(version: HistoricalVersion) {
-        runCatching { wandoujia.historicalDownloadMeta(version) }
-            .onSuccess { downloads.start(it, installAfterDownload = false) }
-            .onFailure { uiPlatform.showToast(it.message ?: uiPlatform.getString(R.string.download_failed)) }
+        val source = currentSource
+        viewModelScope.launch {
+            runCatchingCancellable { sources.historicalDownloadMeta(source, version) }
+                .onSuccess { downloads.start(it, installAfterDownload = false) }
+                .onFailure { uiPlatform.showToast(it.message ?: uiPlatform.getString(R.string.download_failed)) }
+        }
     }
 
     fun pause(version: HistoricalVersion) {

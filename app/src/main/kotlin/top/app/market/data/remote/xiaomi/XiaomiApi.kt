@@ -28,19 +28,7 @@ import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.model.market.hasInstalledSplits
 import top.app.market.domain.model.profile.MarketProfile
-import top.app.market.domain.model.today.TodayArticle
-import top.app.market.domain.model.today.TodayArticleBlock
-import top.app.market.domain.model.today.TodayFeaturedItem
-import top.app.market.domain.model.today.TodayFeedPage
-import top.app.market.domain.model.update.ManualUpdateRequest
-import top.app.market.domain.model.update.ManualUpdateResult
-import top.app.market.domain.model.update.ManualUpdateStatus
 import top.app.market.platform.AppStrings
-
-private val todayImageTag = Regex(
-    """<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>""",
-    RegexOption.IGNORE_CASE,
-)
 
 internal class XiaomiApi(
     private val preferences: PreferencesDataSource,
@@ -444,7 +432,6 @@ internal class XiaomiApi(
             videos = detailMedia.videos,
             commentCount = parseDetailRatingCount(appInfo),
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
             promotions = detailMedia.promotions,
         )
     }
@@ -519,36 +506,6 @@ internal class XiaomiApi(
         if (!deltaUpdatesEnabled) return@flow
         val withDeltaSizes = withDeltaSizes(hashReady, profile, cookie, security)
         if (withDeltaSizes != hashReady) emit(withDeltaSizes)
-    }
-
-    suspend fun checkManualUpdate(
-        request: ManualUpdateRequest,
-        profile: MarketProfile,
-        cookie: String,
-        security: String,
-    ): ManualUpdateResult {
-        val target = InstalledPackage(
-            packageName = request.packageName,
-            versionCode = request.versionCode,
-            versionName = request.versionName,
-            isSystemApp = request.isSystemApp,
-            installedBy = request.installedBy.ifBlank { "0" },
-            splits = request.splits.ifBlank { "0" },
-            oldApkHash = request.oldApkHash.ifBlank { "0" },
-            apkSource = request.apkSource.ifBlank { "0" },
-        )
-        val packages = withMiuiUpdateAnchor(listOf(target))
-        val local = mapOf(target.packageName to target)
-        val result = requestUpdateInfo(packages, local, profile, cookie, security)
-        val targetUpdate = result.updates
-            .filter { it.packageName == target.packageName }
-            .maxByOrNull(MarketAppInfo::versionCode)
-        val recognized = target.packageName in result.recognizedPackages
-        return when {
-            targetUpdate != null -> ManualUpdateResult(ManualUpdateStatus.UPDATE_AVAILABLE, targetUpdate)
-            recognized -> ManualUpdateResult(ManualUpdateStatus.RECOGNIZED_NO_UPDATE)
-            else -> ManualUpdateResult(ManualUpdateStatus.NOT_FOUND)
-        }
     }
 
     private suspend fun requestUpdateInfo(
@@ -694,6 +651,8 @@ internal class XiaomiApi(
         versionCode: Long,
         profile: MarketProfile,
         cookie: String,
+        page: Int = 0,
+        cursor: String? = null,
     ): AppComments {
         val params = commonParams(profile).toMutableMap()
         params.putAll(
@@ -701,8 +660,10 @@ internal class XiaomiApi(
                 "bottomTab" to "true", "feReload" to "false", "isNewUI" to "true",
                 "sourcePackage" to "top.app.market", "previousFromRef" to "detail/$appId",
                 "count" to "20", "itemId" to appId.toString(), "versionCode" to versionCode.toString(),
-                "oldVersionCode" to versionCode.toString(), "native" to "1", "maxCommentId" to "0",
-                "page" to "0", "commentLevel" to "0", "pageRef" to "top.app.market",
+                "oldVersionCode" to versionCode.toString(), "native" to "1",
+                // 该接口按 maxCommentId 游标翻页，page 参数服务端会忽略
+                "maxCommentId" to (cursor?.takeIf { it.isNotBlank() } ?: "0"),
+                "page" to page.coerceAtLeast(0).toString(), "commentLevel" to "0", "pageRef" to "top.app.market",
                 "supportSlide" to "1", "suggestV" to "1", "minacompatible" to "1"
             )
         )
@@ -714,257 +675,16 @@ internal class XiaomiApi(
             json.long("allCount"),
             json.long("total"),
         ).firstOrNull { it > 0L } ?: comments.size.toLong()
+        val hasMore = json.bool("hasMore", false)
+        val nextCursor = json.long("recentMinCommentId")
+            .takeIf { hasMore && it > 0L }
+            ?.toString()
         return AppComments(
             items = comments,
             totalCount = maxOf(totalCount, comments.size.toLong()),
+            nextCursor = nextCursor,
+            hasMore = hasMore,
         )
-    }
-
-    suspend fun sameDeveloperApps(
-        appId: Long,
-        profile: MarketProfile,
-        cookie: String,
-    ): List<MarketAppInfo> {
-        val params = commonParams(profile).toMutableMap()
-        params.putAll(
-            mapOf(
-                "appId" to appId.toString(), "bottomTab" to "true", "combine" to "1",
-                "h5" to "1", "page" to "0", "pageSize" to "15", "ref" to "samedev",
-                "pageRef" to "top.app.market", "sourcePackage" to "top.app.market",
-                "fromExternal" to "false", "minacompatible" to "1", "netStatus" to "1",
-                "networkStatus" to "1", "networkType" to "5G", "stamp" to "0"
-            )
-        )
-        val json = parseJsonObject(http.get(XiaomiSigner.signedUrl("$market/samedev?${query(params)}"), cookie))
-        return parseApps(json.arr("listApp") ?: JsonArray(emptyList()))
-    }
-
-    /**
-     * Golden Mi Award feed used by the bundled `goldmi.html` page.
-     *
-     * Xiaomi market 4.121.s.00 sends `pageSize=9` and `page` to `zone/goldMiV2`.
-     * The response is a component list whose award cards carry their app in `data.listApp`.
-     */
-    suspend fun goldMiFeed(
-        page: Int,
-        pageSize: Int,
-        profile: MarketProfile,
-        cookie: String,
-    ): TodayFeedPage {
-        require(page >= 0) { "page must be non-negative" }
-        require(pageSize > 0) { "pageSize must be positive" }
-        val params = commonParams(profile).toMutableMap()
-        params.putAll(todayCommonParams())
-        params.putAll(
-            mapOf(
-                "page" to page.toString(),
-                "pageSize" to pageSize.toString(),
-                "ref" to "goldmi",
-                "previousFromRef" to "goldmi",
-            )
-        )
-        val url = XiaomiSigner.signedUrl("$market/zone/goldMiV2?${query(params)}")
-        return parseGoldMiFeed(parseJsonObject(http.get(url, cookie)))
-    }
-
-    /**
-     * A single Today article (`@GET topic/detail`). The body arrives as `list[0].data.topicItemList`
-     * (banner + rich-text + app blocks); [parseTodayArticle] flattens it into [TodayArticle].
-     */
-    suspend fun todayArticle(rId: String, profile: MarketProfile, cookie: String): TodayArticle {
-        val params = commonParams(profile).toMutableMap()
-        params.putAll(todayCommonParams())
-        params["rId"] = rId
-        val json = parseJsonObject(http.get(XiaomiSigner.signedUrl("$market/topic/detail?${query(params)}"), cookie))
-        return parseTodayArticle(rId, json)
-    }
-
-    /** Shared H5-to-Native params the Today tab pages send (mirrors the client's base params). */
-    private fun todayCommonParams(): Map<String, String> = mapOf(
-        "bottomTab" to "true", "feReload" to "false", "isNewUI" to "true",
-        "native" to "1", "suggestV" to "1", "supportSlide" to "1", "minacompatible" to "1",
-        "pageRef" to "com.xiaomi.market", "sourcePackage" to "com.xiaomi.market",
-        "previousFromRef" to "today",
-    )
-
-    internal fun parseGoldMiFeed(json: JsonObject): TodayFeedPage {
-        val components = json.arr("list") ?: return TodayFeedPage(emptyList(), json.bool("hasMore"))
-        val items = mutableListOf<TodayFeaturedItem>()
-        for (componentIndex in 0 until components.len) {
-            val data = components.objAt(componentIndex)?.obj("data") ?: continue
-            val apps = data.arr("listApp") ?: continue
-            for (appIndex in 0 until apps.len) {
-                val item = apps.objAt(appIndex) ?: continue
-                val clickUrl = item.str("clickUrl").ifBlank { appOpenLink(item) }
-                val app = parseAppOrNull(item)?.let { parsed ->
-                    if (parsed.openLink.isNotBlank() || clickUrl.isBlank()) parsed else parsed.copy(openLink = clickUrl)
-                } ?: continue
-                items += TodayFeaturedItem(
-                    rId = queryParam(clickUrl, "rId").ifBlank { item.str("rId") },
-                    title = data.str("title").ifBlank { data.str("linkTitle") }
-                        .ifBlank { item.str("card_title") }
-                        .ifBlank { app.displayName },
-                    summary = item.str("description"),
-                    coverImage = normalizeTodayMediaUrl(item.str("imgUrl"), "l720q90"),
-                    app = app,
-                    articleLink = clickUrl,
-                )
-            }
-        }
-        val distinct = items.distinctBy { it.app?.packageName ?: it.rId.ifBlank { it.articleLink } }
-        return TodayFeedPage(distinct, json.bool("hasMore", distinct.isNotEmpty()))
-    }
-
-    internal fun parseTodayArticle(rId: String, json: JsonObject): TodayArticle {
-        val data = json.arr("list").objAt(0).obj("data")
-        val items = data.arr("topicItemList") ?: JsonArray(emptyList())
-        val blocks = mutableListOf<TodayArticleBlock>()
-        for (i in 0 until items.len) {
-            val item = items.objAt(i) ?: continue
-            when (item.str("topicItemType")) {
-                "topicBanner" -> parseTodayBanner(item)?.let(blocks::add)
-                "topicRichText" -> parseTodayRichText(item)?.let(blocks::add)
-                "topicApp" -> parseAppOrNull(item)?.let { blocks += TodayArticleBlock.App(it) }
-                "topicImage" -> parseTodayImage(item)?.let(blocks::add)
-                else -> {
-                    when {
-                        item.str("packageName").isNotBlank() ->
-                            parseAppOrNull(item)?.let { blocks += TodayArticleBlock.App(it) }
-
-                        item.obj("richTextInfo").str("desc").isNotBlank() ||
-                                item.str("desc").isNotBlank() || item.str("content").isNotBlank() ->
-                            parseTodayRichText(item)?.let(blocks::add)
-
-                        else -> parseTodayImage(item)?.let(blocks::add)
-                    }
-                }
-            }
-        }
-
-        if (blocks.none { it is TodayArticleBlock.Banner }) {
-            val fallbackBanner = data.obj("bannerInfo").str("banner")
-                .ifBlank { data.str("banner") }
-                .ifBlank { data.str("thumbnail") }
-                .ifBlank { data.str("mticon") }
-                .ifBlank { data.str("webViewPic") }
-            normalizeTodayMediaUrl(fallbackBanner, "q90")
-                .takeIf(String::isNotBlank)
-                ?.let {
-                    blocks.add(
-                        0,
-                        TodayArticleBlock.Banner(
-                            imageUrl = it,
-                            // 与 feed 封面同规格，头图占位可直接命中缓存
-                            previewImageUrl = normalizeTodayMediaUrl(fallbackBanner, "l720q90"),
-                        ),
-                    )
-                }
-        }
-
-        if (blocks.none { it is TodayArticleBlock.App }) {
-            data.obj("appInfo")?.let(::parseAppOrNull)?.let { blocks += TodayArticleBlock.App(it) }
-            listOf(data.arr("listApp"), data.arr("appList")).forEach { appList ->
-                for (i in 0 until appList.len) {
-                    appList.objAt(i)?.let(::parseAppOrNull)?.let { blocks += TodayArticleBlock.App(it) }
-                }
-            }
-        }
-
-        val headerBanner = blocks.filterIsInstance<TodayArticleBlock.Banner>().firstOrNull()
-        val richText = blocks.filterIsInstance<TodayArticleBlock.RichText>()
-            .joinToString("\n\n", transform = TodayArticleBlock.RichText::html)
-        val apps = blocks.filterIsInstance<TodayArticleBlock.App>()
-            .map(TodayArticleBlock.App::value)
-            .distinctBy(MarketAppInfo::packageName)
-        return TodayArticle(
-            rId = rId,
-            title = data.str("title")
-                .ifBlank { data.str("detailTitle") }
-                .ifBlank { data.str("outerTitle") }
-                .ifBlank { data.str("webViewTitle") },
-            headerImage = headerBanner?.imageUrl.orEmpty(),
-            headerImagePreview = headerBanner?.previewImageUrl.orEmpty(),
-            richTextHtml = richText,
-            app = apps.firstOrNull(),
-            apps = apps,
-            blocks = blocks,
-        )
-    }
-
-    private fun parseTodayBanner(item: JsonObject): TodayArticleBlock.Banner? {
-        val info = item.obj("bannerInfo")
-        val image = info.str("banner")
-            .ifBlank { item.str("banner") }
-            .ifBlank { item.str("mticon") }
-            .ifBlank { item.str("webViewPic") }
-            .ifBlank { item.str("imgUrl") }
-        val url = normalizeTodayMediaUrl(image, "q90")
-        if (url.isBlank()) return null
-        return TodayArticleBlock.Banner(
-            imageUrl = url,
-            width = info.int("bannerWidthForDisplay", item.int("width")),
-            height = info.int("bannerHeightForDisplay", item.int("height")),
-            // 与 feed 封面同规格，头图占位可直接命中缓存
-            previewImageUrl = normalizeTodayMediaUrl(image, "l720q90"),
-        )
-    }
-
-    private fun parseTodayRichText(item: JsonObject): TodayArticleBlock.RichText? {
-        val html = item.obj("richTextInfo").str("desc")
-            .ifBlank { item.str("desc") }
-            .ifBlank { item.str("content") }
-        if (html.isBlank()) return null
-
-        val imageUrls = mutableListOf<String>()
-        val normalizedHtml = todayImageTag.replace(html) { match ->
-            val source = match.groups[1] ?: return@replace match.value
-            val normalizedUrl = normalizeTodayMediaUrl(source.value, "w1000q80")
-            imageUrls += normalizedUrl
-            val start = source.range.first - match.range.first
-            val end = source.range.last - match.range.first + 1
-            match.value.replaceRange(start, end, normalizedUrl)
-        }
-        return TodayArticleBlock.RichText(normalizedHtml, imageUrls)
-    }
-
-    private fun parseTodayImage(item: JsonObject): TodayArticleBlock.Image? {
-        val info = item.obj("imageInfo")
-        val image = info.str("image")
-            .ifBlank { info.str("url") }
-            .ifBlank { item.str("image") }
-            .ifBlank { item.str("imgUrl") }
-            .ifBlank { item.str("mticon") }
-            .ifBlank { item.str("webViewPic") }
-        val url = normalizeTodayMediaUrl(image, "q90")
-        if (url.isBlank()) return null
-        return TodayArticleBlock.Image(
-            imageUrl = url,
-            width = info.int("width", item.int("width")),
-            height = info.int("height", item.int("height")),
-        )
-    }
-
-    private fun normalizeTodayMediaUrl(path: String, spec: String): String {
-        val url = when {
-            path.startsWith("//") -> "https:$path"
-            else -> imageUrl(path, spec)
-        }
-        if (!url.startsWith("http://")) return url
-        val host = url.substringAfter("://").substringBefore('/')
-        return if (host == "market.xiaomi.com" || host.endsWith(".market.xiaomi.com")) {
-            "https://${url.substringAfter("://")}"
-        } else {
-            url
-        }
-    }
-
-    /** Reads a single query-string value from a raw URL (returns "" when absent). */
-    private fun queryParam(url: String, key: String): String {
-        val queryPart = url.substringAfter('?', "").takeIf { it.isNotBlank() } ?: return ""
-        return queryPart.split('&').firstNotNullOfOrNull { pair ->
-            val idx = pair.indexOf('=')
-            if (idx > 0 && pair.substring(0, idx) == key) pair.substring(idx + 1) else null
-        }?.let(::urlDecode) ?: ""
     }
 
     fun iconUrl(icon: String): String = imageUrl(icon, "l144q80")
@@ -1157,12 +877,23 @@ internal class XiaomiApi(
                 out += AppComment(
                     userName = item.str("userName", item.str("nickname", "-")),
                     content = content,
-                    score = item.double("score", item.double("star", 0.0))
+                    score = item.double("score", item.double("star", 0.0)),
+                    avatar = xiaomiAvatarUrl(item.str("userIcon")),
+                    date = item.str("updateTimeStr"),
+                    likeCount = item.long("likeCount", 0L),
+                    versionName = item.str("versionName"),
                 )
                 break
             }
         }
         return out.distinctBy { it.content }
+    }
+
+    private fun xiaomiAvatarUrl(path: String): String {
+        val trimmed = path.trim()
+        if (trimmed.isEmpty()) return ""
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed
+        return "https://sf0.market.xiaomi.com/thumbnail/webp/l144q80/${trimmed.trimStart('/')}"
     }
 
     private fun downloadParts(

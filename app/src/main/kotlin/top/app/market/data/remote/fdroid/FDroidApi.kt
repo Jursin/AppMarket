@@ -9,6 +9,8 @@ import top.app.market.domain.model.installed.InstalledPackage
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.AppScreenshot
 import top.app.market.domain.model.market.AppSource
+import top.app.market.domain.model.market.HistoricalVersion
+import top.app.market.domain.model.market.HistoricalVersionPage
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
@@ -19,16 +21,45 @@ private const val SearchPageSize = 20
 private val Whitespace = Regex("""\s+""")
 private val HtmlTag = Regex("<[^>]+>")
 
-/**
- * F-Droid 数据层：搜索、详情、下载地址全部基于镜像源的仓库索引在本地完成，
- * 不访问 f-droid.org 官网，这样镜像源可用时整条链路都可用。
- */
+internal class FDroidApiConfig(
+    val source: AppSource,
+    val repoBase: (FDroidMirror) -> String,
+    val openLink: (String) -> String,
+    val cacheName: String,
+    val notFoundRes: Int,
+    val noVersionRes: Int,
+    val historyNotFoundRes: Int,
+    val indexDownloadRes: Int,
+) {
+    companion object {
+        val FDroid = FDroidApiConfig(
+            source = AppSource.FDROID,
+            repoBase = { it.repoBaseUrl },
+            openLink = { "https://f-droid.org/en/packages/$it/" },
+            cacheName = "fdroid",
+            notFoundRes = R.string.err_fdroid_not_found,
+            noVersionRes = R.string.err_fdroid_no_version,
+            historyNotFoundRes = R.string.err_fdroid_history_not_found,
+            indexDownloadRes = R.string.err_fdroid_index_download,
+        )
+
+        val IzzyOnDroid = FDroidApiConfig(
+            source = AppSource.IZZYONDROID,
+            repoBase = { "https://apt.izzysoft.de/fdroid/repo" },
+            openLink = { "https://apt.izzysoft.de/fdroid/index/apk/$it" },
+            cacheName = "izzyondroid",
+            notFoundRes = R.string.err_izzy_not_found,
+            noVersionRes = R.string.err_izzy_no_version,
+            historyNotFoundRes = R.string.err_izzy_history_not_found,
+            indexDownloadRes = R.string.err_izzy_index_download,
+        )
+    }
+}
+
 internal class FDroidApi(
     private val index: FDroidIndexSource,
+    private val config: FDroidApiConfig = FDroidApiConfig.FDroid,
 ) {
-    /**
-     * 搜索 F-Droid 开源应用。关键词按空白切分，所有词都需出现在包名 / 名称 / 简介中。
-     */
     suspend fun search(keyword: String, page: Int = 0, mirror: FDroidMirror = FDroidMirror.Default): SearchPage {
         val query = keyword.trim().lowercase()
         val tokens = query.split(Whitespace).filter { it.isNotEmpty() }
@@ -43,21 +74,16 @@ internal class FDroidApi(
         return SearchPage(items = items, hasMore = matches.size > from + SearchPageSize)
     }
 
-    /**
-     * 获取应用详情（名称、图标、描述、更新日志、截图、最新版本）。
-     */
     suspend fun appDetail(packageName: String, mirror: FDroidMirror = FDroidMirror.Default): AppDetail {
         val pkg = packageName.trim()
-        val app = index.load(mirror).find(pkg) ?: throw MarketException(AppStrings.get(R.string.err_fdroid_not_found, pkg))
+        val app = index.load(mirror).find(pkg) ?: throw MarketException(AppStrings.get(config.notFoundRes, pkg))
         val summary = app.summary
         val whatsNew = app.whatsNew
         val description = cleanHtml(app.description)
-
-        // 截图优先中文版；中文没有截图时回落到英文
         val shotsText = app.zh?.takeIf { it.screenshots.isNotEmpty() } ?: app.en
         val screenshots = shotsText?.screenshots.orEmpty().map { file ->
             AppScreenshot(
-                url = "${mirror.repoBaseUrl}/$pkg/${shotsText?.locale}/phoneScreenshots/$file",
+                url = "${config.repoBase(mirror)}/$pkg/${shotsText?.locale}/phoneScreenshots/$file",
                 orientation = ScreenshotOrientation.PORTRAIT,
             )
         }
@@ -74,17 +100,13 @@ internal class FDroidApi(
             privacyUrl = "",
             screenshots = screenshots,
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
         )
     }
 
-    /**
-     * 获取 APK 下载直链（指向用户选择的国内镜像源）。
-     */
     suspend fun downloadMeta(app: MarketAppInfo, mirror: FDroidMirror = FDroidMirror.Default): DownloadMeta {
         val entry = index.load(mirror).find(app.packageName)
             ?.takeIf { it.apkName.isNotBlank() }
-            ?: throw MarketException(AppStrings.get(R.string.err_fdroid_no_version))
+            ?: throw MarketException(AppStrings.get(config.noVersionRes))
 
         return fdroidDownloadMeta(
             appId = app.appId,
@@ -93,16 +115,12 @@ internal class FDroidApi(
             versionName = entry.versionName.ifBlank { app.versionName },
             versionCode = entry.versionCode.takeIf { it > 0 } ?: app.versionCode.takeIf { it > 0 } ?: 1L,
             icon = iconUrl(entry, mirror),
-            downloadUrl = "${mirror.repoBaseUrl}/${entry.apkName}",
+            downloadUrl = "${config.repoBase(mirror)}/${entry.apkName}",
             fallbackSize = entry.apkSize.takeIf { it > 0 } ?: app.apkSize,
             hash = entry.apkHash,
         )
     }
 
-    /**
-     * 本地比对索引做更新检查。F-Droid 会给 APK 重新签名，所以只推荐签名与本机已装版本一致的更新，
-     * 避免用户从其它商店装的应用被覆盖安装时签名冲突；任一侧签名缺失时保守跳过。
-     */
     suspend fun checkUpdates(
         installed: List<InstalledPackage>,
         mirror: FDroidMirror = FDroidMirror.Default,
@@ -119,7 +137,61 @@ internal class FDroidApi(
         }
     }
 
-    /** 名称完全匹配 > 名称前缀 > 名称包含 > 包名包含 > 仅简介命中。 */
+    suspend fun historicalVersions(
+        packageName: String,
+        offset: Int = 0,
+        mirror: FDroidMirror = FDroidMirror.Default,
+    ): HistoricalVersionPage {
+        val pkg = packageName.trim()
+        val app = index.load(mirror).find(pkg)
+            ?: throw MarketException(AppStrings.get(config.notFoundRes, pkg))
+        val versions = app.versions.sortedByDescending { it.versionCode }
+        if (versions.isEmpty()) return HistoricalVersionPage(emptyList(), null)
+        val start = offset.coerceAtLeast(0)
+        val window = versions.drop(start).take(SearchPageSize)
+        val items = window.map { version ->
+            HistoricalVersion(
+                appId = app.packageName.hashCode().toLong(),
+                packageName = app.packageName,
+                displayName = app.displayName,
+                icon = iconUrl(app, mirror),
+                versionId = version.versionCode,
+                versionName = version.versionName,
+                versionCode = version.versionCode,
+                minSdkVersion = version.minSdkVersion,
+                downloadUrl = "${config.repoBase(mirror)}/${version.apkName}",
+                size = version.apkSize,
+                createdAt = version.added * 1000L,
+                updatedAt = version.added * 1000L,
+            )
+        }
+        val next = start + window.size
+        return HistoricalVersionPage(items = items, nextOffset = next.takeIf { it < versions.size })
+    }
+
+    suspend fun historicalDownloadMeta(
+        version: HistoricalVersion,
+        mirror: FDroidMirror = FDroidMirror.Default,
+    ): DownloadMeta {
+        val app = index.load(mirror).find(version.packageName)
+        val target = app?.versions?.firstOrNull { it.versionCode == version.versionCode }
+        val url = version.downloadUrl.ifBlank {
+            target?.apkName?.takeIf { it.isNotBlank() }?.let { "${config.repoBase(mirror)}/$it" }.orEmpty()
+        }
+        if (url.isBlank()) throw MarketException(AppStrings.get(config.historyNotFoundRes))
+        return fdroidDownloadMeta(
+            appId = version.appId,
+            packageName = version.packageName,
+            displayName = version.displayName.ifBlank { version.packageName },
+            versionName = version.versionName,
+            versionCode = version.versionCode,
+            icon = version.icon,
+            downloadUrl = url,
+            fallbackSize = target?.apkSize?.takeIf { it > 0L } ?: version.size,
+            hash = target?.apkHash.orEmpty(),
+        )
+    }
+
     private fun matchRank(app: FDroidIndexApp, query: String): Int {
         val names = listOfNotNull(app.zh?.name, app.en?.name).map { it.lowercase() }
         return when {
@@ -143,17 +215,16 @@ internal class FDroidApi(
             apkSize = app.apkSize,
             ratingScore = 0.0,
             changeLog = app.summary,
-            openLink = "https://f-droid.org/en/packages/${app.packageName}/",
-            source = AppSource.FDROID,
+            openLink = config.openLink(app.packageName),
+            source = config.source,
         )
 
     private fun iconUrl(app: FDroidIndexApp, mirror: FDroidMirror): String {
-        if (app.icon.isNotBlank()) return "${mirror.repoBaseUrl}/icons-640/${app.icon}"
+        if (app.icon.isNotBlank()) return "${config.repoBase(mirror)}/icons-640/${app.icon}"
         val text = listOfNotNull(app.zh, app.en).firstOrNull { it.icon.isNotBlank() } ?: return ""
-        return "${mirror.repoBaseUrl}/${app.packageName}/${text.locale}/${text.icon}"
+        return "${config.repoBase(mirror)}/${app.packageName}/${text.locale}/${text.icon}"
     }
 
-    /** 索引里的描述是简化 HTML（`<b>`、`<ul>` 等），详情页按纯文本展示。 */
     private fun cleanHtml(raw: String): String =
         raw.replace("</li>", "\n").replace("<li>", "• ")
             .let { HtmlTag.replace(it, "") }

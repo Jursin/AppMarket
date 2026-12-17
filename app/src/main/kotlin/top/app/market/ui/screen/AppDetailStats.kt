@@ -199,7 +199,6 @@ internal fun DetailStatDivider() {
 internal fun PreviewAndIntroductionSection(
     current: AppDetail,
     isPlaceholder: Boolean,
-    showPromotions: Boolean,
     promotionsTitle: String,
     screenshotsTitle: String,
     hiddenScreenshot: Int,
@@ -216,7 +215,7 @@ internal fun PreviewAndIntroductionSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        if (showPromotions) {
+        if (current.promotions.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallTitle(
                     text = promotionsTitle,

@@ -9,6 +9,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
 import top.app.market.R
+import top.app.market.domain.exception.AppNotListedException
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.platform.AppStrings
@@ -58,6 +59,7 @@ internal class CoolApkApi(
         val url = "$COOLAPK_BASE_URL/apk/detail?id=${target.encodeURLParameter()}"
         val response = client.get(url) { applyCoolApkHeaders() }
         val body = response.bodyAsText()
+        if (response.status.value == 404) throw AppNotListedException()
         if (!response.status.isSuccess()) {
             throw MarketException(extractCoolApkErrorMessage(body) ?: AppStrings.get(R.string.err_coolapk_detail_http, response.status.value))
         }

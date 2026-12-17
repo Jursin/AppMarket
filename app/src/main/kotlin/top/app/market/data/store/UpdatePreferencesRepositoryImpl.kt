@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,18 +40,6 @@ internal class UpdatePreferencesRepositoryImpl(
     private val ignoreMutex = Mutex()
     private val _showSystemUpdates = MutableStateFlow(true)
     override val showSystemUpdates: StateFlow<Boolean> = _showSystemUpdates.asStateFlow()
-    private val _removeSearchAds = MutableStateFlow(false)
-    override val removeSearchAds: StateFlow<Boolean> = _removeSearchAds.asStateFlow()
-    private val _filterQuickGames = MutableStateFlow(false)
-    override val filterQuickGames: StateFlow<Boolean> = _filterQuickGames.asStateFlow()
-    private val _filterReservationApps = MutableStateFlow(false)
-    override val filterReservationApps: StateFlow<Boolean> = _filterReservationApps.asStateFlow()
-    private val _showAppComments = MutableStateFlow(false)
-    override val showAppComments: StateFlow<Boolean> = _showAppComments.asStateFlow()
-    private val _showSameDeveloper = MutableStateFlow(false)
-    override val showSameDeveloper: StateFlow<Boolean> = _showSameDeveloper.asStateFlow()
-    private val _showPromotions = MutableStateFlow(false)
-    override val showPromotions: StateFlow<Boolean> = _showPromotions.asStateFlow()
     private val _backgroundCheckIntervalHours = MutableStateFlow(DEFAULT_BACKGROUND_CHECK_INTERVAL_HOURS)
     override val backgroundCheckIntervalHours: StateFlow<Int> = _backgroundCheckIntervalHours.asStateFlow()
 
@@ -73,15 +60,6 @@ internal class UpdatePreferencesRepositoryImpl(
         // observe 的首个发射即当前值，无需再串行读一遍
         val arrivals = listOf(
             observe("showSystemUpdates", preferences.observe(UpdatePreferenceKeys.ShowSystemUpdates)) { _showSystemUpdates.value = it },
-            observe("removeSearchAds", preferences.observe(UpdatePreferenceKeys.RemoveSearchAds)) { _removeSearchAds.value = it },
-            observe("filterQuickGames", preferences.observe(UpdatePreferenceKeys.FilterQuickGames)) { _filterQuickGames.value = it },
-            observe(
-                "filterReservationApps",
-                preferences.observe(UpdatePreferenceKeys.FilterReservationApps)
-            ) { _filterReservationApps.value = it },
-            observe("showAppComments", preferences.observe(UpdatePreferenceKeys.ShowAppComments)) { _showAppComments.value = it },
-            observe("showSameDeveloper", preferences.observe(UpdatePreferenceKeys.ShowSameDeveloper)) { _showSameDeveloper.value = it },
-            observe("showPromotions", preferences.observe(UpdatePreferenceKeys.ShowPromotions)) { _showPromotions.value = it },
             observe("backgroundCheckIntervalHours", preferences.observe(UpdatePreferenceKeys.BackgroundCheckIntervalHours)) {
                 _backgroundCheckIntervalHours.value = it?.toIntOrNull()?.coerceIn(0, 12) ?: DEFAULT_BACKGROUND_CHECK_INTERVAL_HOURS
             },
@@ -309,17 +287,6 @@ internal class UpdatePreferencesRepositoryImpl(
         preferences.put(UpdatePreferenceKeys.CachedUpdates, arr.toString())
     }
 
-    // 这三个值已有常驻热 StateFlow；每次搜索/翻页再往磁盘跑一趟纯属浪费
-    override suspend fun currentRemoveSearchAds(): Boolean = current(_removeSearchAds)
-
-    override suspend fun currentFilterQuickGames(): Boolean = current(_filterQuickGames)
-
-    override suspend fun currentFilterReservationApps(): Boolean = current(_filterReservationApps)
-
-    private suspend fun current(state: StateFlow<Boolean>): Boolean {
-        initialized.first { it }
-        return state.value
-    }
 }
 
 private const val DEFAULT_BACKGROUND_CHECK_INTERVAL_HOURS = 3

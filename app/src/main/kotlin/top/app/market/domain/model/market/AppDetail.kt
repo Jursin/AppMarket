@@ -15,6 +15,5 @@ data class AppDetail(
     val videos: List<AppVideo> = emptyList(),
     val commentCount: Long = 0L,
     val comments: List<AppComment>,
-    val sameDeveloperApps: List<MarketAppInfo>,
     val promotions: List<AppPromotion> = emptyList(),
 )

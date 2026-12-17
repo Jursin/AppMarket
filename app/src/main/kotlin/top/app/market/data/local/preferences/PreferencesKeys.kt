@@ -4,20 +4,20 @@ import top.app.market.data.local.BooleanPreferenceKey
 import top.app.market.data.local.StringPreferenceKey
 
 internal object InstallerPreferenceKeys {
-    private const val Namespace = "installer_prefs"
+    private const val NAMESPACE = "installer_prefs"
 
-    val Mode = StringPreferenceKey(Namespace, "mode")
-    val ThirdPartyInstallerPackage = StringPreferenceKey(Namespace, "custom_pkg")
-    val FallbackMode = StringPreferenceKey(Namespace, "fallback_mode")
-    val FallbackThirdPartyPackage = StringPreferenceKey(Namespace, "fallback_third_party_pkg")
-    val SaveToDownloads = BooleanPreferenceKey(Namespace, "save_to_downloads", default = false)
-    val AutoLaunchConfirmUi = BooleanPreferenceKey(Namespace, "auto_launch_confirm_ui", default = true)
-    val SaveToDownloadsMigrated = BooleanPreferenceKey(Namespace, "save_to_downloads_migrated")
-    val LegacyDeleteAfterInstall = BooleanPreferenceKey(Namespace, "delete_after_install")
-    val UserActionNotRequired = BooleanPreferenceKey(Namespace, "user_action_not_required", default = false)
-    val DeltaUpdate = BooleanPreferenceKey(Namespace, "delta_update", default = true)
-    val AttributionMode = StringPreferenceKey(Namespace, "attribution_mode")
-    val AttributionCustomPackage = StringPreferenceKey(Namespace, "attribution_custom_pkg")
+    val Mode = StringPreferenceKey(NAMESPACE, "mode")
+    val ThirdPartyInstallerPackage = StringPreferenceKey(NAMESPACE, "custom_pkg")
+    val FallbackMode = StringPreferenceKey(NAMESPACE, "fallback_mode")
+    val FallbackThirdPartyPackage = StringPreferenceKey(NAMESPACE, "fallback_third_party_pkg")
+    val SaveToDownloads = BooleanPreferenceKey(NAMESPACE, "save_to_downloads", default = false)
+    val AutoLaunchConfirmUi = BooleanPreferenceKey(NAMESPACE, "auto_launch_confirm_ui", default = true)
+    val SaveToDownloadsMigrated = BooleanPreferenceKey(NAMESPACE, "save_to_downloads_migrated")
+    val LegacyDeleteAfterInstall = BooleanPreferenceKey(NAMESPACE, "delete_after_install")
+    val UserActionNotRequired = BooleanPreferenceKey(NAMESPACE, "user_action_not_required", default = false)
+    val DeltaUpdate = BooleanPreferenceKey(NAMESPACE, "delta_update", default = true)
+    val AttributionMode = StringPreferenceKey(NAMESPACE, "attribution_mode")
+    val AttributionCustomPackage = StringPreferenceKey(NAMESPACE, "attribution_custom_pkg")
 }
 
 object ThemePreferenceKeys {
@@ -40,12 +40,6 @@ object UpdatePreferenceKeys {
     private const val NS = "update_preferences"
 
     val ShowSystemUpdates = BooleanPreferenceKey(NS, "show_system_updates", true)
-    val RemoveSearchAds = BooleanPreferenceKey(NS, "remove_search_ads")
-    val FilterQuickGames = BooleanPreferenceKey(NS, "filter_quick_games")
-    val FilterReservationApps = BooleanPreferenceKey(NS, "filter_reservation_apps")
-    val ShowAppComments = BooleanPreferenceKey(NS, "show_app_comments")
-    val ShowSameDeveloper = BooleanPreferenceKey(NS, "show_same_developer")
-    val ShowPromotions = BooleanPreferenceKey(NS, "show_promotions")
     val BackgroundCheckIntervalHours = StringPreferenceKey(NS, "background_check_interval_hours")
     val SearchSources = StringPreferenceKey(NS, "search_sources")
     val CategorySource = StringPreferenceKey(NS, "category_source")

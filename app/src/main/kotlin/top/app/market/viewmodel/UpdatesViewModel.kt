@@ -34,9 +34,6 @@ data class UpdatesUiState(
     val checkFailed: Boolean = false,
     val appListPermissionRequired: Boolean = false,
     val showSystemUpdates: Boolean = true,
-    val removeSearchAds: Boolean = false,
-    val filterQuickGames: Boolean = false,
-    val filterReservationApps: Boolean = false,
     val updates: List<MarketAppInfo> = emptyList(),
 )
 
@@ -75,11 +72,9 @@ class UpdatesViewModel(
         combine(
             _raw,
             prefs.showSystemUpdates,
-            prefs.removeSearchAds,
-            combine(prefs.filterQuickGames, prefs.filterReservationApps) { games, reservations -> games to reservations },
             combine(prefs.permanentIgnores, prefs.onceIgnores) { permanent, once -> permanent to once },
-        ) { raw, showSystem, removeAds, filters, ignores ->
-            derive(raw, showSystem, removeAds, filters.first, filters.second, ignores.first, ignores.second)
+        ) { raw, showSystem, ignores ->
+            derive(raw, showSystem, ignores.first, ignores.second)
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, UpdatesUiState(loading = true))
@@ -268,9 +263,6 @@ class UpdatesViewModel(
     private fun derive(
         raw: RawUpdates,
         showSystem: Boolean,
-        removeAds: Boolean,
-        filterGames: Boolean,
-        filterReservations: Boolean,
         permanent: List<IgnoredUpdate>,
         once: List<IgnoredUpdate>,
     ): UpdatesUiState {
@@ -285,9 +277,6 @@ class UpdatesViewModel(
             checkFailed = raw.checkFailed,
             appListPermissionRequired = raw.appListPermissionRequired,
             showSystemUpdates = showSystem,
-            removeSearchAds = removeAds,
-            filterQuickGames = filterGames,
-            filterReservationApps = filterReservations,
             updates = visible,
         )
     }

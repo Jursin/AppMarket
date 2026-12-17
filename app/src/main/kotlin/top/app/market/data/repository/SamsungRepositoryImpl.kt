@@ -16,9 +16,6 @@ import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
-import top.app.market.domain.model.update.ManualUpdateRequest
-import top.app.market.domain.model.update.ManualUpdateResult
-import top.app.market.domain.model.update.ManualUpdateStatus
 import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.SamsungRepository
 import top.app.market.platform.AppStrings
@@ -68,7 +65,6 @@ internal class SamsungRepositoryImpl(
             privacyUrl = detail.overview.samsungValue("sellerPrivatePolicy"),
             screenshots = screenshots(detail.overview),
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
             commentCount = detail.main.samsungValue("ratingParticipants").toLongOrNull() ?: 0L,
         )
     }
@@ -102,29 +98,6 @@ internal class SamsungRepositoryImpl(
                 app.withInstalled(local).also { remember(it, product.ref) }
             }
             .distinctBy { it.packageName.lowercase() }
-    }
-
-    override suspend fun checkManualUpdate(request: ManualUpdateRequest): ManualUpdateResult {
-        val installed = InstalledPackage(
-            packageName = request.packageName,
-            versionCode = request.versionCode,
-            versionName = request.versionName,
-            isSystemApp = request.isSystemApp,
-            installedBy = request.installedBy,
-            splits = request.splits,
-            oldApkHash = request.oldApkHash,
-            apkSource = request.apkSource,
-        )
-        val product = api.updates(listOf(installed)).firstOrNull {
-            it.values.samsungValue("GUID", "packageName").equals(request.packageName, true)
-        } ?: return ManualUpdateResult(ManualUpdateStatus.NOT_FOUND)
-        val app = toApp(product).withInstalled(installed)
-        remember(app, product.ref)
-        return if (app.versionCode > request.versionCode) {
-            ManualUpdateResult(ManualUpdateStatus.UPDATE_AVAILABLE, app)
-        } else {
-            ManualUpdateResult(ManualUpdateStatus.RECOGNIZED_NO_UPDATE, app)
-        }
     }
 
     private suspend fun resolveRef(app: MarketAppInfo): SamsungProductRef =

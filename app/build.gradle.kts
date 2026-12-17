@@ -74,13 +74,6 @@ android {
                 enableV4Signing = true
             }
         }
-    } else {
-        signingConfigs {
-            register("release") {
-                enableV3Signing = true
-                enableV4Signing = true
-            }
-        }
     }
 
     buildTypes {
@@ -197,7 +190,6 @@ dependencies {
     implementation(libs.aboutlibraries.compose.core)
 
     // Kotlin / Koin
-    implementation(libs.kotlinx.collections.immutable)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
@@ -208,6 +200,7 @@ dependencies {
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.okhttp)
+    implementation(libs.gplayapi)
 
     // Platform
     implementation(libs.hiddenapibypass)

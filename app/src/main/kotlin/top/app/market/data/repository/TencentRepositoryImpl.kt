@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.app.market.data.remote.tencent.TencentApi
 import top.app.market.domain.model.download.DownloadMeta
+import top.app.market.domain.model.market.AppComments
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
@@ -20,6 +21,10 @@ internal class TencentRepositoryImpl(
 
     override suspend fun appDetail(packageName: String): AppDetail = withContext(Dispatchers.Default) {
         api.appDetail(packageName)
+    }
+
+    override suspend fun appComments(app: MarketAppInfo, page: Int): AppComments = withContext(Dispatchers.Default) {
+        api.appComments(app, page)
     }
 
     override suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta = withContext(Dispatchers.Default) {

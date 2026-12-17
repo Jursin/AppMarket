@@ -361,7 +361,7 @@ internal class ProfileRepositoryImpl(
         AppSource.SAMSUNG -> samsungPresetProfile(defaults, instanceId)
         AppSource.HONOR -> honorPresetProfile(instanceId)
         AppSource.HUAWEI -> huaweiPresetProfile(instanceId)
-        AppSource.XIAOMI, AppSource.WANDOUJIA, AppSource.TAPTAP, AppSource.BOX7723, AppSource.FDROID, AppSource.GOOGLE_PLAY, AppSource.TENCENT, AppSource.COOLAPK -> xiaomiPresetProfile(defaults, instanceId)
+        AppSource.XIAOMI, AppSource.WANDOUJIA, AppSource.TAPTAP, AppSource.BOX7723, AppSource.FDROID, AppSource.IZZYONDROID, AppSource.GOOGLE_PLAY, AppSource.TENCENT, AppSource.COOLAPK, AppSource.KUAIBAO, AppSource.APPCHINA, AppSource.GAME4399 -> xiaomiPresetProfile(defaults, instanceId)
     }
 
     private fun xiaomiPresetProfile(defaults: DeviceDefaults, instanceId: String): MarketProfile = MarketProfile(
@@ -759,5 +759,5 @@ internal fun canUseCurrentDevice(appSource: AppSource, defaults: DeviceDefaults)
             defaults.honorAndroidId.isNotBlank()
 
     AppSource.HUAWEI -> defaults.isHuaweiFamily && defaults.isHuaweiComplete
-    AppSource.WANDOUJIA, AppSource.TAPTAP, AppSource.BOX7723, AppSource.FDROID, AppSource.GOOGLE_PLAY, AppSource.TENCENT, AppSource.COOLAPK -> false
+    AppSource.WANDOUJIA, AppSource.TAPTAP, AppSource.BOX7723, AppSource.FDROID, AppSource.IZZYONDROID, AppSource.GOOGLE_PLAY, AppSource.TENCENT, AppSource.COOLAPK, AppSource.KUAIBAO, AppSource.APPCHINA, AppSource.GAME4399 -> false
 }

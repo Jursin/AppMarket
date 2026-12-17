@@ -12,7 +12,6 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import top.app.market.R
 import top.app.market.data.remote.vivo.VivoApi
-import top.app.market.data.remote.vivo.VivoAuroraApi
 import top.app.market.data.remote.vivo.VivoPackageSnapshot
 import top.app.market.data.remote.vivo.VivoPatchDescriptor
 import top.app.market.data.remote.vivo.VivoSelfUpdateEntry
@@ -30,15 +29,9 @@ import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
-import top.app.market.domain.model.today.TodayArticle
-import top.app.market.domain.model.today.TodayFeedPage
-import top.app.market.domain.model.update.ManualUpdateRequest
-import top.app.market.domain.model.update.ManualUpdateResult
-import top.app.market.domain.model.update.ManualUpdateStatus
 import top.app.market.domain.repository.InstalledApkHashRepository
 import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
-import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.domain.repository.VivoRepository
 import top.app.market.platform.AppStrings
 import kotlin.time.Clock
@@ -46,11 +39,9 @@ import kotlin.time.Clock
 internal class VivoRepositoryImpl(
     private val api: VivoApi,
     private val updateApi: VivoUpdateApi,
-    private val auroraApi: VivoAuroraApi,
     private val installedPackages: InstalledPackagesRepository,
     private val installedApkHash: InstalledApkHashRepository,
     private val installerPreferences: InstallerPreferencesRepository,
-    private val updatePreferences: UpdatePreferencesRepository,
 ) : VivoRepository {
     private val serverCatalogueMutex = Mutex()
     private var serverCatalogueKey = ""
@@ -63,7 +54,7 @@ internal class VivoRepositoryImpl(
         val items = mergeVivoSearchItems(
             native = native.items,
             serverCatalogue = hidden,
-            removeAds = updatePreferences.currentRemoveSearchAds(),
+            removeAds = true,
         )
         native.copy(items = items)
     }
@@ -173,7 +164,7 @@ internal class VivoRepositoryImpl(
     override suspend fun downloadUpdateMeta(app: MarketAppInfo): DownloadMeta = withContext(Dispatchers.Default) {
         if (app.isVivoSelfUpdate()) return@withContext selfDownloadMeta(app)
         val local = resolveInstalled(app)
-        val entry = updateApi.checkManualUpdate(local)
+        val entry = updateApi.checkPackageUpdate(local)
             .filter { it.packageName == app.packageName && it.versionCode >= app.versionCode }
             .maxByOrNull(VivoUpdateEntry::versionCode)
             ?: VivoUpdateEntry(
@@ -193,7 +184,7 @@ internal class VivoRepositoryImpl(
             )
         val target = entry.toApp(local)
         val full = api.downloadMeta(target)
-        withPatch(full, entry, null)
+        withPatch(full, entry)
     }
 
     override suspend fun checkUpdates(): List<MarketAppInfo> = withContext(Dispatchers.Default) {
@@ -256,67 +247,6 @@ internal class VivoRepositoryImpl(
             mergeVivoUpdates(regularApps, selfApps)
         }
     }
-
-    override suspend fun checkManualUpdate(request: ManualUpdateRequest): ManualUpdateResult =
-        withContext(Dispatchers.Default) {
-            val local = runCatching { installedPackages.installedPackage(request.packageName) }.getOrNull()
-            val installed = (local ?: InstalledPackage(
-                packageName = request.packageName,
-                versionCode = request.versionCode,
-                versionName = request.versionName,
-                isSystemApp = request.isSystemApp,
-                oldApkHash = request.oldApkHash,
-                splits = request.splits,
-                apkSource = request.apkSource,
-                installedBy = request.installedBy,
-            )).copy(
-                versionCode = request.versionCode,
-                versionName = request.versionName.ifBlank { local?.versionName.orEmpty() },
-            )
-            val selfUpdate = runCatching { updateApi.checkSelfUpdate(installed, manual = true) }.getOrNull()
-            if (selfUpdate != null && selfUpdate.versionCode > request.versionCode) {
-                val catalog = runCatching { updateApi.catalog(listOf(installed)) }
-                    .getOrDefault(emptyList())
-                    .firstOrNull { it.packageName == request.packageName }
-                    ?.toApp(installed)
-                return@withContext ManualUpdateResult(
-                    status = ManualUpdateStatus.UPDATE_AVAILABLE,
-                    app = selfUpdate.toApp(installed, catalog),
-                )
-            }
-            val candidates = updateApi.checkManualUpdate(installed)
-                .filter { it.packageName == request.packageName }
-            val catalog = if (candidates.isEmpty()) {
-                updateApi.catalog(listOf(installed)).filter { it.packageName == request.packageName }
-            } else {
-                emptyList()
-            }
-            val latest = (candidates + catalog).maxByOrNull(VivoUpdateEntry::versionCode)
-            if (latest != null && latest.versionCode > request.versionCode) {
-                ManualUpdateResult(
-                    status = ManualUpdateStatus.UPDATE_AVAILABLE,
-                    app = latest.toApp(installed),
-                )
-            } else {
-                val recognizedBySummary = latest == null &&
-                    runCatching { updateApi.summary(listOf(request.packageName)) }
-                        .getOrDefault(emptyList())
-                        .any { it.packageName == request.packageName }
-                ManualUpdateResult(
-                    status = if (selfUpdate != null || latest != null || recognizedBySummary) {
-                        ManualUpdateStatus.RECOGNIZED_NO_UPDATE
-                    } else {
-                        ManualUpdateStatus.NOT_FOUND
-                    },
-                )
-            }
-        }
-
-    override suspend fun auroraFeed(page: Int, pageSize: Int): TodayFeedPage =
-        withContext(Dispatchers.Default) { auroraApi.feed(page, pageSize) }
-
-    override suspend fun auroraArticle(rId: String): TodayArticle =
-        withContext(Dispatchers.Default) { auroraApi.article(rId) }
 
     private suspend fun resolveInstalled(app: MarketAppInfo): InstalledPackage =
         installedPackages.installedPackage(app.packageName) ?: InstalledPackage(
@@ -381,7 +311,6 @@ internal class VivoRepositoryImpl(
     private fun withPatch(
         full: DownloadMeta,
         entry: VivoUpdateEntry,
-        patch: DownloadPatch?,
     ): DownloadMeta {
         val part = full.parts.firstOrNull() ?: DownloadPart("", "base", full.url, full.size)
         return full.copy(
@@ -395,7 +324,6 @@ internal class VivoRepositoryImpl(
                 part.copy(
                     size = full.size,
                     hash = entry.md5.ifBlank { part.hash },
-                    patch = patch,
                 )
             ),
             source = AppSource.VIVO,
@@ -404,7 +332,6 @@ internal class VivoRepositoryImpl(
 
     private fun VivoUpdateEntry.toApp(
         local: InstalledPackage,
-        patch: DownloadPatch? = null,
     ): MarketAppInfo = MarketAppInfo(
         appId = appId,
         packageName = packageName,
@@ -414,7 +341,6 @@ internal class VivoRepositoryImpl(
         versionCode = versionCode,
         icon = icon,
         apkSize = sizeKiB.takeIf { it > 0L }?.times(1024L) ?: 0L,
-        deltaSize = patch?.size ?: 0L,
         ratingScore = 0.0,
         changeLog = updateDescription,
         isSystemApp = local.isSystemApp,
@@ -470,7 +396,6 @@ internal class VivoRepositoryImpl(
             privacyUrl = "",
             screenshots = emptyList(),
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
         )
     }
 
@@ -536,7 +461,6 @@ internal class VivoRepositoryImpl(
         },
         commentCount = commentCount,
         comments = emptyList(),
-        sameDeveloperApps = emptyList(),
     )
 
 

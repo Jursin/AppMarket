@@ -12,6 +12,7 @@ import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.download.DownloadPart
 import top.app.market.domain.model.installed.InstalledPackage
+import top.app.market.domain.model.market.AppComments
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.AppScreenshot
 import top.app.market.domain.model.market.AppSource
@@ -19,13 +20,6 @@ import top.app.market.domain.model.market.GameRanking
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.ScreenshotOrientation
 import top.app.market.domain.model.market.SearchPage
-import top.app.market.domain.model.today.TodayArticle
-import top.app.market.domain.model.today.TodayArticleBlock
-import top.app.market.domain.model.today.TodayFeaturedItem
-import top.app.market.domain.model.today.TodayFeedPage
-import top.app.market.domain.model.update.ManualUpdateRequest
-import top.app.market.domain.model.update.ManualUpdateResult
-import top.app.market.domain.model.update.ManualUpdateStatus
 import top.app.market.domain.repository.InstalledApkHashRepository
 import top.app.market.domain.repository.InstalledPackagesRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
@@ -40,7 +34,6 @@ internal class TapTapRepositoryImpl(
 ) : TapTapRepository {
     private val recordsByPackage = mutableMapOf<String, TapTapAppRecord>()
     private val recordsById = mutableMapOf<Long, TapTapAppRecord>()
-    private val recommendationsById = mutableMapOf<Long, TapTapRecommendationRecord>()
 
     override suspend fun search(keyword: String, page: Int): SearchPage = withContext(Dispatchers.Default) {
         val [hits, hasMore] = api.search(keyword, page)
@@ -71,34 +64,17 @@ internal class TapTapRepositoryImpl(
         )
     }
 
-    override suspend fun todayFeed(page: Int, pageSize: Int): TodayFeedPage = withContext(Dispatchers.Default) {
-        val [recommendations, hasMore] = api.recommendations(page, pageSize)
-        recommendations.forEach { recommendationsById[it.appId] = it }
-        val records = api.apps(recommendations.map(TapTapRecommendationRecord::packageName))
-        records.forEach(::remember)
-        val recordsByPackage = records.associateBy { it.packageName.lowercase() }
-        TodayFeedPage(
-            items = recommendations.map { recommendation ->
-                val app = recordsByPackage[recommendation.packageName.lowercase()]?.toApp()
-                    ?: recommendation.toFallbackApp()
-                TodayFeaturedItem(
-                    rId = recommendation.appId.toString(),
-                    title = recommendation.displayName,
-                    summary = recommendation.recommendation.ifBlank { recommendation.description },
-                    coverImage = recommendation.coverImage,
-                    app = app,
-                    apps = listOf(app),
-                    awardName = TAP_TAP_RECOMMENDATION_LABEL,
-                )
-            },
-            hasMore = hasMore,
-        )
+    override suspend fun appComments(app: MarketAppInfo, page: Int): AppComments = withContext(Dispatchers.Default) {
+        val resolvedId = app.appId.takeIf { it > 0L && app.source == AppSource.TAPTAP }
+            ?: recordsByPackage[app.packageName.lowercase()]?.appId
+            ?: api.apps(listOf(app.packageName)).firstOrNull()?.also(::remember)?.appId
+            ?: throw MarketException(AppStrings.get(R.string.err_taptap_not_listed))
+        api.appComments(resolvedId, page)
     }
 
     override suspend fun rankedGames(ranking: GameRanking, page: Int, pageSize: Int): SearchPage =
         withContext(Dispatchers.Default) {
             val [recommendations, hasMore] = api.ranking(ranking.tapTapType, page, pageSize)
-            recommendations.forEach { recommendationsById[it.appId] = it }
             val records = api.apps(recommendations.map(TapTapRecommendationRecord::packageName))
             records.forEach(::remember)
             val byPackage = records.associateBy { it.packageName.lowercase() }
@@ -107,49 +83,6 @@ internal class TapTapRepositoryImpl(
                 hasMore = hasMore,
             )
         }
-
-    override suspend fun todayArticle(rId: String): TodayArticle = withContext(Dispatchers.Default) {
-        val appId = rId.toLongOrNull()?.takeIf { it > 0L }
-            ?: throw MarketException(AppStrings.get(R.string.err_taptap_recommend_id_invalid))
-        val detail = api.detail(appId)
-        val delivery = api.apps(listOf(detail.app.packageName)).firstOrNull()
-        val merged = detail.app.withDelivery(delivery)
-        remember(merged)
-        val app = merged.toApp()
-        val recommendation = recommendationsById[appId]
-        val header = recommendation?.coverImage
-            .orEmpty()
-            .ifBlank { detail.screenshots.firstOrNull()?.url.orEmpty() }
-        val descriptionHtml = escapeHtml(detail.app.description).replace("\n", "<br>")
-        TodayArticle(
-            rId = appId.toString(),
-            title = merged.displayName,
-            awardName = TAP_TAP_RECOMMENDATION_LABEL,
-            headerImage = header,
-            richTextHtml = descriptionHtml,
-            app = app,
-            apps = listOf(app),
-            blocks = buildList {
-                if (header.isNotBlank()) {
-                    add(TodayArticleBlock.Banner(header))
-                    // 今日文章页会去掉正文首尾装饰图；用头图作边界以保留全部应用截图。
-                    add(TodayArticleBlock.Image(header))
-                }
-                if (descriptionHtml.isNotBlank()) add(TodayArticleBlock.RichText(descriptionHtml))
-                detail.screenshots.forEach { screenshot ->
-                    add(
-                        TodayArticleBlock.Image(
-                            imageUrl = screenshot.url,
-                            width = screenshot.width.toInt(),
-                            height = screenshot.height.toInt(),
-                        )
-                    )
-                }
-                if (header.isNotBlank()) add(TodayArticleBlock.Image(header))
-                add(TodayArticleBlock.App(app))
-            },
-        )
-    }
 
     override suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta = withContext(Dispatchers.Default) {
         downloadMetaOf(app)
@@ -165,14 +98,14 @@ internal class TapTapRepositoryImpl(
         downloadMetaOf(app, hash).copy(installedBaseApkPath = basePath)
     }
 
-    @Suppress("CallChainConvertToSequence")
     override suspend fun checkUpdates(): List<MarketAppInfo> = withContext(Dispatchers.Default) {
         val installed = installedPackages.installed()
             .filter { it.packageName.isNotBlank() && it.versionCode > 0L }
         if (installed.isEmpty()) return@withContext emptyList()
         val byPackage = installed.associateBy { it.packageName.lowercase() }
-        installed.chunked(UPDATE_BATCH_SIZE)
+        val remotes = installed.chunked(UPDATE_BATCH_SIZE)
             .flatMap { batch -> api.apps(batch.map(InstalledPackage::packageName)) }
+        remotes.asSequence()
             .onEach(::remember)
             .mapNotNull { remote ->
                 val local = byPackage[remote.packageName.lowercase()] ?: return@mapNotNull null
@@ -180,31 +113,8 @@ internal class TapTapRepositoryImpl(
                 remote.toApp().withInstalled(local)
             }
             .distinctBy { it.packageName.lowercase() }
+            .toList()
     }
-
-    override suspend fun checkManualUpdate(request: ManualUpdateRequest): ManualUpdateResult =
-        withContext(Dispatchers.Default) {
-            val record = api.apps(listOf(request.packageName)).firstOrNull()
-                ?: return@withContext ManualUpdateResult(ManualUpdateStatus.NOT_FOUND)
-            remember(record)
-            if (record.apkId <= 0L || record.versionCode <= request.versionCode) {
-                return@withContext ManualUpdateResult(ManualUpdateStatus.RECOGNIZED_NO_UPDATE)
-            }
-            val installed = installedPackages.installedPackage(request.packageName) ?: InstalledPackage(
-                packageName = request.packageName,
-                versionCode = request.versionCode,
-                versionName = request.versionName,
-                isSystemApp = request.isSystemApp,
-                installedBy = request.installedBy,
-                splits = request.splits,
-                oldApkHash = request.oldApkHash,
-                apkSource = request.apkSource,
-            )
-            ManualUpdateResult(
-                status = ManualUpdateStatus.UPDATE_AVAILABLE,
-                app = record.toApp().withInstalled(installed),
-            )
-        }
 
     private suspend fun downloadMetaOf(app: MarketAppInfo, apkHash: String = ""): DownloadMeta {
         val record = api.apps(listOf(app.packageName)).firstOrNull()
@@ -338,16 +248,9 @@ internal class TapTapRepositoryImpl(
         },
         commentCount = app.commentCount,
         comments = emptyList(),
-        sameDeveloperApps = emptyList(),
     )
 
     private companion object {
         const val UPDATE_BATCH_SIZE = 40
-        val TAP_TAP_RECOMMENDATION_LABEL: String get() = AppStrings.get(R.string.award_taptap_recommend)
     }
 }
-
-private fun escapeHtml(value: String): String = value
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")

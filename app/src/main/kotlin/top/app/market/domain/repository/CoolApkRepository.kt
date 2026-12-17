@@ -13,4 +13,7 @@ interface CoolApkRepository {
     suspend fun appDetail(appId: Long, packageName: String): AppDetail
 
     suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta
+
+    suspend fun checkUpdates(): List<MarketAppInfo>
+
 }

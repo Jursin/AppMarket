@@ -15,6 +15,7 @@ import io.ktor.http.isSuccess
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -22,10 +23,13 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import top.app.market.R
 import top.app.market.data.remote.decodeHtmlEntities
+import top.app.market.data.remote.formatEpochDate
 import top.app.market.data.remote.randomHex
 import top.app.market.data.remote.urlEncodeParameters
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadPatch
+import top.app.market.domain.model.market.AppComment
+import top.app.market.domain.model.market.AppComments
 import top.app.market.platform.AppStrings
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -94,6 +98,7 @@ internal data class TapTapRecommendationPage(
 
 internal data class TapTapApiConfig(
     val baseUrl: String = "https://api.taptapdada.com",
+    val webBase: String = "https://www.taptap.cn",
 )
 
 private const val SearchPageSize = 10
@@ -114,15 +119,48 @@ internal class TapTapApi(
     private val config: TapTapApiConfig = TapTapApiConfig(),
 ) {
     private val uid = randomUuid()
-    private val launchSessionId = randomUuid()
     private val searchSessions = mutableMapOf<String, String>()
-    private var recommendationSessionId = ""
     private val xUa = buildString {
         append("V=1&PN=TapTap&VN=").append(TapTapVersionName)
         append("&VN_CODE=").append(TapTapVersionCode)
         append("&LOC=CN&LANG=zh_CN&CH=organic-direct_index")
         append("&UID=").append(uid)
         append("&NT=1&SR=1080x2400&DEB=Android&DEM=AppMarket&OSV=16")
+    }
+    private val webXUa = "V=1&PN=WebM&LANG=zh_CN&VN_CODE=100000000&LOC=CN&PLT=Android" +
+        "&DS=Android&UID=${randomUuid()}&OS=Android&OSV=15"
+
+    suspend fun appComments(appId: Long, page: Int = 0): AppComments {
+        if (appId <= 0L) throw MarketException(AppStrings.get(R.string.err_taptap_app_id_invalid))
+        val query = urlEncodeParameters(
+            linkedMapOf(
+                "app_id" to appId.toString(),
+                "filter_platform" to "",
+                "from" to (page.coerceAtLeast(0) * 10).toString(),
+                "limit" to "10",
+                "mapping" to "",
+                "session_id" to randomUuid(),
+                "sort" to "hot",
+                "source_type" to "",
+                "stage_type" to "2",
+            ),
+        )
+        val response = client.get("${config.webBase}/webapiv2/review/v2/list-by-app?$query") {
+            header(
+                HttpHeaders.UserAgent,
+                "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
+            )
+            header("X-UA", webXUa)
+        }
+        val operation = AppStrings.get(R.string.op_taptap_comments)
+        if (!response.status.isSuccess() && page > 0) {
+            // 超出末页时返回 400，视为没有更多。
+            return AppComments(emptyList(), 0L, hasMore = false)
+        }
+        requireSuccess(response, operation)
+        val root = runCatching { json.parseToJsonElement(response.bodyAsText()) as? JsonObject }.getOrNull()
+            ?: throw MarketException(AppStrings.get(R.string.err_taptap_invalid_data, operation))
+        return parseTapTapComments(root)
     }
 
     suspend fun search(keyword: String, page: Int): Pair<List<TapTapSearchHit>, Boolean> {
@@ -167,31 +205,6 @@ internal class TapTapApi(
         return root.obj("data")?.array("list")
             .orEmpty()
             .mapNotNull { (it as? JsonObject)?.let(::parseApp) }
-    }
-
-    suspend fun recommendations(page: Int, pageSize: Int): Pair<List<TapTapRecommendationRecord>, Boolean> {
-        val normalizedPage = page.coerceAtLeast(0)
-        val normalizedPageSize = pageSize.coerceAtLeast(1)
-        if (normalizedPage == 0) recommendationSessionId = ""
-        val values = linkedMapOf(
-            "X-UA" to xUa,
-            "remain_ram" to "4294967296",
-            "launch_session_id" to launchSessionId,
-            "remain_rom" to "68719476736",
-            "allowed_types" to "satisfaction",
-            "from" to (normalizedPage * normalizedPageSize).toString(),
-            "limit" to normalizedPageSize.toString(),
-        )
-        recommendationSessionId.takeIf(String::isNotBlank)?.let { values["session_id"] = it }
-        val query = urlEncodeParameters(values)
-        val response = client.get("${config.baseUrl}/landing/v9/timeline?$query") {
-            header(HttpHeaders.UserAgent, TapTapUserAgent)
-        }
-        val parsed = parseTapTapRecommendations(response.jsonObject("找游戏推荐"))
-        nextPageParameter(parsed.nextPage)
-            .takeIf(String::isNotBlank)
-            ?.let { recommendationSessionId = it }
-        return parsed.items to parsed.nextPage.isNotBlank()
     }
 
     /** 官方游戏榜单（热门 / 新品 / 热卖）；未上线条目没有包名，由解析阶段丢弃。 */
@@ -368,6 +381,37 @@ internal class TapTapApi(
     }
 }
 
+internal fun parseTapTapComments(root: JsonObject): AppComments {
+    val data = root.obj("data") ?: return AppComments(emptyList(), 0L, hasMore = false)
+    val list = data.array("list").orEmpty()
+    val items = list.mapNotNull { value ->
+        val item = value as? JsonObject ?: return@mapNotNull null
+        val moment = item.obj("moment") ?: return@mapNotNull null
+        val review = moment.obj("review") ?: return@mapNotNull null
+        val content = plainText(review.obj("contents")?.string("text"))
+        if (content.isBlank()) return@mapNotNull null
+        val user = moment.obj("author")?.obj("user")
+        val timestamp = moment.long("created_time").takeIf { it > 0L }
+            ?: moment.long("publish_time")
+        AppComment(
+            userName = user?.string("name")
+                ?.takeIf(String::isNotBlank) ?: AppStrings.get(R.string.comment_default_user_taptap),
+            content = content,
+            score = review.double("score").coerceIn(0.0, 5.0),
+            avatar = user?.urlString("avatar").orEmpty()
+                .ifBlank { user?.urlString("medium_avatar").orEmpty() },
+            date = formatEpochDate(timestamp),
+            likeCount = moment.obj("stat")?.long("ups") ?: 0L,
+            versionName = review.string("app_version")
+                .ifBlank { review.obj("app")?.string("version").orEmpty() },
+        )
+    }
+    val total = data.long("total").takeIf { it > 0L } ?: items.size.toLong()
+    // TapTap 的 total 恒为 0，用 next_page 判断是否还有下一页。
+    val hasMore = list.isNotEmpty() && data.string("next_page").isNotBlank()
+    return AppComments(items = items, totalCount = total, hasMore = hasMore)
+}
+
 internal fun parseTapTapRecommendations(root: JsonObject): TapTapRecommendationPage {
     val data = root.obj("data")
     val items = data?.array("list").orEmpty().mapNotNull { value ->
@@ -408,13 +452,6 @@ internal fun parseTapTapRecommendations(root: JsonObject): TapTapRecommendationP
     )
 }
 
-private fun nextPageParameter(url: String): String = url
-    .substringAfter('?', "")
-    .split('&')
-    .firstOrNull { it.substringBefore('=') == "session_id" }
-    ?.substringAfter('=', "")
-    .orEmpty()
-
 private fun requireSuccess(response: HttpResponse, operation: String) {
     if (!response.status.isSuccess()) {
         throw MarketException(AppStrings.get(R.string.err_taptap_op_http, operation, response.status.value))
@@ -435,6 +472,17 @@ private fun JsonObject.double(name: String): Double = primitive(name)?.doubleOrN
 private fun JsonObject.bool(name: String): Boolean? = primitive(name)?.booleanOrNull
 private fun JsonObject.primitive(name: String) = this[name]?.let {
     runCatching { it.jsonPrimitive }.getOrNull()
+}
+
+private fun JsonObject.urlString(name: String): String {
+    return when (val value = this[name]) {
+        is JsonPrimitive -> value.contentOrNull.orEmpty()
+        is JsonObject -> value.string("url")
+            .ifBlank { value.string("large_url") }
+            .ifBlank { value.string("original_url") }
+            .ifBlank { value.string("medium_url") }
+        else -> ""
+    }
 }
 
 /** 只接受已协商且比全量更小的 Jojo 补丁；未知格式保留全量下载。 */

@@ -132,7 +132,7 @@ fun CategoryTab(
     val reserveText = stringResource(R.string.reserve)
     val noResults = stringResource(R.string.no_results)
     val retryText = stringResource(R.string.retry)
-    val title = stringResource(if (category == AppCategory.GAMES) R.string.nav_games else R.string.nav_apps)
+    val title = stringResource(if (category == AppCategory.APPS) R.string.nav_apps else R.string.nav_games)
     val downloadsText = stringResource(R.string.downloading_apps)
     val refreshTexts = listOf(
         stringResource(R.string.pull_refresh),

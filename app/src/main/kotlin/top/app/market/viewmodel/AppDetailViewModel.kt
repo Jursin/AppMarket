@@ -8,12 +8,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
 import top.app.market.R
 import top.app.market.domain.model.download.DownloadState
+import top.app.market.domain.model.installed.PackageChange
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
@@ -22,7 +21,6 @@ import top.app.market.domain.model.market.isReservation
 import top.app.market.domain.repository.DownloadRepository
 import top.app.market.domain.repository.MarketSourceRepository
 import top.app.market.domain.repository.PackageRepository
-import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.platform.AppStrings
 import top.app.market.platform.UiPlatform
 import top.app.market.ui.model.AppActionKind
@@ -40,13 +38,14 @@ data class AppDetailUiState(
     val actionKind: AppActionKind? = null,
     /** True while [detail] is built from list-row preview data waiting on full details. */
     val isPlaceholder: Boolean = false,
+    val loadingMoreComments: Boolean = false,
+    val commentsExhausted: Boolean = false,
 )
 
 class AppDetailViewModel(
     private val sources: MarketSourceRepository,
     private val packages: PackageRepository,
     private val downloads: DownloadRepository,
-    private val prefs: UpdatePreferencesRepository,
     private val uiPlatform: UiPlatform,
     private val preloadManager: AppDetailPreloadManager,
 ) : ViewModel() {
@@ -56,14 +55,12 @@ class AppDetailViewModel(
 
     val downloadStates: StateFlow<Map<String, DownloadState>> = downloads.states
 
-    // Detail-page sections gated by user preference (all default off).
-    val showComments: StateFlow<Boolean> = prefs.showAppComments
-    val showSameDeveloper: StateFlow<Boolean> = prefs.showSameDeveloper
-    val showPromotions: StateFlow<Boolean> = prefs.showPromotions
-
     // in-flight 去重靠 job 而非布尔标记：失败后必须允许重新加载，否则错误态永久卡死
     private var loadJob: Job? = null
     private var installedRefreshJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var commentsPage = 0
+    private var commentsCursor: String? = null
     private val pendingDownloads = mutableSetOf<String>()
 
     init {
@@ -82,6 +79,10 @@ class AppDetailViewModel(
     ) {
         if (loadJob?.isActive == true) return
         if (_uiState.value.detail != null && !_uiState.value.isPlaceholder) return
+        loadMoreJob?.cancel()
+        commentsPage = 0
+        commentsCursor = null
+        _uiState.update { it.copy(loadingMoreComments = false, commentsExhausted = false) }
 
         val prefetched = preloadManager.getPrefetched(source, packageName, appId)
         if (prefetched != null) {
@@ -169,33 +170,86 @@ class AppDetailViewModel(
         privacyUrl = "",
         screenshots = emptyList(),
         comments = emptyList(),
-        sameDeveloperApps = emptyList(),
     )
 
     private fun loadOptionalSections(source: AppSource, detail: AppDetail) {
+        // 首屏发布后再补评论
+        if (detail.comments.isNotEmpty()) {
+            commentsCursor = null
+            _uiState.update {
+                it.copy(
+                    commentsExhausted = commentsExhausted(
+                        hasMore = null,
+                        count = detail.comments.size,
+                        totalCount = maxOf(detail.commentCount, detail.comments.size.toLong()),
+                    ),
+                )
+            }
+            return
+        }
         viewModelScope.launch {
-            prefs.initialized.first { it }
-            supervisorScope {
-                if (prefs.showAppComments.value) launch {
-                    runCatchingCancellable { sources.appComments(source, detail.app) }
-                        .onSuccess { comments ->
-                            updateCurrentDetail(detail) {
-                                it.copy(
-                                    comments = comments.items,
-                                    commentCount = maxOf(it.commentCount, comments.totalCount),
-                                )
-                            }
-                        }
+            runCatchingCancellable { sources.appComments(source, detail.app) }
+                .onSuccess { comments ->
+                    commentsPage = 0
+                    commentsCursor = comments.nextCursor
+                    val total = maxOf(comments.totalCount, comments.items.size.toLong())
+                    updateCurrentDetail(detail) {
+                        it.copy(
+                            comments = comments.items,
+                            commentCount = maxOf(it.commentCount, comments.totalCount),
+                        )
+                    }
+                    _uiState.update { it.copy(commentsExhausted = commentsExhausted(comments.hasMore, comments.items.size, total)) }
                 }
-                if (prefs.showSameDeveloper.value) launch {
-                    runCatchingCancellable { sources.sameDeveloperApps(source, detail.app) }
-                        .onSuccess { apps -> updateCurrentDetail(detail) { it.copy(sameDeveloperApps = apps) } }
+        }
+    }
+
+    // 滚动到底部时追加下一页
+    fun loadMoreComments() {
+        val state = _uiState.value
+        val detail = state.detail ?: return
+        if (state.loadingMoreComments || state.commentsExhausted) return
+        if (loadMoreJob?.isActive == true) return
+        val nextPage = commentsPage + 1
+        _uiState.update { it.copy(loadingMoreComments = true) }
+        loadMoreJob = viewModelScope.launch {
+            try {
+                val more = sources.appComments(detail.app.source, detail.app, nextPage, commentsCursor)
+                val existing = _uiState.value.detail?.comments.orEmpty()
+                val merged = (existing + more.items).distinctBy { it.userName to it.content }
+                val added = merged.size - existing.size
+                commentsPage = nextPage
+                commentsCursor = more.nextCursor
+                val total = maxOf(detail.commentCount, more.totalCount, merged.size.toLong())
+                val exhausted = added <= 0 || commentsExhausted(more.hasMore, merged.size, total)
+                _uiState.update { current ->
+                    val d = current.detail
+                    if (d == null || d.app.packageName != detail.app.packageName) {
+                        current.copy(loadingMoreComments = false, commentsExhausted = true)
+                    } else {
+                        current.copy(
+                            detail = d.copy(
+                                comments = merged,
+                                commentCount = maxOf(d.commentCount, more.totalCount),
+                            ),
+                            loadingMoreComments = false,
+                            commentsExhausted = exhausted,
+                        )
+                    }
                 }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                _uiState.update { it.copy(loadingMoreComments = false, commentsExhausted = true) }
+                uiPlatform.showToast(error.message ?: appNotListedMessage())
             }
         }
     }
 
-    /** 匿名第三方商店不认识本机，已安装版本得自己补，否则已装应用会显示成「安装」。 */
+    private fun commentsExhausted(hasMore: Boolean?, count: Int, totalCount: Long): Boolean =
+        count == 0 || hasMore == false || (hasMore == null && count.toLong() >= totalCount)
+
+    // 第三方商店不认识本机，需自行补全已安装版本
     private suspend fun AppDetail.withInstalledState(): AppDetail {
         val name = app.packageName
         val installedVersionCode = packages.freshInstalledVersionCode(name) ?: 0L
@@ -208,10 +262,9 @@ class AppDetailViewModel(
         )
     }
 
-    /** 切回详情页或回到前台时绕过缓存重查当前应用的安装状态。 */
+    // 回到前台时绕过缓存重查安装状态
     fun refreshInstalledState() {
-        val current = _uiState.value.detail ?: return
-        val packageName = current.app.packageName
+        val packageName = _uiState.value.detail?.app?.packageName ?: return
         installedRefreshJob?.cancel()
         installedRefreshJob = viewModelScope.launch {
             val code = runCatchingCancellable { packages.freshInstalledVersionCode(packageName) }.getOrNull() ?: 0L
@@ -220,18 +273,19 @@ class AppDetailViewModel(
             } else {
                 ""
             }
-            _uiState.update { state ->
-                val detail = state.detail
-                if (detail?.app?.packageName != packageName) {
-                    state
-                } else {
-                    val app = detail.app.copy(
-                        installedVersionCode = code,
-                        installedVersionName = versionName,
-                    )
-                    state.copy(detail = detail.copy(app = app), actionKind = app.actionKind())
-                }
-            }
+            updateInstalledState(packageName, code, versionName)
+        }
+    }
+
+    private fun updateInstalledState(packageName: String, versionCode: Long, versionName: String) {
+        _uiState.update { state ->
+            val detail = state.detail ?: return@update state
+            if (detail.app.packageName != packageName) return@update state
+            val app = detail.app.copy(
+                installedVersionCode = versionCode,
+                installedVersionName = versionName,
+            )
+            state.copy(detail = detail.copy(app = app), actionKind = app.actionKind())
         }
     }
 
@@ -249,25 +303,8 @@ class AppDetailViewModel(
         }
     }
 
-    private fun refreshInstalledState(change: top.app.market.domain.model.installed.PackageChange) {
-        val packageName = change.packageName
-        val current = _uiState.value.detail ?: return
-        if (current.app.packageName != packageName) return
-        _uiState.update { state ->
-            val detail = state.detail
-            if (detail?.app?.packageName != packageName) {
-                state
-            } else {
-                val app = detail.app.copy(
-                    installedVersionCode = change.installedVersionCode ?: 0L,
-                    installedVersionName = change.installedVersionName,
-                )
-                state.copy(
-                    detail = detail.copy(app = app),
-                    actionKind = app.actionKind(),
-                )
-            }
-        }
+    private fun refreshInstalledState(change: PackageChange) {
+        updateInstalledState(change.packageName, change.installedVersionCode ?: 0L, change.installedVersionName)
     }
 
     fun install(app: MarketAppInfo) {

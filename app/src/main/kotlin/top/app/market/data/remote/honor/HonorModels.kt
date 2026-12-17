@@ -96,7 +96,6 @@ internal data class HonorAppRecord(
             screenshots = screenshots,
             commentCount = value.long("displayCommentNum", value.str("scoreNum").toLongOrNull() ?: 0L),
             comments = emptyList(),
-            sameDeveloperApps = emptyList(),
         )
     }
 }

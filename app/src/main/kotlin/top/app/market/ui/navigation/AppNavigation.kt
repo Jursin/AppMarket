@@ -24,8 +24,8 @@ import top.app.market.ui.screen.DeviceProfileScreen
 import top.app.market.ui.screen.DownloadingAppsScreen
 import top.app.market.ui.screen.HistoricalVersionsScreen
 import top.app.market.ui.screen.IgnoredAppsScreen
-import top.app.market.ui.screen.InstalledAppsScreen
 import top.app.market.ui.screen.InstallHistoryScreen
+import top.app.market.ui.screen.InstalledAppsScreen
 import top.app.market.ui.screen.InstallerSettingsScreen
 import top.app.market.ui.screen.LicenseScreen
 import top.app.market.ui.screen.ThemeSettingsScreen
@@ -151,23 +151,13 @@ fun AppNavigation(
                     packageName = route.packageName,
                     externalQuery = route.externalQuery,
                     source = route.source,
-                    onOpenDetail = {
-                        preloadManager.rememberPreview(it)
-                        navigator.push(
-                            Route.AppDetail(
-                                it.appId,
-                                it.packageName,
-                                it.displayName,
-                                source = it.source,
-                            )
-                        )
-                    },
                     onOpenHistory = { app ->
                         navigator.push(
                             Route.HistoricalVersions(
-                                appId = if (app.source == AppSource.WANDOUJIA) app.appId else 0L,
+                                appId = app.appId,
                                 packageName = app.packageName,
                                 displayName = app.displayName,
+                                source = app.source,
                             )
                         )
                     },
@@ -182,6 +172,7 @@ fun AppNavigation(
                     viewModel = vm,
                     appId = route.appId,
                     packageName = route.packageName,
+                    source = route.source,
                     onBack = { navigator.pop() },
                 )
             }
@@ -363,6 +354,11 @@ private val PackageResolvableSources = setOf(
     AppSource.HONOR,
     AppSource.TAPTAP,
     AppSource.COOLAPK,
+    AppSource.APPCHINA,
+    AppSource.TENCENT,
+    AppSource.FDROID,
+    AppSource.IZZYONDROID,
+    AppSource.GOOGLE_PLAY,
 )
 
 internal fun Navigator.openInstalledPackageDetail(

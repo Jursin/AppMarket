@@ -207,11 +207,11 @@ class DeviceProfileViewModel(
         /** 有独立协议/指纹消费方的来源；豌豆荚请求不携带设备信息，故不在编辑页展示。 */
         val EDITABLE_SOURCES = listOf(
             AppSource.XIAOMI,
-            AppSource.VIVO,
             AppSource.OPPO,
-            AppSource.SAMSUNG,
-            AppSource.HONOR,
+            AppSource.VIVO,
             AppSource.HUAWEI,
+            AppSource.HONOR,
+            AppSource.SAMSUNG,
         )
 
         private val HONOR_ONLY_FIELDS = setOf(
@@ -303,7 +303,7 @@ class DeviceProfileViewModel(
             AppSource.SAMSUNG -> SAMSUNG_FIELDS
             AppSource.HONOR -> HONOR_FIELDS
             AppSource.HUAWEI -> HUAWEI_FIELDS
-            AppSource.XIAOMI, AppSource.WANDOUJIA, AppSource.TAPTAP, AppSource.BOX7723, AppSource.FDROID, AppSource.GOOGLE_PLAY, AppSource.TENCENT, AppSource.COOLAPK -> FIELDS
+            AppSource.XIAOMI, AppSource.WANDOUJIA, AppSource.TAPTAP, AppSource.BOX7723, AppSource.FDROID, AppSource.IZZYONDROID, AppSource.GOOGLE_PLAY, AppSource.TENCENT, AppSource.COOLAPK, AppSource.KUAIBAO, AppSource.APPCHINA, AppSource.GAME4399 -> FIELDS
         }
 
         fun hasCustomSamsungRequestContext(

@@ -1,6 +1,6 @@
 package top.app.market.domain.model.market
 
-enum class AppCategory { GAMES, APPS }
+enum class AppCategory { APPS, GAMES }
 
 enum class AppSubCategory(val xiaomiCategoryId: Int) {
     TOOLS(5),

@@ -10,12 +10,10 @@ import top.app.market.domain.model.market.AppSubCategory
 import top.app.market.domain.model.market.CategoryOption
 import top.app.market.domain.model.market.GameRanking
 import top.app.market.domain.model.market.GameSubCategory
+import top.app.market.domain.model.market.HistoricalVersion
+import top.app.market.domain.model.market.HistoricalVersionPage
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
-import top.app.market.domain.model.today.TodayArticle
-import top.app.market.domain.model.today.TodayFeedPage
-import top.app.market.domain.model.update.ManualUpdateRequest
-import top.app.market.domain.model.update.ManualUpdateResult
 
 /**
  * Unified market entry point used by the UI.
@@ -46,9 +44,12 @@ interface MarketSourceRepository {
         externalQuery: String? = null,
     ): AppDetail
 
-    suspend fun appComments(source: AppSource, app: MarketAppInfo): AppComments
-
-    suspend fun sameDeveloperApps(source: AppSource, app: MarketAppInfo): List<MarketAppInfo>
+    suspend fun appComments(
+        source: AppSource,
+        app: MarketAppInfo,
+        page: Int = 0,
+        cursor: String? = null,
+    ): AppComments
 
     suspend fun downloadMeta(source: AppSource, app: MarketAppInfo, keyword: String = app.displayName): DownloadMeta
 
@@ -58,9 +59,12 @@ interface MarketSourceRepository {
 
     fun checkUpdatesFlow(source: AppSource): Flow<List<MarketAppInfo>>
 
-    suspend fun checkManualUpdate(source: AppSource, request: ManualUpdateRequest): ManualUpdateResult
+    suspend fun historicalVersions(
+        source: AppSource,
+        appId: Long,
+        packageName: String,
+        offset: Int = 0,
+    ): HistoricalVersionPage
 
-    suspend fun goldMiFeed(source: AppSource, page: Int = 0, pageSize: Int = 9): TodayFeedPage
-
-    suspend fun todayArticle(source: AppSource, rId: String): TodayArticle
+    suspend fun historicalDownloadMeta(source: AppSource, version: HistoricalVersion): DownloadMeta
 }

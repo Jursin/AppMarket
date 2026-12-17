@@ -1,5 +1,11 @@
 package top.app.market.data.remote.huawei
 
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -10,18 +16,23 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import top.app.market.R
+import top.app.market.data.remote.urlEncodeParameters
 import top.app.market.data.remote.xiaomi.arr
 import top.app.market.data.remote.xiaomi.double
 import top.app.market.data.remote.xiaomi.int
 import top.app.market.data.remote.xiaomi.long
+import top.app.market.data.remote.xiaomi.parseJsonObject
 import top.app.market.data.remote.xiaomi.str
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.installed.InstalledPackage
+import top.app.market.domain.model.market.AppComment
+import top.app.market.domain.model.market.AppComments
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.repository.ProfileRepository
 import top.app.market.platform.AppStrings
 
 internal class HuaweiApi(
+    private val client: HttpClient,
     private val protocol: HuaweiProtocol,
     private val profiles: ProfileRepository,
 ) {
@@ -103,6 +114,43 @@ internal class HuaweiApi(
     /** 分享链接只带 `C100404489` 这类应用 id（此处传去掉 `C` 的数字部分）时，先换出包名。 */
     suspend fun packageNameOf(appId: Long): String =
         protocol.webAppInfo("C$appId").str("pkgName")
+
+    suspend fun appComments(appId: Long, page: Int = 0): AppComments {
+        if (appId <= 0L) return AppComments(emptyList(), 0L, hasMore = false)
+        val pageNumber = page.coerceAtLeast(0) + 1
+        val query = urlEncodeParameters(
+            linkedMapOf(
+                "method" to "internal.user.commenList3",
+                "serviceType" to "20",
+                "reqPageNum" to pageNumber.toString(),
+                "maxResults" to "25",
+                "appid" to "C$appId",
+                "version" to "10.0.0",
+                "zone" to "",
+                "locale" to "zh",
+            ),
+        )
+        val response = client.get("https://web-drcn.hispace.dbankcloud.cn/uowap/index?$query") {
+            header(
+                HttpHeaders.UserAgent,
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+            )
+            header(HttpHeaders.Referrer, "https://appgallery.huawei.com/")
+        }
+        val text = response.bodyAsText()
+        if (!response.status.isSuccess()) {
+            throw MarketException(AppStrings.get(R.string.err_huawei_http, response.status.value))
+        }
+        val root = runCatching { parseJsonObject(text) }.getOrNull()
+            ?: throw MarketException(
+                AppStrings.get(
+                    R.string.err_huawei_unexpected_format,
+                    response.status.value,
+                    response.headers[HttpHeaders.ContentType].orEmpty(),
+                ),
+            )
+        return parseHuaweiComments(root, pageNumber)
+    }
 
     suspend fun detail(packageName: String): HuaweiAppRecord {
         tryBatchDetails(listOf(packageName))
@@ -277,6 +325,37 @@ internal class HuaweiApi(
         const val RANKING_PAGE_SIZE = 25
         const val BATCH_DETAIL_SIZE = 50
     }
+}
+
+internal fun parseHuaweiComments(root: JsonObject, pageNumber: Int = 1): AppComments {
+    val items = root.arr("list").orEmpty().filterIsInstance<JsonObject>().mapNotNull { item ->
+        val content = item.str("commentInfo").trim()
+        if (content.isBlank()) return@mapNotNull null
+        val score = item.str("stars").toDoubleOrNull()
+            ?: item.str("rating").toDoubleOrNull()
+            ?: 0.0
+        AppComment(
+            userName = item.str("nickName").ifBlank { item.str("accountName") }
+                .ifBlank { AppStrings.get(R.string.comment_default_user_huawei) },
+            content = content,
+            score = score.coerceIn(0.0, 5.0),
+            avatar = item.str("photoUrl"),
+            date = formatHuaweiCommentDate(item.str("operTime")),
+            likeCount = item.long("approveCounts"),
+            versionName = item.str("versionName"),
+        )
+    }
+    val totalPages = root.int("totalPages", root.str("totalPages").toIntOrNull() ?: 0)
+    val totalCount = root.long("count").takeIf { it > 0L } ?: items.size.toLong()
+    val hasMore = items.isNotEmpty() && totalPages > 0 && pageNumber < totalPages
+    return AppComments(items = items, totalCount = totalCount, hasMore = hasMore)
+}
+
+private fun formatHuaweiCommentDate(raw: String): String {
+    val match = Regex("""(\d{1,2})/(\d{1,2})/(\d{4})""").find(raw) ?: return raw.trim()
+    val month = match.groupValues[1].padStart(2, '0')
+    val day = match.groupValues[2].padStart(2, '0')
+    return "${match.groupValues[3]}-$month-$day"
 }
 
 internal fun parseHuaweiSearchRecords(root: JsonObject): List<HuaweiAppRecord> = buildList {

@@ -32,6 +32,7 @@ import top.app.market.R
 import top.app.market.domain.model.download.DownloadPhase
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.download.DownloadTaskKey
+import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.HistoricalVersion
 import top.app.market.ui.component.AppCompactButton
 import top.app.market.ui.component.CardSegmentContainer
@@ -52,14 +53,15 @@ fun HistoricalVersionsScreen(
     viewModel: HistoricalVersionsViewModel,
     appId: Long,
     packageName: String,
+    source: AppSource,
     onBack: () -> Unit,
 ) {
-    LaunchedEffect(appId, packageName) { viewModel.load(appId, packageName) }
+    LaunchedEffect(source, appId, packageName) { viewModel.load(source, appId, packageName) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val downloadStates by viewModel.downloadStates.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
-    LaunchedEffect(listState, appId, packageName) {
+    LaunchedEffect(listState, source, appId, packageName) {
         snapshotFlow {
             val layout = listState.layoutInfo
             val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
@@ -67,7 +69,7 @@ fun HistoricalVersionsScreen(
         }
             .distinctUntilChanged()
             .collect { atBottom ->
-                if (atBottom) viewModel.loadMore(appId, packageName)
+                if (atBottom) viewModel.loadMore(source, appId, packageName)
             }
     }
 
@@ -185,13 +187,14 @@ private fun HistoricalVersionRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        val inTransfer = downloadState?.phase in ActiveHistoricalTransferPhases
+        val phase = downloadState?.phase
+        val inTransfer = phase == DownloadPhase.QUEUED || phase == DownloadPhase.DOWNLOADING
         val buttonText = when {
             downloadState?.isComplete == true -> stringResource(R.string.download_finished)
             downloadState?.phase == DownloadPhase.AWAITING_USER_ACTION -> stringResource(R.string.btn_pending)
             downloadState?.phase == DownloadPhase.QUEUED -> stringResource(R.string.btn_connecting)
             downloadState?.phase == DownloadPhase.INSTALLING -> stringResource(R.string.btn_installing)
-            inTransfer -> downloadState?.progress
+            inTransfer -> downloadState.progress
                 ?.let { stringResource(R.string.btn_progress, it.toFloat()) }
                 ?: stringResource(R.string.btn_connecting)
 
@@ -201,7 +204,7 @@ private fun HistoricalVersionRow(
         val onButtonClick = {
             if (inTransfer) onPause() else onDownload()
         }
-        if (inTransfer && downloadState != null) {
+        if (inTransfer) {
             DownloadProgressButton(
                 label = buttonText,
                 fraction = (downloadState.progress ?: 0).coerceIn(0, 100) / 100f,
@@ -217,16 +220,8 @@ private fun HistoricalVersionRow(
     }
 }
 
-private val ActiveHistoricalTransferPhases = setOf(
-    DownloadPhase.QUEUED,
-    DownloadPhase.DOWNLOADING,
-)
-
-private val BlockingHistoricalDownloadPhases = setOf(
-    DownloadPhase.INSTALLING,
-    DownloadPhase.AWAITING_USER_ACTION,
-)
-
 internal fun historicalDownloadButtonEnabled(
     state: DownloadState?,
-): Boolean = state?.isComplete != true && state?.phase !in BlockingHistoricalDownloadPhases
+): Boolean = state?.isComplete != true &&
+    state?.phase != DownloadPhase.INSTALLING &&
+    state?.phase != DownloadPhase.AWAITING_USER_ACTION

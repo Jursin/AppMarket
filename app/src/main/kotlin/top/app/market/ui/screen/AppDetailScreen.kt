@@ -8,17 +8,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -43,18 +50,17 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.datetime.number
 import org.koin.compose.koinInject
 import top.app.market.R
-import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.AppVideo
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.MarketLink
 import top.app.market.domain.model.market.isDownloadBlocked
-import top.app.market.domain.model.market.isReservation
 import top.app.market.platform.ImageSaveResult
 import top.app.market.platform.ShareResult
 import top.app.market.platform.UiPlatform
@@ -64,7 +70,6 @@ import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.LocalGlassBackdrop
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
-import top.app.market.ui.component.RelatedAppsCard
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.actionKind
@@ -72,10 +77,8 @@ import top.app.market.ui.util.formatCount
 import top.app.market.ui.util.formatSize
 import top.app.market.ui.util.installActionText
 import top.app.market.ui.util.localDateOf
-import top.app.market.ui.util.splitAppDisplayName
 import top.app.market.viewmodel.AppDetailViewModel
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
@@ -85,6 +88,7 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.icon.symbol.Unstar
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -97,7 +101,6 @@ fun AppDetailScreen(
     packageName: String,
     externalQuery: String? = null,
     source: AppSource = AppSource.XIAOMI,
-    onOpenDetail: (MarketAppInfo) -> Unit,
     onOpenHistory: (MarketAppInfo) -> Unit,
     onOpenDownloads: () -> Unit,
     onBack: () -> Unit,
@@ -109,9 +112,6 @@ fun AppDetailScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshInstalledState() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
-    val showComments by viewModel.showComments.collectAsStateWithLifecycle()
-    val showSameDeveloper by viewModel.showSameDeveloper.collectAsStateWithLifecycle()
-    val showPromotions by viewModel.showPromotions.collectAsStateWithLifecycle()
 
     val installText = installActionText()
     val updateText = stringResource(R.string.update)
@@ -243,17 +243,13 @@ fun AppDetailScreen(
                             AppDetailContent(
                                 current = detail,
                                 isPlaceholder = state.isPlaceholder && state.loading,
-                                downloadStates = downloadStates,
-                                showComments = showComments,
-                                showSameDeveloper = showSameDeveloper,
-                                showPromotions = showPromotions,
+                                commentsLoadingMore = state.loadingMoreComments,
                                 contentPadding = contentPadding,
                                 scrollBehavior = scrollBehavior,
-                                viewModel = viewModel,
                                 uiPlatform = uiPlatform,
                                 saveImage = saveImage,
-                                onOpenDetail = onOpenDetail,
                                 onOpenHistory = onOpenHistory,
+                                onLoadMoreComments = viewModel::loadMoreComments,
                                 hiddenScreenshot = expandedScreenshot,
                                 onExpandScreenshot = { expandedScreenshot = it },
                                 onScreenshotCardPositioned = { url, bounds ->
@@ -336,17 +332,13 @@ private enum class DetailPhase { Loading, Error, Content }
 internal fun AppDetailContent(
     current: AppDetail,
     isPlaceholder: Boolean,
-    downloadStates: State<Map<String, DownloadState>>,
-    showComments: Boolean,
-    showSameDeveloper: Boolean,
-    showPromotions: Boolean,
+    commentsLoadingMore: Boolean,
     contentPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
-    viewModel: AppDetailViewModel,
     uiPlatform: UiPlatform,
     saveImage: (String, String) -> Unit,
-    onOpenDetail: (MarketAppInfo) -> Unit,
     onOpenHistory: (MarketAppInfo) -> Unit,
+    onLoadMoreComments: () -> Unit,
     hiddenScreenshot: Int,
     onExpandScreenshot: (Int) -> Unit,
     onScreenshotCardPositioned: (String, Rect?) -> Unit,
@@ -354,8 +346,6 @@ internal fun AppDetailContent(
     playingVideoUrl: String?,
     onVideoCardPositioned: (String, Rect?) -> Unit,
 ) {
-    val installText = installActionText()
-    val reserveText = stringResource(R.string.reserve)
     val previewTitle = stringResource(R.string.preview)
     val promotionsTitle = stringResource(R.string.featured_offers)
     val appInfoTitle = stringResource(R.string.app_info)
@@ -368,8 +358,8 @@ internal fun AppDetailContent(
         formatCount(commentCount).ifBlank { "0" }
     )
     val commentsTitle = stringResource(R.string.comments_and_scores)
+    val allCommentsTitle = stringResource(R.string.all_comments)
 
-    val sameDeveloperTitle = stringResource(R.string.same_developer)
     val ageLabel = stringResource(R.string.age_rating)
     val downloadCountLabel = stringResource(R.string.download_count)
     val registrationLabel = stringResource(R.string.registration_num)
@@ -394,6 +384,25 @@ internal fun AppDetailContent(
     var promotionSheetIndex by rememberSaveable(current.app.appId) { mutableIntStateOf(0) }
     val sheetPromotion = current.promotions.getOrNull(promotionSheetIndex)
     val glassBackdrop = LocalGlassBackdrop.current
+    val starIcon = rememberSymbolPainter(MiuixIcons.Symbol.Unstar)
+    val ratingDistribution = remember(current.comments) {
+        val counts = LongArray(5)
+        current.comments.forEach { comment ->
+            if (comment.score > 0.0) {
+                val star = comment.score.roundToInt().coerceIn(1, 5)
+                counts[star - 1]++
+            }
+        }
+        counts
+    }
+    val commentsListState = rememberLazyListState()
+    val commentsAtBottom by remember {
+        derivedStateOf {
+            val info = commentsListState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+            info.totalItemsCount > 0 && lastVisible >= info.totalItemsCount - 1
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -430,13 +439,12 @@ internal fun AppDetailContent(
             )
         }
 
-        val showPromotionsSection = showPromotions && current.promotions.isNotEmpty()
+        val showPromotionsSection = current.promotions.isNotEmpty()
         if (isPlaceholder || showPromotionsSection || current.videos.isNotEmpty() || current.screenshots.isNotEmpty() || introduction.isNotBlank() || current.changeLog.isNotBlank()) {
             item(key = "preview") {
                 PreviewAndIntroductionSection(
                     current = current,
                     isPlaceholder = isPlaceholder,
-                    showPromotions = showPromotionsSection,
                     promotionsTitle = promotionsTitle,
                     screenshotsTitle = previewTitle,
                     hiddenScreenshot = hiddenScreenshot,
@@ -512,7 +520,9 @@ internal fun AppDetailContent(
                                 onValueClick = { uriHandler.openUri(current.privacyUrl) },
                             )
                         }
-                        if (current.app.packageName.isNotBlank()) {
+                        if (current.app.packageName.isNotBlank() &&
+                            current.app.source.capabilities.supportsHistoricalVersions
+                        ) {
                             InfoLine(
                                 label = historicalVersionsLabel,
                                 value = historicalVersionsSummary,
@@ -525,9 +535,8 @@ internal fun AppDetailContent(
             }
         }
 
-        if (showComments && current.comments.isNotEmpty()) {
+        if (current.app.ratingScore > 0.0 || current.comments.isNotEmpty()) {
             item(key = "comments") {
-                val displayedComments = current.comments.take(2)
                 DetailSection(
                     title = commentsTitle,
                 ) {
@@ -539,73 +548,86 @@ internal fun AppDetailContent(
                         insideMargin = PaddingValues(16.dp),
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Column {
-                                Text(
-                                    text = formatRating(current.app.ratingScore),
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    style = MiuixTheme.textStyles.title1.copy(lineHeight = 40.sp),
-                                )
-                                Text(
-                                    text = commentsLabel,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
-                                )
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                displayedComments.forEach { comment ->
-                                    CommentContent(comment)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.width(92.dp)) {
+                                    Text(
+                                        text = formatRating(current.app.ratingScore),
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                        style = MiuixTheme.textStyles.title1.copy(fontSize = 44.sp, lineHeight = 46.sp),
+                                    )
+                                    Text(
+                                        text = commentsLabel,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    val distributionTotal = ratingDistribution.sum().coerceAtLeast(1L)
+                                    for (stars in 5 downTo 1) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier.width(68.dp),
+                                                contentAlignment = Alignment.CenterEnd,
+                                            ) {
+                                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    repeat(stars) {
+                                                        Icon(
+                                                            painter = starIcon,
+                                                            contentDescription = null,
+                                                            tint = MiuixTheme.colorScheme.onSurface.copy(0.3f),
+                                                            modifier = Modifier.size(12.dp),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(6.dp)
+                                                    .clip(RoundedCornerShape(3.dp))
+                                                    .background(MiuixTheme.colorScheme.onSurface.copy(0.12f)),
+                                            ) {
+                                                val fraction = (ratingDistribution[stars - 1].toFloat() / distributionTotal)
+                                                    .coerceIn(0f, 1f)
+                                                if (fraction > 0f) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth(fraction)
+                                                            .fillMaxHeight()
+                                                            .clip(RoundedCornerShape(3.dp))
+                                                            .background(MiuixTheme.colorScheme.primary),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
-                            if (current.comments.size > 2) {
-                                Text(
-                                    text = viewMoreText,
-                                    color = MiuixTheme.colorScheme.primary,
-                                    style = MiuixTheme.textStyles.main.copy(lineHeight = 22.sp),
-                                    modifier = Modifier.clickable { showCommentsSheet = true },
-                                )
+                            current.comments.firstOrNull()?.let { comment ->
+                                CommentContent(comment)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                ) {
+                                    Text(
+                                        text = viewMoreText,
+                                        color = MiuixTheme.colorScheme.primary,
+                                        style = MiuixTheme.textStyles.main.copy(lineHeight = 22.sp),
+                                        modifier = Modifier.clickable { showCommentsSheet = true },
+                                    )
+                                }
                             }
-                        }
-                    }
-                }
-            }
-        }
-
-        val sameDeveloper = current.sameDeveloperApps
-            .filter {
-                it.appId != current.app.appId &&
-                        !it.packageName.equals(current.app.packageName, ignoreCase = true)
-            }
-            .take(3)
-        if (showSameDeveloper && sameDeveloper.isNotEmpty()) {
-            item(key = "samedev") {
-                DetailSection(
-                    title = sameDeveloperTitle,
-                ) {
-                    Box(Modifier.padding(horizontal = 12.dp)) {
-                        RelatedAppsCard(
-                            apps = sameDeveloper,
-                            onOpenApp = onOpenDetail,
-                            title = { app -> app.displayName.splitAppDisplayName(app.source).appName },
-                            summary = { app ->
-                                app.displayName.splitAppDisplayName(app.source).description
-                                    .ifBlank { app.publisherName }
-                            },
-                            colors = CardDefaults.defaultColors(),
-                        ) { app ->
-                            val reservation = app.isReservation()
-                            val rowDownloadState = remember(app.packageName) {
-                                derivedStateOf { downloadStates.value[app.packageName] }
-                            }
-                            DetailActionButton(
-                                packageName = app.packageName,
-                                actionText = if (reservation) reserveText else installText,
-                                actionKind = if (reservation) AppActionKind.RESERVE else AppActionKind.INSTALL,
-                                downloadStateProvider = rowDownloadState,
-                                onAction = { viewModel.install(app) },
-                                onResumeDownload = { viewModel.install(app) },
-                                onInstallDownloaded = viewModel::installDownloaded,
-                                onCancel = viewModel::cancelDownload,
-                            )
                         }
                     }
                 }
@@ -615,37 +637,34 @@ internal fun AppDetailContent(
 
     GlassBottomSheet(
         show = showCommentsSheet,
-        title = commentsTitle,
+        title = allCommentsTitle,
         backdrop = glassBackdrop,
         onDismissRequest = { showCommentsSheet = false },
         enableNestedScroll = true,
     ) { innerPadding ->
+        LaunchedEffect(showCommentsSheet, commentsAtBottom, current.comments.size) {
+            if (showCommentsSheet && commentsAtBottom && current.comments.isNotEmpty()) {
+                onLoadMoreComments()
+            }
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(innerPadding),
+            state = commentsListState,
             contentPadding = PaddingValues(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item(key = "comments-summary") {
-                Column {
-                    Text(
-                        text = formatRating(current.app.ratingScore),
-                        color = MiuixTheme.colorScheme.onSurface,
-                        style = MiuixTheme.textStyles.title1.copy(lineHeight = 40.sp),
-                    )
-                    Text(
-                        text = commentsLabel,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
-                    )
-                }
-            }
             itemsIndexed(
                 items = current.comments,
                 key = { index, comment -> "${index}_${comment.userName}" },
             ) { _, comment ->
                 CommentContent(comment)
+            }
+            if (commentsLoadingMore) {
+                item(key = "comments-loading") {
+                    LoadingBox()
+                }
             }
         }
     }

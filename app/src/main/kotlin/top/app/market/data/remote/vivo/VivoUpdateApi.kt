@@ -1,7 +1,6 @@
 package top.app.market.data.remote.vivo
 
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
 import io.ktor.client.request.head
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -12,7 +11,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 import io.ktor.http.contentType
-import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -45,15 +43,6 @@ internal data class VivoUpdateEntry(
     val patchs: String,
     val sfPatchs: String,
     val downloadUrl: String,
-)
-
-internal data class VivoSummaryEntry(
-    val packageName: String,
-    val versionCode: Long,
-    val md5: String,
-    val sfPatchs: String,
-    val summaryDiffUrl: String,
-    val apkType: String,
 )
 
 /** Response produced by vivo's app-upgrade SDK, used by built-in/system applications. */
@@ -99,7 +88,7 @@ internal class VivoUpdateApi(
         return installed.chunked(MAX_PACKAGES_PER_REQUEST).flatMap { requestUpdates(it, profile) }
     }
 
-    suspend fun checkManualUpdate(installed: InstalledPackage): List<VivoUpdateEntry> {
+    suspend fun checkPackageUpdate(installed: InstalledPackage): List<VivoUpdateEntry> {
         val profile = profileStore.load(AppSource.VIVO)
         return requestUpdates(listOf(installed), profile)
     }
@@ -166,20 +155,6 @@ internal class VivoUpdateApi(
             throw MarketException(AppStrings.get(R.string.err_vivo_catalog_denied))
         }
         return parseVivoSupportPackages(root)
-    }
-
-    suspend fun summary(packageNames: List<String>): List<VivoSummaryEntry> {
-        val names = packageNames.filter(String::isNotBlank).distinct()
-        if (names.isEmpty()) return emptyList()
-        val url = "$MAIN_API/interfaces/diff/get-summary-file?packageNames=" +
-                names.joinToString(",").encodeURLParameter()
-        val response = client.get(url)
-        val text = response.bodyAsText()
-        if (!response.status.isSuccess()) {
-            debugLog("VivoUpdateApi") { "HTTP ${response.status.value} ${response.request.url.encodedPath}" }
-            throw MarketException(AppStrings.get(R.string.err_vivo_summary_http, response.status.value))
-        }
-        return parseVivoSummaryResponse(parseVivoObject(text))
     }
 
     /**
@@ -269,7 +244,6 @@ internal class VivoUpdateApi(
         const val UPDATE_API = "https://update.appstore.vivo.com.cn/port/packages_update/"
         const val SELF_UPDATE_API = "https://appupgrade.vivo.com.cn/appSelfUpgrade"
         const val SUPPORT_PACKAGES_API = "https://appupgrade.vivo.com.cn/querySupportAppList"
-        const val MAIN_API = "https://main.appstore.vivo.com.cn"
         const val DEFAULT_APP_VERSION = "61510"
         const val MAX_PACKAGES_PER_REQUEST = 100
         const val MAX_SELF_UPDATE_REQUESTS = 6
@@ -429,23 +403,6 @@ internal fun parseVivoSupportPackages(json: JsonObject): List<VivoSupportEntry> 
             tabletVersionCode = item.long("tabletVersionCode"),
         )
     }.distinctBy { it.packageName.lowercase() }
-}
-
-internal fun parseVivoSummaryResponse(json: JsonObject): List<VivoSummaryEntry> {
-    val value = json.arr("value") ?: return emptyList()
-    return value.indices.mapNotNull { index ->
-        val item = value.objAt(index) ?: return@mapNotNull null
-        val packageName = item.str("packageName").trim()
-        if (packageName.isBlank()) return@mapNotNull null
-        VivoSummaryEntry(
-            packageName = packageName,
-            versionCode = item.long("versionCode"),
-            md5 = item.str("md5").lowercase(),
-            sfPatchs = item.str("sfPatchs"),
-            summaryDiffUrl = item.str("summaryDiffUrl"),
-            apkType = item.str("apkType"),
-        )
-    }
 }
 
 internal fun parseVivoPatchDescriptors(raw: String): List<VivoPatchDescriptor> =

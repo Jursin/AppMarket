@@ -1,7 +1,6 @@
 package top.app.market.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -10,13 +9,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +62,6 @@ import top.app.market.ui.util.appSourceLabel
 import top.app.market.ui.util.dominantImageColor
 import top.app.market.ui.util.formatSize
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
@@ -94,8 +92,9 @@ fun AppAsyncImage(
     loadingIndicatorColor: Color = Color.Gray,
 ) {
     val platformContext = LocalPlatformContext.current
-    val model = remember(url, platformContext, onDominantColor != null, placeholderMemoryCacheUrl, fadeIn) {
-        if (onDominantColor == null && placeholderMemoryCacheUrl == null && !fadeIn) {
+    val needs4399Referer = remember(url) { url.contains("img4399.com") }
+    val model = remember(url, platformContext, onDominantColor != null, placeholderMemoryCacheUrl, fadeIn, needs4399Referer) {
+        if (onDominantColor == null && placeholderMemoryCacheUrl == null && !fadeIn && !needs4399Referer) {
             url
         } else {
             ImageRequest.Builder(platformContext)
@@ -104,6 +103,13 @@ fun AppAsyncImage(
                     if (onDominantColor != null) allowColorSampling()
                     if (placeholderMemoryCacheUrl != null) placeholderMemoryCacheKey(placeholderMemoryCacheUrl)
                     if (fadeIn) crossfade(200)
+                    if (needs4399Referer) {
+                        httpHeaders(
+                            NetworkHeaders.Builder()
+                                .set("Referer", "https://a.4399.cn/")
+                                .build(),
+                        )
+                    }
                 }
                 .build()
         }
@@ -158,87 +164,6 @@ fun AppIcon(
             .squircleBorder(0.2.dp, Color.Gray, size * 0.25f)
             .squircleClip(size * 0.25f),
     )
-}
-
-@Composable
-fun RelatedAppsCard(
-    apps: List<MarketAppInfo>,
-    onOpenApp: (MarketAppInfo) -> Unit,
-    title: (MarketAppInfo) -> String = { app -> app.displayName },
-    summary: (MarketAppInfo) -> String,
-    colors: CardColors = CardColors(
-        MiuixTheme.colorScheme.surface,
-        MiuixTheme.colorScheme.onSurface
-    ),
-    action: @Composable (MarketAppInfo) -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = CardCornerRadius,
-        colors = colors,
-        insideMargin = PaddingValues(0.dp),
-    ) {
-        Column {
-            apps.forEach { app ->
-                RelatedAppRow(
-                    app = app,
-                    title = title(app),
-                    summary = summary(app),
-                    onOpenApp = { onOpenApp(app) },
-                    action = { action(app) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun RelatedAppRow(
-    app: MarketAppInfo,
-    title: String = app.displayName,
-    summary: String,
-    onOpenApp: () -> Unit,
-    action: @Composable () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenApp)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppIcon(
-            url = app.icon,
-            contentDescription = app.displayName,
-            size = 50.dp,
-        )
-        Spacer(Modifier.width(8.dp))
-        Box(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 195.dp)
-                    .fillMaxWidth(),
-            ) {
-                Text(
-                    text = title,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    style = MiuixTheme.textStyles.headline1,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = summary,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.body2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        action()
-    }
 }
 
 @Composable

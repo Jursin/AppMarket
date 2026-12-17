@@ -2,7 +2,9 @@ package top.app.market.data.remote.wandoujia
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -11,10 +13,14 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import top.app.market.R
 import top.app.market.data.platform.debugLog
@@ -28,6 +34,8 @@ import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.download.DownloadPart
 import top.app.market.domain.model.installed.InstalledPackage
+import top.app.market.domain.model.market.AppComment
+import top.app.market.domain.model.market.AppComments
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.AppScreenshot
 import top.app.market.domain.model.market.AppSource
@@ -93,6 +101,27 @@ internal class WandoujiaApi(
 
     suspend fun appDetail(appId: Long): AppDetail = parseWandoujiaDetail(detailObject(appId))
 
+    suspend fun appComments(appId: Long, page: Int = 0): AppComments {
+        if (appId <= 0L) throw MarketException(AppStrings.get(R.string.err_wdj_not_listed))
+        val pageNumber = page.coerceAtLeast(0) + 1
+        val response = client.get("https://www.wandoujia.com/wdjweb/api/comment/more") {
+            parameter("page", pageNumber)
+            parameter("appId", appId)
+            parameter("ctoken", "")
+            header(
+                HttpHeaders.UserAgent,
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+            )
+            header(HttpHeaders.Referrer, "https://www.wandoujia.com/")
+            header("X-Requested-With", "XMLHttpRequest")
+        }
+        val text = response.bodyAsText()
+        if (!response.status.isSuccess()) {
+            throw MarketException(AppStrings.get(R.string.err_wdj_http, response.status.value))
+        }
+        return parseWandoujiaComments(text)
+    }
+
     suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta {
         val json = detailObject(app.appId)
         val parsed = parseWandoujiaApp(json, detailSizeInKib = true)
@@ -112,6 +141,25 @@ internal class WandoujiaApi(
 
     suspend fun checkUpdates(installed: List<InstalledPackage>): List<MarketAppInfo> {
         if (installed.isEmpty()) return emptyList()
+        val root = postCheckUpdates(installed)
+        val installedByPackage = installed.associateBy(InstalledPackage::packageName)
+        val updates = root.wdjObject("data").wdjArray("content")
+        return (0 until (updates?.size ?: 0)).mapNotNull { index ->
+            val json = updates.wdjObjectAt(index) ?: return@mapNotNull null
+            val local = installedByPackage[json.wdjString("packageName")] ?: return@mapNotNull null
+            val remote = parseWandoujiaApp(json, detailSizeInKib = true) ?: return@mapNotNull null
+            if (remote.versionCode <= local.versionCode) return@mapNotNull null
+            remote.copy(
+                installedVersionName = local.versionName,
+                installedVersionCode = local.versionCode,
+                installedBaseApkPath = local.baseApkPath,
+                installedSplits = local.splits,
+                isSystemApp = local.isSystemApp,
+            )
+        }
+    }
+
+    private suspend fun postCheckUpdates(installed: List<InstalledPackage>): JsonObject {
         val content = buildJsonArray {
             installed.forEach { app ->
                 add(buildJsonObject {
@@ -139,21 +187,7 @@ internal class WandoujiaApi(
         }
         val root = postM90(envelope)
         requireSuccess(root, AppStrings.get(R.string.op_wdj_update_check))
-        val installedByPackage = installed.associateBy(InstalledPackage::packageName)
-        val updates = root.wdjObject("data").wdjArray("content")
-        return (0 until (updates?.size ?: 0)).mapNotNull { index ->
-            val json = updates.wdjObjectAt(index) ?: return@mapNotNull null
-            val local = installedByPackage[json.wdjString("packageName")] ?: return@mapNotNull null
-            val remote = parseWandoujiaApp(json, detailSizeInKib = true) ?: return@mapNotNull null
-            if (remote.versionCode <= local.versionCode) return@mapNotNull null
-            remote.copy(
-                installedVersionName = local.versionName,
-                installedVersionCode = local.versionCode,
-                installedBaseApkPath = local.baseApkPath,
-                installedSplits = local.splits,
-                isSystemApp = local.isSystemApp,
-            )
-        }
+        return root
     }
 
     suspend fun historicalVersions(
@@ -349,7 +383,6 @@ internal fun parseWandoujiaDetail(json: JsonObject): AppDetail {
         screenshots = parseWandoujiaScreenshots(json),
         commentCount = json.wdjLong("commentCount"),
         comments = emptyList(),
-        sameDeveloperApps = emptyList(),
     )
 }
 
@@ -397,6 +430,65 @@ internal fun parseWandoujiaScreenshots(json: JsonObject): List<AppScreenshot> {
         )
     }
 }
+
+internal fun parseWandoujiaComments(text: String): AppComments {
+    val root = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull()
+        ?: return AppComments(emptyList(), 0L, hasMore = false)
+    val stateCode = root["state"]?.jsonObject?.get("code")?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+    if (stateCode != null && stateCode != 2000000L) return AppComments(emptyList(), 0L, hasMore = false)
+    val data = root["data"]?.jsonObject ?: return AppComments(emptyList(), 0L, hasMore = false)
+    val returnedPage = data["page"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: -1
+    val content = data["content"]?.jsonPrimitive?.contentOrNull.orEmpty()
+    val items = WandoujiaCommentItemRegex.findAll(content).mapNotNull { match ->
+        val block = match.groupValues[1]
+        val contentText = WandoujiaCommentContentRegex.find(block)?.groupValues?.get(1)
+            ?.let(::wandoujiaPlainText)
+            ?.takeIf(String::isNotBlank)
+            ?: return@mapNotNull null
+        val avatar = WandoujiaCommentAvatarRegex.find(block)?.groupValues?.get(1)
+            ?.decodeHtmlEntities()
+            ?.let { url ->
+                if (url.startsWith("http://")) "https://" + url.removePrefix("http://") else url
+            }
+            .orEmpty()
+        val userName = WandoujiaCommentNameRegex.find(block)?.groupValues?.get(1)
+            ?.let(::wandoujiaPlainText)
+            .orEmpty()
+        val likeCount = WandoujiaCommentPraiseRegex.find(block)?.groupValues?.get(1)
+            ?.replace(",", "")
+            ?.toLongOrNull()
+            ?: 0L
+        val date = WandoujiaCommentTimeRegex.find(block)?.groupValues?.get(1)
+            ?.let(::wandoujiaPlainText)
+            .orEmpty()
+        val recommend = WandoujiaCommentRecommendRegex.find(block)?.groupValues?.get(1)
+            ?.let(::wandoujiaPlainText)
+            .orEmpty()
+        val score = when {
+            recommend.contains("不推荐") -> 1.0
+            recommend.contains("推荐") -> 5.0
+            else -> 0.0
+        }
+        AppComment(
+            userName = userName.ifBlank { AppStrings.get(R.string.comment_default_user_wandoujia) },
+            content = contentText,
+            score = score,
+            avatar = avatar,
+            date = date,
+            likeCount = likeCount,
+        )
+    }.toList()
+    val hasMore = items.isNotEmpty() && returnedPage > 0 && content.isNotBlank()
+    return AppComments(items = items, totalCount = 0L, hasMore = hasMore)
+}
+
+private val WandoujiaCommentItemRegex = Regex("""<li class="normal-li">([\s\S]*?)</li>""")
+private val WandoujiaCommentAvatarRegex = Regex("""<div class="comment-avatar">\s*<img src="([^"]+)"""")
+private val WandoujiaCommentNameRegex = Regex("""<span class="name">([\s\S]*?)</span>""")
+private val WandoujiaCommentContentRegex = Regex("""<p class="cmt-content">\s*<span>([\s\S]*?)</span>""")
+private val WandoujiaCommentPraiseRegex = Regex("""class="praise[^"]*"[^>]*>\s*([\d,]+)""")
+private val WandoujiaCommentTimeRegex = Regex("""<p class="cmt-time">\s*([^<]*)""")
+private val WandoujiaCommentRecommendRegex = Regex("""<span class="cmt-recommend">([\s\S]*?)</span>""")
 
 internal fun wandoujiaPlainText(html: String): String =
     html.replace(WandoujiaBreak, "\n")

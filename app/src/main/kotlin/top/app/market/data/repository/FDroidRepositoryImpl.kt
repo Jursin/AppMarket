@@ -5,6 +5,8 @@ import kotlinx.coroutines.withContext
 import top.app.market.data.remote.fdroid.FDroidApi
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.market.AppDetail
+import top.app.market.domain.model.market.HistoricalVersion
+import top.app.market.domain.model.market.HistoricalVersionPage
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 import top.app.market.domain.model.preference.FDroidMirror
@@ -34,4 +36,12 @@ internal class FDroidRepositoryImpl(
     override suspend fun checkUpdates(): List<MarketAppInfo> = withContext(Dispatchers.Default) {
         api.checkUpdates(installedPackages.installed(), preferences.fdroidMirror.value)
     }
+
+    override suspend fun historicalVersions(packageName: String, offset: Int): HistoricalVersionPage =
+        withContext(Dispatchers.Default) {
+            api.historicalVersions(packageName, offset, preferences.fdroidMirror.value)
+        }
+
+    override suspend fun historicalDownloadMeta(version: HistoricalVersion): DownloadMeta =
+        api.historicalDownloadMeta(version, preferences.fdroidMirror.value)
 }

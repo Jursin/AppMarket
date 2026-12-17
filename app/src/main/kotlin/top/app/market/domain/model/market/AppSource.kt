@@ -5,65 +5,51 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
         "xiaomi",
         SourceCapabilities(
             supportsComments = true,
-            supportsSameDeveloperApps = true,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = true,
             supportsUpdates = true,
-            supportsSearchAdsFilter = true,
-            supportsQuickAppFilter = true,
-            supportsReservationFilter = true,
-            supportsPromotions = true,
         ),
     ),
     OPPO(
         "oppo",
         SourceCapabilities(
-            supportsComments = true,
-            supportsSameDeveloperApps = true,
+            supportsComments = false,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = true,
             supportsUpdates = true,
-            supportsSearchAdsFilter = true,
         ),
     ),
     VIVO(
         "vivo",
         SourceCapabilities(
             supportsComments = false,
-            supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = true,
             supportsUpdates = true,
-            supportsSearchAdsFilter = true,
         ),
     ),
     HUAWEI(
         "huawei",
         SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
+            supportsComments = true,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = true,
             supportsUpdates = true,
-            supportsSearchAdsFilter = true,
         ),
     ),
     HONOR(
         "honor",
         SourceCapabilities(
             supportsComments = false,
-            supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = true,
             supportsUpdates = true,
-            supportsSearchAdsFilter = true,
         ),
     ),
     SAMSUNG(
         "samsung",
         SourceCapabilities(
             supportsComments = false,
-            supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
             supportsUpdates = true,
@@ -72,33 +58,41 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
     TENCENT(
         "tencent",
         SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = true,
+            supportsComments = true,
+            prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
             supportsUpdates = true,
+            supportsBackgroundPrefetch = false,
+        ),
+    ),
+    APPCHINA(
+        "appchina",
+        SourceCapabilities(
+            supportsComments = true,
+            prefersOpenLinkLaunch = false,
+            reportsDeltaSize = false,
+            supportsUpdates = true,
+            supportsHistoricalVersions = true,
             supportsBackgroundPrefetch = false,
         ),
     ),
     WANDOUJIA(
         "wandoujia",
         SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
+            supportsComments = true,
             prefersOpenLinkLaunch = true,
             reportsDeltaSize = true,
-            // 豌豆荚无原生更新元数据协议，更新下载与手动更新均回退小米，不提供独立更新来源
-            supportsUpdates = false,
+            supportsUpdates = true,
+            supportsHistoricalVersions = true,
         ),
     ),
     COOLAPK(
         "coolapk",
         SourceCapabilities(
             supportsComments = false,
-            supportsSameDeveloperApps = false,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
-            supportsUpdates = false,
+            supportsUpdates = true,
             supportsBackgroundPrefetch = false,
         ),
     ),
@@ -106,37 +100,65 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
         "fdroid",
         SourceCapabilities(
             supportsComments = false,
-            supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = true,
+            prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
-            supportsUpdates = false,
+            supportsUpdates = true,
+            supportsHistoricalVersions = true,
+        ),
+    ),
+    IZZYONDROID(
+        "izzyondroid",
+        SourceCapabilities(
+            supportsComments = false,
+            prefersOpenLinkLaunch = false,
+            reportsDeltaSize = false,
+            supportsUpdates = true,
+            supportsHistoricalVersions = true,
         ),
     ),
     GOOGLE_PLAY(
         "googleplay",
         SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = true,
+            supportsComments = true,
+            prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
             supportsUpdates = true,
+        ),
+    ),
+    GAME4399(
+        "4399",
+        SourceCapabilities(
+            supportsComments = true,
+            prefersOpenLinkLaunch = false,
+            reportsDeltaSize = false,
+            supportsUpdates = false,
+            supportsBackgroundPrefetch = false,
         ),
     ),
     BOX7723(
         "7723",
         SourceCapabilities(
             supportsComments = false,
-            supportsSameDeveloperApps = false,
-            prefersOpenLinkLaunch = true,
+            prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
             supportsUpdates = false,
+            supportsBackgroundPrefetch = false,
+        ),
+    ),
+    KUAIBAO(
+        "kuaibao",
+        SourceCapabilities(
+            supportsComments = true,
+            prefersOpenLinkLaunch = false,
+            reportsDeltaSize = false,
+            supportsUpdates = false,
+            supportsBackgroundPrefetch = false,
         ),
     ),
     TAPTAP(
         "taptap",
         SourceCapabilities(
-            supportsComments = false,
-            supportsSameDeveloperApps = false,
+            supportsComments = true,
             prefersOpenLinkLaunch = false,
             reportsDeltaSize = false,
             supportsDeltaUpdates = true,
@@ -147,7 +169,7 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
     companion object {
         val Default: Set<AppSource> = setOf(WANDOUJIA)
 
-        /** 游戏 / 应用分区的内容来源默认值；其余来源无原生分区接口，会回退小米。 */
+        /** 应用 / 游戏分区的内容来源默认值；其余来源无原生分区接口，会回退小米。 */
         val DefaultCategorySource: AppSource = XIAOMI
 
         /** 提供原生分区内容的来源，仅这些值有意义。 */
