@@ -3,7 +3,7 @@
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 
-/** Android uses the platform TLS stack required by vendor risk control. */
+/** Android 使用厂商风控要求的平台 TLS 栈 */
 fun createAndroidHttpClient(): HttpClient = HttpClient(OkHttp) {
     installSharedHttp()
 }

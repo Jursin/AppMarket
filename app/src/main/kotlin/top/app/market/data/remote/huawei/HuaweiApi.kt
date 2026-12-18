@@ -84,10 +84,7 @@ internal class HuaweiApi(
             .distinctBy { it.packageName.lowercase() } to hasMore
     }
 
-    /**
-     * 首页「应用榜 / 游戏榜」。分页 id 取自 `client.front2` 的分页树（按英文名匹配，服务端换 id 也不受影响），
-     * 以 `client.getTabDetail` 请求；每页 25 条，可连续翻页。
-     */
+    /** 首页应用榜/游戏榜：分页 id 取自 `client.front2` 分页树（按英文名匹配，换 id 不受影响），以 `client.getTabDetail` 请求，每页 25 条可翻页 */
     suspend fun ranking(games: Boolean, page: Int, pageSize: Int = RANKING_PAGE_SIZE): Pair<List<HuaweiAppRecord>, Boolean> {
         val englishName = if (games) "GAME RANKINGS" else "APP RANKINGS"
         val tab = protocol.tabs().findTab { it.englishName.equals(englishName, ignoreCase = true) }
@@ -111,7 +108,6 @@ internal class HuaweiApi(
         return records to hasMore
     }
 
-    /** 分享链接只带 `C100404489` 这类应用 id（此处传去掉 `C` 的数字部分）时，先换出包名。 */
     suspend fun packageNameOf(appId: Long): String =
         protocol.webAppInfo("C$appId").str("pkgName")
 
@@ -196,7 +192,6 @@ internal class HuaweiApi(
         null
     }
 
-    /** 快应用以 .rpk 分发，没有可安装的 APK 与详情页。 */
     private fun isHuaweiQuickApp(record: HuaweiAppRecord): Boolean =
         record.downloadUrl.substringBefore('?').endsWith(".rpk", ignoreCase = true)
 
@@ -210,9 +205,8 @@ internal class HuaweiApi(
                     put("versionCode", item.versionCode)
                     put("oldVersion", item.versionName)
                     put("targetSdkVersion", item.targetSdkVersion)
-                    // Do not send sSha2. AppGallery uses it as an install-provenance gate and
-                    // suppresses otherwise valid updates/deltas. AppMarket authenticates the
-                    // old APK by fSha2 and verifies the synthesized target by SHA-256 instead.
+                    // 不要发送 sSha2：华为应用市场用它校验安装来源，会压制本应有效的更新与增量包
+                    // 改用 fSha2 校验旧包、SHA-256 校验合成目标
                     put("fSha2", item.oldApkHash.takeIf { it.isHuaweiSha256Value() }.orEmpty())
                     put("appBits", if (profile.cpuArchitecture.contains("64")) 2 else 1)
                     put("pkgMode", 0)
@@ -225,8 +219,7 @@ internal class HuaweiApi(
         }
         val fields = mapOf(
             "json" to buildJsonObject { put("params", params) }.toString(),
-            // AppMarket implements Huawei's type-0 VCDIFF locally. Type 2 is a private
-            // APK-friendly container and is intentionally not negotiated until verified.
+            // 本应用在本地实现华为 type-0 VCDIFF；type 2 是私有容器，未验证前不协商
             "supportDiffTypes" to "[0]",
             "maxMem" to "4194304",
             "isWlanIdle" to "0",
@@ -247,10 +240,8 @@ internal class HuaweiApi(
                 null
             }
             if (manualRoot == null || !manualRoot.hasHuaweiUpdateEnvelope()) {
-                // Current AppGallery deployments can reject manualDiffUpgrade even though the
-                // same signed session and package batch work on diffUpgrade2. Both return the
-                // same UpdateResp schema. Some failures are encoded as rtnCode=0 plus rtnDesc
-                // without any response collections, so validate the envelope as well as errors.
+                // 部分 AppGallery 部署会拒绝 manualDiffUpgrade，但同一签名会话与包批次可用 diffUpgrade2，两者返回相同的 UpdateResp
+                // 失败可能表现为 rtnCode=0 且无响应集合，故需同时校验信封与错误码
                 protocol.post(
                     method = "client.diffUpgrade2",
                     version = "1.2",
@@ -264,8 +255,7 @@ internal class HuaweiApi(
                 fields = fields,
             )
         }
-        // Huawei can return recommendation records alongside the requested update batch. Only
-        // publish packages the caller actually submitted, especially for system-app checks.
+        // 华为可能把推荐记录混进请求的更新批次；只发布调用方真正提交过的包，系统应用检查尤其如此
         val requested = installed.mapTo(hashSetOf()) { it.packageName.lowercase() }
         return parseHuaweiUpdateResponse(root, requested)
     }
@@ -386,10 +376,7 @@ private val UPDATE_RESPONSE_COLLECTIONS = setOf(
     "updatePolicyText",
 )
 
-/**
- * Huawei labels some valid update metadata as not recommended based on install provenance.
- * AppMarket treats that as presentation policy, not a reason to hide a newer package.
- */
+/** 华为会按安装来源把部分有效更新标为不推荐；本应用视其为展示策略，不据此隐藏新版 */
 internal fun parseHuaweiUpdateResponse(
     root: JsonObject,
     requested: Set<String>,

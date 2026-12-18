@@ -112,7 +112,6 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 
-// Map one second of spring motion onto the 400ms search transition.
 private val SearchModeEasing: Easing = run {
     val omega = TAU / 0.75f
     val stiffness = (omega * omega).toFloat()
@@ -128,10 +127,8 @@ private val SearchModeEasing: Easing = run {
     }
 }
 
-/** Default values for [MarketSearchOverlay]. */
 private val SearchOverlayProgressiveGradient = ProgressiveBlur.Top.copy(curve = 0.5f)
 
-/** Default values for [MarketSearchOverlay]. */
 object MarketSearchOverlayDefaults {
     val BarHeight = 44.dp
     val HorizontalPadding = GlassTopAppBarDefaults.HorizontalPadding
@@ -148,10 +145,6 @@ object MarketSearchOverlayDefaults {
     fun shadow(): GlassShadow = GlassShadows.Float
 }
 
-/**
- * A full-screen glass search overlay with a progressive blur header band and
- * glassmorphic search bar + cancel button.
- */
 @Composable
 @NonRestartableComposable
 fun MarketSearchOverlay(
@@ -193,14 +186,6 @@ fun MarketSearchOverlay(
     content = content,
 )
 
-/**
- * A full-screen search overlay that transitions the input and cancel button from a solid fill to glass
- * as results scroll under it.
- *
- * @param scrollMaterialThreshold The result-list scroll distance before the input and cancel button gain glass.
- *   [Dp.Unspecified] keeps both glass at all scroll positions.
- * @param scrollOffset The result-list scroll offset in pixels, or zero when there are no results.
- */
 @Composable
 fun MarketSearchOverlay(
     expanded: Boolean,
@@ -280,7 +265,6 @@ fun MarketSearchOverlay(
                 }
             },
     ) {
-        // Block input through the faded bar and its padding until exit completes.
         Box(
             modifier = Modifier
                 .matchParentSize()

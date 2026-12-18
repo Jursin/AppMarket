@@ -94,8 +94,6 @@ internal fun DetailSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Zero vertical inside margin: the list's 20.dp item spacing and this column's 8.dp gap
-        // own the vertical rhythm, matching the app-wide SectionTitle look.
         SmallTitle(
             text = title,
             insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
@@ -320,7 +318,6 @@ internal fun Screenshot(
     )
 }
 
-// 全屏截图查看层：变换阶段绘制独立图层，浏览阶段是纯 Pager，二者在进度端点处像素对齐无缝切换
 @Composable
 internal fun ScreenshotViewer(
     screenshots: List<AppScreenshot>,
@@ -360,7 +357,6 @@ internal fun ScreenshotViewer(
         }
     }
 
-    // 0 = 卡片位置，1 = 全屏
     val progress = remember { Animatable(0f) }
     var browsing by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }

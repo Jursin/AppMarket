@@ -11,7 +11,6 @@ enum class AppActionKind {
     RESERVE,
 }
 
-/** Primary action for an app given its installed version code (0 = not installed) and the store's. */
 fun resolveActionKind(installedVersionCode: Long, storeVersionCode: Long): AppActionKind = when {
     installedVersionCode <= 0L -> AppActionKind.INSTALL
     installedVersionCode < storeVersionCode -> AppActionKind.UPDATE

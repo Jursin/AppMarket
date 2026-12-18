@@ -6,7 +6,6 @@ import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 
-/** 4399 游戏盒（a.4399.cn）匿名只读接入：搜索、详情、评论、下载。 */
 interface Game4399Repository {
     suspend fun search(keyword: String, page: Int = 0): SearchPage
     suspend fun appDetail(appId: Long, packageName: String): AppDetail

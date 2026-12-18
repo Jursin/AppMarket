@@ -17,7 +17,7 @@ import top.app.market.domain.model.download.DownloadPhase
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.platform.AppStrings
 
-// 通道管理与各形态通知构建；发出与节流由 InstallNotificationCoordinator 负责。
+// 通道管理与各形态通知构建；发出与节流由 InstallNotificationCoordinator 负责
 internal object InstallNotifications {
     const val ONGOING_ID = 4101
     const val PROGRESS_CHANNEL_ID = "package_install"
@@ -122,7 +122,7 @@ internal object InstallNotifications {
 
     private const val MAX_CHAT_NAMES = 3
 
-    // promoteLiveUpdate=false 时走普通进度条：与超级岛互斥，避免两套胶囊机制并存打架。
+    // promoteLiveUpdate=false 时走普通进度条：与超级岛互斥，避免两套胶囊机制并存打架
     fun ongoing(
         context: Context,
         content: OngoingContent,
@@ -218,7 +218,6 @@ internal object InstallNotifications {
             .apply { largeIcon?.let(::setLargeIcon) }
             .build()
 
-    // 岛胶囊左侧用的短状态（3 字），与右侧百分比宽度平衡
     private fun shortPhaseLabel(phase: DownloadPhase): String = when (phase) {
         DownloadPhase.QUEUED -> AppStrings.get(R.string.notif_phase_short_queued)
         DownloadPhase.DOWNLOADING -> AppStrings.get(R.string.notif_phase_short_downloading)
@@ -277,7 +276,6 @@ internal object InstallNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-    // 多任务下载时跳「下载中的应用」页；复用 MainActivity 的 market://downloads 深链
     private fun downloadsIntent(context: Context): PendingIntent =
         PendingIntent.getActivity(
             context,

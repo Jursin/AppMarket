@@ -222,7 +222,6 @@ fun ProfileTab(
     }
 }
 
-/** Vertical icon-over-label tile used by the app shortcut card. */
 @Composable
 private fun ShortcutTile(
     icon: Painter,
@@ -239,7 +238,6 @@ private fun ShortcutTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // 为角标预留空间（右侧/顶部），使角标完整落在高亮区域内而不被裁切。
         Box(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
             Icon(
                 painter = icon,

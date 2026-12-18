@@ -10,6 +10,5 @@ data class IgnoredUpdate(
     val versionCode: Long,
     val icon: String,
     val isSystemApp: Boolean,
-    /** null means the entry was written by a version that did not persist its market source. */
     val source: AppSource? = null,
 )

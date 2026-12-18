@@ -202,11 +202,9 @@ internal class SamsungApi(
                 call(profile, region, "3010", "easybuyPurchase", params).lists.firstOrNull().orEmpty()
             }
         } catch (error: MarketException) {
-            // A free Samsung system package can be catalogued as preloaded even
-            // when it is absent on the current device.  In that case 3010 rejects
-            // the purchase lookup, while 2311 can still issue the full Samsung CDN
-            // package.  The stateless retry must not claim a target version as an
-            // installed version (that makes ODC reject the request with 4002).
+            // 免费三星系统包即使当前设备不存在，也可能被收录为预装
+            // 此时 3010 会拒绝购买查询，但 2311 仍能下发整包 CDN
+            // 无状态重试不得把目标版本当成已安装版本，否则 ODC 会以 4002 拒绝
             debugLog(TAG) {
                 "native download authorization rejected; trying stateless full package: ${error.message}"
             }
@@ -306,11 +304,6 @@ internal class SamsungApi(
         return SamsungDownload(info, ref)
     }
 
-    /**
-     * Requests the APK mirror used by China partner products.  Although the
-     * endpoint is named Tencent, the China backend also serves a subset of
-     * native Galaxy products when account/order authorization is unavailable.
-     */
     private suspend fun tencentDownloadInfo(
         profile: MarketProfile,
         region: SamsungRegionContext,

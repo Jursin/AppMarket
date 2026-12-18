@@ -9,7 +9,6 @@ data class SearchResultItem(
     val actionKind: AppActionKind,
 )
 
-/** 更新本机安装版本并按最新状态重算按钮动作；未安装时清空已安装版本名。 */
 fun SearchResultItem.withInstalledVersion(
     versionCode: Long,
     versionName: String = if (versionCode > 0L) app.installedVersionName else "",

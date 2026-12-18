@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.component.KoinComponent
@@ -19,7 +18,6 @@ class InstallPackageChangedReceiver : BroadcastReceiver(), KoinComponent {
     private val packages: PackageChangeHandler by inject()
     private val scope: CoroutineScope by inject()
 
-    @OptIn(DelicateCoroutinesApi::class)
     override fun onReceive(context: Context, intent: Intent) {
         val packageName = intent.data?.schemeSpecificPart?.takeIf { it.isNotBlank() } ?: return
         val installed = when (intent.action) {
@@ -41,7 +39,6 @@ class InstallPackageChangedReceiver : BroadcastReceiver(), KoinComponent {
         scope.launch(start = CoroutineStart.ATOMIC) {
             try {
                 withTimeoutOrNull(BROADCAST_TIMEOUT_MS.milliseconds) {
-                    // Refresh installed-app state before completing the market-owned install task.
                     try {
                         packages.onPackageChanged(packageName, installed)
                     } catch (_: Throwable) {

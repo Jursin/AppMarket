@@ -30,11 +30,6 @@ import top.app.market.domain.repository.ProfileRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.platform.AppStrings
 
-/**
- * Platform-agnostic market repository: all networking/parsing lives in the data package ([XiaomiApi]).
- * The platform supplies the account [cookies] (empty = anonymous) and the locally
- * [installedPackages] used only for update checking (empty).
- */
 internal class MarketRepositoryImpl(
     private val api: XiaomiApi,
     private val profileStore: ProfileRepository,
@@ -126,7 +121,7 @@ internal class MarketRepositoryImpl(
     override suspend fun loadReconciledCachedUpdates(): List<MarketAppInfo> = withContext(Dispatchers.Default) {
         val cached = updatePrefs.loadCachedUpdates()
         if (cached.isEmpty()) return@withContext cached
-        // null = scan failed / no permission: nothing to reconcile against, so show the cache as-is.
+        // null = 扫描失败 / 无权限：无从对账，原样展示缓存
         val installed = runCatching { installedPackages.installed() }.getOrNull()
             ?: return@withContext cached
         reconcileCachedUpdates(cached, installed)
@@ -167,11 +162,7 @@ internal class MarketRepositoryImpl(
     }
 }
 
-/**
- * Drops cached rows that no longer apply to [installed] (uninstalled, or already at/past the target)
- * and refreshes each survivor's installed metadata; a moved installed version resets the cached delta
- * size / old-apk hash so the live check recomputes them. Empty [installed] returns the cache unchanged.
- */
+/** 丢弃对 [installed] 已不适用的缓存行（已卸载或已达 / 超过目标），刷新幸存者的安装信息；安装版本变化会重置缓存的增量大小与旧包哈希，让实时检查重算。[installed] 为空则原样返回缓存 */
 internal fun reconcileCachedUpdates(
     cached: List<MarketAppInfo>,
     installed: List<InstalledPackage>,

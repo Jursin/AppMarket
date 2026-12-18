@@ -64,10 +64,7 @@ internal class HuaweiProtocol(
         return response
     }
 
-    /**
-     * 华为应用市场网页版的应用信息接口（无需会话与签名），用于把分享链接里的 `C` 开头应用 id 换成包名。
-     * 国内、海外两个网关依次尝试。
-     */
+    /** 网页版应用信息接口（无需会话/签名），把分享链接 `C` 开头 id 换成包名；国内、海外网关依次尝试 */
     suspend fun webAppInfo(appId: String): JsonObject {
         val body = buildJsonObject {
             put("appId", appId)
@@ -87,7 +84,7 @@ internal class HuaweiProtocol(
         throw MarketException(AppStrings.get(R.string.err_huawei_not_listed))
     }
 
-    /** 首页分页树（`client.front2`），随会话缓存。 */
+    /** 首页分页树（`client.front2`），随会话缓存 */
     suspend fun tabs(): List<HuaweiTab> = session(profiles.load(AppSource.HUAWEI)).tabs
 
     private suspend fun session(profile: MarketProfile): HuaweiSession {
@@ -109,10 +106,6 @@ internal class HuaweiProtocol(
                 var root = rawPost(profile, HUAWEI_FRONT_METHOD, HUAWEI_API_VERSION, "", emptyMap())
                 root.requireSuccess(HUAWEI_FRONT_METHOD)
                 if (parseHuaweiTabs(root).isEmpty() && !retriedEmptyStorefront) {
-                    // A valid-looking AppGallery session can be permanently assigned to a
-                    // headless storefront if that anonymous ID was first used with incomplete
-                    // client fields. Rotate only the Huawei-local ID once; no app/user data is
-                    // cleared and all other source identities remain untouched.
                     retriedEmptyStorefront = true
                     val replacement = replaceHuaweiInstallId()
                     resolvedKey = key.copy(instanceId = replacement)
@@ -214,9 +207,7 @@ internal class HuaweiProtocol(
         "zone" to "1",
         "serviceType" to "0",
         "net" to "1",
-        // AppGallery 16.6's regular phone storefront uses runMode=2. runMode=0 can establish a
-        // protocol session but is routed to a headless/update-only surface on some Android
-        // environments: front2 then returns tabInfo=[] and search omits the normal result list.
+        // AppGallery 16.6 常规手机商店用 runMode=2；runMode=0 在部分 Android 环境会被路由到无界面更新通道，导致 front2 返回 tabInfo=[]、搜索缺少正常结果
         "runMode" to "2",
         "recommendSwitch" to "1",
         "adSwitch" to "0",

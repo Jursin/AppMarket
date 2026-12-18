@@ -197,7 +197,6 @@ private fun AboutContent(
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
 
-    // 内容区至少铺满一屏（LazyColumn 视口高），内容更高时按内容增长——横屏矮视口下用固定高会把超出部分裁掉
     val viewportHeight by remember {
         derivedStateOf { lazyListState.layoutInfo.viewportSize.height }
     }
@@ -285,7 +284,6 @@ private fun AboutContent(
                     },
             ) {
                 if (backdrop != null) {
-                    // 仅用前景剪影，经 logoBlend 渐变着色后以 DstIn 裁出图标轮廓
                     Image(
                         painter = painterResource(R.drawable.ic_launcher_foreground),
                         contentDescription = null,

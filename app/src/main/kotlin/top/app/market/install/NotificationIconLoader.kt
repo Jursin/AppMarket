@@ -18,7 +18,6 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 
 internal class NotificationIconLoader(private val context: Context) {
-    // 图标要随通知进 extras，自定义 key 不走系统的 reduceImageSizes 瘦身，须自己限尺寸与总量
     private val cache = object : LruCache<String, Bitmap>(CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
@@ -45,7 +44,6 @@ internal class NotificationIconLoader(private val context: Context) {
         return bitmap
     }
 
-    // 超级岛胶囊 picInfo 不自动裁角，加载时裁成圆角方形（非方形先居中裁方）并缩到通知图标尺寸
     private fun Bitmap.roundedSquare(radiusFraction: Float = 0.25f): Bitmap {
         val sourceSize = minOf(width, height)
         val source = if (width == height) {

@@ -56,11 +56,7 @@ class MarketApplication : Application(), KoinComponent {
         setupImageLoader(httpClient)
         registerPackageChangedReceiver()
         registerNetworkCallback()
-        // Eagerly construct the download graph so persisted task and update-history
-        // reconciliation also run when the user has not opened a download screen.
         downloads
-        // Eagerly start the notification coordinators so they observe install progress
-        // and background update findings from process start, independent of any UI.
         notifications
         updateNotifications
     }
@@ -73,7 +69,6 @@ class MarketApplication : Application(), KoinComponent {
             }
 
             override fun onLost(network: Network) {
-                // 断开时不检查，等 onAvailable 恢复时再查
             }
         }
         runCatching { manager.registerDefaultNetworkCallback(callback) }.let { }

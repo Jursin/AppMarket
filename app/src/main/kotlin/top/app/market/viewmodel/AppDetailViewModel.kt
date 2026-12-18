@@ -34,9 +34,7 @@ data class AppDetailUiState(
     val loading: Boolean = true,
     val errorMessage: String = "",
     val detail: AppDetail? = null,
-    /** Primary action for [detail]; derived from the app's resolved installed version (no I/O). */
     val actionKind: AppActionKind? = null,
-    /** True while [detail] is built from list-row preview data waiting on full details. */
     val isPlaceholder: Boolean = false,
     val loadingMoreComments: Boolean = false,
     val commentsExhausted: Boolean = false,
@@ -173,7 +171,6 @@ class AppDetailViewModel(
     )
 
     private fun loadOptionalSections(source: AppSource, detail: AppDetail) {
-        // 首屏发布后再补评论
         if (detail.comments.isNotEmpty()) {
             commentsCursor = null
             _uiState.update {
@@ -204,7 +201,6 @@ class AppDetailViewModel(
         }
     }
 
-    // 滚动到底部时追加下一页
     fun loadMoreComments() {
         val state = _uiState.value
         val detail = state.detail ?: return
@@ -249,7 +245,6 @@ class AppDetailViewModel(
     private fun commentsExhausted(hasMore: Boolean?, count: Int, totalCount: Long): Boolean =
         count == 0 || hasMore == false || (hasMore == null && count.toLong() >= totalCount)
 
-    // 第三方商店不认识本机，需自行补全已安装版本
     private suspend fun AppDetail.withInstalledState(): AppDetail {
         val name = app.packageName
         val installedVersionCode = packages.freshInstalledVersionCode(name) ?: 0L

@@ -1,22 +1,19 @@
 package top.app.market.data.install.backend
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.os.IBinder
 import android.os.IInterface
 import android.os.Process
 
-internal class PrivilegedPackageInstallerFactory(
-    private val context: Context,
-) {
+internal class PrivilegedPackageInstallerFactory {
     fun create(
         wrapBinder: (IBinder) -> IBinder,
         callerPackageName: String,
         closeAction: () -> Unit = {},
     ): PackageInstallerAccess {
-        val packageManagerBinder = serviceManagerGetService("package")
+        val packageManagerBinder = serviceManagerGetService()
         val packageManager = asInterface("android.content.pm.IPackageManager", wrapBinder(packageManagerBinder))
         val packageInstallerInterface = packageManager.javaClass.methods
             .firstOrNull { it.name == "getPackageInstaller" && it.parameterCount == 0 }
@@ -70,10 +67,10 @@ internal class PrivilegedPackageInstallerFactory(
     }
 
     @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
-    private fun serviceManagerGetService(name: String): IBinder {
+    private fun serviceManagerGetService(): IBinder {
         val serviceManager = Class.forName("android.os.ServiceManager")
         return serviceManager.getDeclaredMethod("getService", String::class.java)
-            .invoke(null, name) as IBinder
+            .invoke(null, "package") as IBinder
     }
 
     private fun asInterface(interfaceName: String, binder: IBinder): IInterface {

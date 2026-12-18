@@ -154,9 +154,7 @@ internal fun mergeHonorRecords(records: Iterable<HonorAppRecord>): List<HonorApp
     return merged.values.toList()
 }
 
-/**
- * 搜索的两个线上来源互为补充，任何一个业务错误都不能阻断另一个来源。
- */
+/** 搜索的两个线上来源互为补充，任何一个业务错误都不能阻断另一个来源 */
 internal suspend fun mergeHonorSearchSources(
     appList: suspend () -> List<HonorAppRecord>,
     merged: suspend () -> List<HonorAppRecord>,

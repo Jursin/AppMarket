@@ -117,9 +117,7 @@ internal class HuaweiRepositoryImpl(
             ?: app.toInstalledPackage().takeIf { it.versionCode > 0L }
             ?: throw MarketException(AppStrings.get(R.string.err_huawei_update_needs_installed))
         val prepared = prepareHashes(listOf(local)).single()
-        // Update discovery deliberately omits fSha2 to avoid hashing every installed APK. Once the
-        // user selects an update, query this package again with its hash so Huawei can disclose a
-        // matching VCDIFF patch.
+        // 更新发现有意不带 fSha2，避免对每个已装 APK 求哈希；用户选定更新后再带哈希重查此包，让华为下发匹配的 VCDIFF 补丁
         val update = api.updates(listOf(prepared), manual = true).updates
             .firstOrNull {
                 it.app.packageName.equals(app.packageName, true) && it.app.versionCode == app.versionCode
@@ -134,8 +132,7 @@ internal class HuaweiRepositoryImpl(
         val local = installedPackages.installed()
             .filter { it.packageName.isNotBlank() && it.versionCode > 0L }
         if (local.isEmpty()) return emptyList()
-        // fSha2 is only required to negotiate a delta. Sending an empty hash still discovers full
-        // updates and avoids a full read of every installed APK during each refresh.
+        // fSha2 仅协商增量时需要；传空哈希仍能发现全量更新，且避免每次刷新全量读取已装 APK
         val prepared = local.withoutOldApkHashes()
         val byPackage = prepared.associateBy { it.packageName.lowercase() }
         val updates = prepared.chunked(UPDATE_BATCH_SIZE)
@@ -244,7 +241,7 @@ internal class HuaweiRepositoryImpl(
 
     private fun HuaweiUpdateRecord.appRecordUrl(): String = app.downloadUrl
 
-    /** Huawei diffType=0 is RFC 3284 VCDIFF and is synthesized by AppMarket itself. */
+    /** 华为 diffType=0 即 RFC 3284 VCDIFF，由本应用自行合成 */
     private fun HuaweiUpdateRecord.usablePatch(oldApkHash: String = "0"): DownloadPatch? {
         if (!isDiff || patchType != HUAWEI_VCDIFF_TYPE) return null
         if (!patchUrl.startsWith("https://") || patchSize <= 0L) return null

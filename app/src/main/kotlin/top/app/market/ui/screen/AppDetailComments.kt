@@ -109,7 +109,6 @@ internal fun CommentHeader(comment: AppComment) {
             )
             if (comment.score > 0) {
                 Row {
-                    // 无 key 的 remember 在 item 位置复用时会保留上一条评论的评分
                     val filled = remember(comment.score) { comment.score.roundToInt().coerceIn(1, 5) }
                     val star = rememberSymbolPainter(MiuixIcons.Symbol.Unstar)
                     repeat(5) { index ->

@@ -10,10 +10,6 @@ private val miuiUpdateAnchor = InstalledPackage(
     isSystemApp = true,
 )
 
-/**
- * Adds the package-name marker that enables Xiaomi's `miuiApp` matching. Real package metadata wins
- * when the device actually exposes `com.miui.core`.
- */
 internal fun withMiuiUpdateAnchor(packages: List<InstalledPackage>): List<InstalledPackage> =
     LinkedHashMap<String, InstalledPackage>().apply {
         packages.forEach { put(it.packageName, it) }

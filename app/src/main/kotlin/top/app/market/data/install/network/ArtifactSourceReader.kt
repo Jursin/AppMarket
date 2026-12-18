@@ -26,7 +26,7 @@ import java.io.IOException
 import java.io.OutputStream
 import java.security.MessageDigest
 
-/** 暂存数据与远端不一致（Range 被拒 / 校验失败），需要清空重下。 */
+/** 暂存数据与远端不一致（Range 被拒 / 校验失败），需要清空重下 */
 private class StaleStagingException : Exception()
 
 internal class ArtifactSourceReader(
@@ -34,10 +34,6 @@ internal class ArtifactSourceReader(
     private val packageStore: MediaStorePackageStore,
     private val deltaPatchApplied: MutableSharedFlow<String>,
 ) {
-    /**
-     * 确保 [artifact] 完整落在 [target]（增量补丁暂存在 [patchTarget]）；已有字节走 Range 续传。
-     * [onProgress] 同时回调已传输字节与当前分母——增量降级为全量时分母会从补丁大小切到整包大小。
-     */
     suspend fun stage(
         artifact: InstallArtifact,
         target: File,
@@ -54,7 +50,6 @@ internal class ArtifactSourceReader(
         }
     }
 
-    /** 将已暂存的 [staged]（本地源则直接读源）流拷贝到 [outputs]。 */
     suspend fun copyTo(
         artifact: InstallArtifact,
         staged: File?,
@@ -102,7 +97,7 @@ internal class ArtifactSourceReader(
         }
     }
 
-    /** 全新下载用滚动摘要；续传改为完成后整文件校验一次，避免恢复前先重放已下载的几百 MB。 */
+    /** 全新下载用滚动摘要；续传改为完成后整文件校验一次 */
     private suspend fun stageRemoteAttempt(
         source: InstallSource.Remote,
         target: File,
@@ -198,10 +193,6 @@ internal class ArtifactSourceReader(
         )
     }
 
-    /**
-     * 增量失败一律降级全量：缺 so、base APK 被 ROM 重打包、协议版本变更在真机上都是常态。
-     * 网络/存储类失败不降级——全量同样会失败，且会丢掉已续传的补丁数据。
-     */
     private suspend fun stageDelta(
         source: InstallSource.Delta,
         artifact: InstallArtifact,
@@ -211,7 +202,6 @@ internal class ArtifactSourceReader(
     ) {
         val baseApk = File(source.baseApkPath)
         if (baseApk.isFile && baseApk.canRead()) {
-            // 合成产物已完整（进程重启后恢复）：进度直接记满
             if (isStagedComplete(target, artifact.size, artifact.checksum)) {
                 patchTarget.delete()
                 onProgress(source.patchSize.coerceAtLeast(0L), source.patchSize)
@@ -219,7 +209,7 @@ internal class ArtifactSourceReader(
             }
             try {
                 synthesizeDelta(source, artifact, target, patchTarget, onProgress)
-                // 只在补丁真正合成成功并通过校验后提示一次。
+                // 只在补丁真正合成成功并通过校验后提示一次
                 deltaPatchApplied.emit(artifact.name)
                 return
             } catch (error: CancellationException) {

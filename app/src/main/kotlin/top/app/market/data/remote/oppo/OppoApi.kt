@@ -46,7 +46,7 @@ internal class OppoApi(
         )
         return SearchPage(
             items = resources.map(::toApp),
-            // The protocol does not expose a reliable total count; an empty page is the only safe stop.
+            // 协议不暴露可靠总数，空页是唯一安全的停止条件
             hasMore = resources.isNotEmpty() && page < MAX_PAGE,
         )
     }
@@ -70,10 +70,7 @@ internal class OppoApi(
         return parseOppoResources(response)
     }
 
-    /**
-     * 「分类」页的大类（`/card/store/v4/cat/app|game`）。响应是 protobuf 卡片列表，
-     * 其中每个 CategoryCardDto 带名称（101）与大类 id（103）；结果在进程内缓存。
-     */
+    /** 「分类」页大类（`/card/store/v4/cat/app|game`）：protobuf 卡片列表，每片带名称(101)与大类 id(103)，进程内缓存 */
     suspend fun categories(games: Boolean): List<OppoCategory> {
         categoryCache[games]?.let { return it }
         val profile = profileStore.load(AppSource.OPPO)
@@ -99,7 +96,6 @@ internal class OppoApi(
         return categories
     }
 
-    /** 大类下的应用（`/card/store/v3/cat/resources/alg/1`，参数 `cid`）；每页偏移 20，跨页不重复。 */
     suspend fun categoryApps(categoryId: Long, page: Int): SearchPage {
         val profile = profileStore.load(AppSource.OPPO)
         val pageSize = CN_PAGE_SIZE
@@ -207,8 +203,7 @@ internal class OppoApi(
             splits = app.installedSplits,
             baseApkPath = app.installedBaseApkPath,
         )
-        // Refresh once so an expiring patch URL and its matching full-APK metadata come from the
-        // same upgrade response. This is a metadata lookup, not a retry loop.
+        // 刷新一次，让即将过期的补丁 URL 与其整包元数据来自同一次升级响应；这是元数据查询，不是重试
         val resource = if (installed.versionCode > 0L) {
             requestUpdates(listOf(installed), profile)
                 .filter { it.packageName == app.packageName && it.versionCode == app.versionCode }
@@ -416,8 +411,6 @@ internal class OppoApi(
             AppScreenshot(
                 url = preview,
                 expandedUrl = hdScreenshots.getOrNull(index) ?: preview,
-                // The v5 payload has no dimensions for this legacy URL list. OPPO phone apps are
-                // portrait by default; the original URL remains available to the full-screen viewer.
                 orientation = ScreenshotOrientation.PORTRAIT,
             )
         }
@@ -458,19 +451,16 @@ internal fun encodeOppoUpdateRequest(installed: List<InstalledPackage>): ByteArr
     val requests = installed.map { app ->
         val deltaCapable = app.canUseOppoPatch()
         val fields = mutableListOf(
-            // UpgradeWrapReqV3.upgrades is a polymorphic protostuff list. The runtime type field
-            // is required; without it the endpoint returns HTTP 200 but ignores the child.
+            // UpgradeWrapReqV3.upgrades 是多态 protostuff 列表，必须带运行时类型字段，否则接口返回 200 却忽略子项
             encodeOppoStringField(127, OPPO_UPGRADE_REQUEST_CLASS),
             encodeOppoStringField(1, app.packageName),
             encodeOppoLongField(2, app.versionCode),
             encodeOppoStringField(3, app.oldApkHash.takeIf { deltaCapable } ?: "0"),
-            // UpgradeReqV2 uses primitive protobuf fields for uid, targetSdk,
-            // lastTimeUsed and appLaunchCount. Strings make the endpoint reject the request.
+            // UpgradeReqV2 的 uid/targetSdk/lastTimeUsed/appLaunchCount 用 protobuf 原始类型，传字符串会被拒绝
             encodeOppoLongField(4, 0L),
         )
         if (deltaCapable) {
-            // OPPO's backend expects the official 1/5 capability pair. AppMarket still selects
-            // and applies only obit 5 below; an obit 1-only response falls back to the full APK.
+            // 服务端期望官方 1/5 能力对；本应用仍只选择并应用 obit 5，仅 obit 1 的响应回退整包
             negotiatedObitVersions.forEach { version ->
                 fields += encodeOppoLongField(5, version.toLong())
             }

@@ -125,9 +125,9 @@ fun InstalledAppsScreen(
     val density = LocalDensity.current
     val enableBlur = LocalEnableBlur.current
     // 页面级 backdrop：popup 提升到根级 Box（MarketScaffold 之外）渲染，必须用它而非局部 CompositionLocal，
-    // 否则 popup 拿到 null backdrop → 材质透明、顶栏玻璃状态异常。
+    // 否则 popup 拿到 null backdrop → 材质透明、顶栏玻璃状态异常
     val glassBackdrop = rememberBlurBackdrop()
-    // GlassSegmentedTabRow 的 backdrop 参数不可空；关闭模糊时仍保留控件本体，只是不采样材质。
+    // GlassSegmentedTabRow 的 backdrop 参数不可空；关闭模糊时仍保留控件本体，只是不采样材质
     val fallbackTabBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     val tabBackdrop = glassBackdrop ?: fallbackTabBackdrop
 
@@ -140,7 +140,7 @@ fun InstalledAppsScreen(
         bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + PageVerticalPadding,
     )
 
-    // 搜索词只属于浮层：进入页面时清空 ViewModel 的过滤条件，避免上一次残留状态影响主列表。
+    // 搜索词只属于浮层：进入页面时清空 ViewModel 的过滤条件，避免上一次残留状态影响主列表
     LaunchedEffect(Unit) { viewModel.setQuery("") }
     // 进入页面或从后台回到前台时绕过缓存重新枚举已安装应用
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload(showLoading = false, fresh = true) }
@@ -302,7 +302,6 @@ fun InstalledAppsScreen(
                         )
                     }
 
-                    // 切换应用类型/排序条件时重建列表，直接显示结果而不是逐项插入。
                     InstalledAppsContent.List -> key(
                         state.appType,
                         state.sortMode,
@@ -379,7 +378,6 @@ fun InstalledAppsScreen(
             )
         }
 
-        // 常驻挂载 + show 参数控制：条件挂载会跳过转场动画，且销毁时会清理共享 anchor 的玻璃材质状态。
         InstalledTopBarMenuPopup(
             show = topBarMoreMenu,
             onDismissRequest = {
@@ -470,7 +468,6 @@ private fun InstalledSearchResults(
     }
 }
 
-/** 顶栏 ⋮ 菜单：常驻组合、由 [show] 控制显隐，保证转场动画与 anchor 玻璃状态稳定。 */
 @Composable
 private fun BoxScope.InstalledTopBarMenuPopup(
     show: Boolean,
@@ -517,7 +514,6 @@ private fun BoxScope.InstalledTopBarMenuPopup(
     }
 }
 
-/** 排序方式二级菜单：从主菜单行展开，返回时回到主菜单。 */
 @Composable
 private fun BoxScope.InstalledSortPopup(
     show: Boolean,

@@ -7,7 +7,6 @@ import android.content.pm.PackageInstaller
 import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.component.KoinComponent
@@ -20,7 +19,6 @@ class InstallResultReceiver : BroadcastReceiver(), KoinComponent {
     private val notifications: InstallNotificationCoordinator by inject()
     private val scope: CoroutineScope by inject()
 
-    @OptIn(DelicateCoroutinesApi::class)
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_INSTALL_STATUS) return
         val taskId = intent.getStringExtra(EXTRA_TASK_ID) ?: return
@@ -54,7 +52,6 @@ class InstallResultReceiver : BroadcastReceiver(), KoinComponent {
                         }
                     } else {
                         if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
-                            // 用户在系统确认页主动取消：抑制随后的失败态通知
                             notifications.onUserAborted(packageName)
                         }
                         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)

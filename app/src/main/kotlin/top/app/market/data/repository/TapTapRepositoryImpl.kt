@@ -89,7 +89,7 @@ internal class TapTapRepositoryImpl(
     }
 
     override suspend fun downloadUpdateMeta(app: MarketAppInfo): DownloadMeta = withContext(Dispatchers.Default) {
-        // 下载时重新读取安装信息，避免更新列表中的旧路径对应已被替换的 APK。
+        // 下载时重新读取安装信息，避免更新列表中的旧路径对应已被替换的 APK
         val local = installedPackages.installedPackage(app.packageName)
         val basePath = local?.baseApkPath.orEmpty()
         val canPatch = installerPreferences.deltaUpdateEnabled() && local != null &&

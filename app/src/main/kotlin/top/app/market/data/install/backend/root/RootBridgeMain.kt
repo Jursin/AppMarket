@@ -49,7 +49,6 @@ internal object RootBridgeMain {
             try {
                 val buffer = ByteArray(128)
                 while (System.`in`.read(buffer) >= 0) {
-                    // The pipe stays open while the parent app process is alive.
                 }
             } catch (_: Throwable) {
             }

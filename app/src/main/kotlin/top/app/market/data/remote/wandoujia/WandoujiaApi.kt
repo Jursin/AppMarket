@@ -362,7 +362,7 @@ internal fun parseWandoujiaSearch(root: JsonObject, page: Int): SearchPage {
     val items = (0 until (content?.size ?: 0)).mapNotNull { index ->
         content.wdjObjectAt(index)?.let { parseWandoujiaApp(it, detailSizeInKib = false) }
     }
-    // 协议没有可靠的末页标记；空页停止，允许最后一页后多探测一次。
+    // 协议没有可靠的末页标记；空页停止，允许最后一页后多探测一次
     return SearchPage(items = items, hasMore = content?.isNotEmpty() == true && page < 99)
 }
 

@@ -5,10 +5,9 @@ import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 
-/** Honor App Market anonymous source. */
 interface HonorRepository {
     suspend fun search(keyword: String, page: Int = 0): SearchPage
-    suspend fun appDetail(appId: Long, packageName: String): AppDetail
+    suspend fun appDetail(packageName: String): AppDetail
     suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta
     suspend fun downloadUpdateMeta(app: MarketAppInfo): DownloadMeta
     suspend fun checkUpdates(): List<MarketAppInfo>

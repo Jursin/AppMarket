@@ -8,7 +8,6 @@ import top.app.market.domain.model.market.HistoricalVersionPage
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 
-/** 应用汇网页匿名只读接入：搜索、详情、评论、当前版本与历史版本下载。 */
 interface AppchinaRepository {
     suspend fun search(keyword: String, page: Int = 0): SearchPage
     suspend fun appDetail(appId: Long, packageName: String): AppDetail

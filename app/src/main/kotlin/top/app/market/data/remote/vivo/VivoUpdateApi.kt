@@ -45,7 +45,7 @@ internal data class VivoUpdateEntry(
     val downloadUrl: String,
 )
 
-/** Response produced by vivo's app-upgrade SDK, used by built-in/system applications. */
+/** vivo 升级 SDK 返回的响应，用于内置 / 系统应用 */
 internal data class VivoSelfUpdateEntry(
     val packageName: String,
     val versionName: String,
@@ -62,7 +62,6 @@ internal data class VivoSelfUpdateEntry(
     val updateTime: Long,
 )
 
-/** Package/version advertised by vivo's own upgrade service for the current device profile. */
 internal data class VivoSupportEntry(
     val packageName: String,
     val versionCode: Long,
@@ -93,10 +92,7 @@ internal class VivoUpdateApi(
         return requestUpdates(listOf(installed), profile)
     }
 
-    /**
-     * The update endpoint hides an entry when the supplied version is already newer. Querying
-     * version 0 lets us resolve vivo's non-public/system catalogue without offering a downgrade.
-     */
+    /** 传入版本已更新时更新接口会隐藏条目；查询版本 0 可在不降级的前提下解析 vivo 的非公开 / 系统目录 */
     suspend fun catalog(installed: List<InstalledPackage>): List<VivoUpdateEntry> {
         if (installed.isEmpty()) return emptyList()
         val profile = profileStore.load(AppSource.VIVO)
@@ -132,10 +128,7 @@ internal class VivoUpdateApi(
         }
     }
 
-    /**
-     * Returns vivo's server-side system/update catalogue. This is deliberately not intersected
-     * with a local prefix list: the server, rather than AppMarket, decides which packages exist.
-     */
+    /** 返回 vivo 服务端系统 / 更新目录，有意不与本地前缀列表取交集：有哪些包由服务端决定 */
     suspend fun supportPackages(): List<VivoSupportEntry> {
         val profile = profileStore.load(AppSource.VIVO)
         val response = client.post(SUPPORT_PACKAGES_API) {
@@ -157,11 +150,7 @@ internal class VivoUpdateApi(
         return parseVivoSupportPackages(root)
     }
 
-    /**
-     * appDownload currently redirects SFPat21 requests to an HTTP CDN URL, although that same
-     * object is served over HTTPS. Resolve the signed entry URL, then upgrade the final vivo CDN
-     * URL before handing it to the HTTPS-only installer.
-     */
+    /** appDownload 目前把 SFPat21 请求重定向到 HTTP CDN（同一对象也支持 HTTPS）；先解析签名入口，再把最终 CDN 升级为 HTTPS 交给仅支持 HTTPS 的安装器 */
     suspend fun resolveSecureDownloadUrl(url: String): String? = runCatching {
         if (!url.startsWith("https://", ignoreCase = true)) return@runCatching null
         resolveVivoDownloadAsset(client, url).url
@@ -196,7 +185,6 @@ internal class VivoUpdateApi(
                         "build_number" to appVersion,
                         "model" to profile.model,
                         "deviceType" to profile.device,
-                        // The original vivo APK sends av=SDK_INT and an=Android release.
                         "av" to profile.sdk,
                         "an" to profile.androidVersion,
                         "android_version" to profile.sdk,
@@ -310,16 +298,15 @@ internal fun vivoSelfUpdateParams(
         "sdkVersion" to SELF_UPDATE_SDK_VERSION,
         "versionCode" to installed.versionCode.coerceAtLeast(0L).toString(),
         "mfr" to "vivo",
-        // These blank identifier fields are still mandatory in the plaintext fallback protocol.
+        // 这些空标识字段在明文兜底协议中仍必填
         "vaid" to "",
         "imei" to "",
         "countrycode" to country,
         "deviceType" to "phone",
-        // FtBuild is unavailable on a non-vivo host; the official SDK uses -1.0 in that case.
         "osVersion" to "-1.0",
         "abiList" to abiList,
         "pkgName" to installed.packageName,
-        // The service only discloses SFPat21 metadata when the exact installed APK is identified.
+        // 只有精确匹配已装 APK 时服务端才下发 SFPat21 元数据
         "appSha256" to normalizedSha256.ifBlank { "000000" },
         "origin" to "1",
         "supPatch" to if (patchCapable) "3" else "0",
@@ -330,7 +317,6 @@ internal fun vivoSelfUpdateParams(
         "country" to country,
         "elapsedtime" to Clock.System.now().toEpochMilliseconds().toString(),
         "nt" to "WIFI",
-        // vivo's SDK calls this ro.build.version.bbk; 模板1 stores that value in os.
         "build_number" to profile.os,
         "supPadding" to if (patchCapable) "1" else "0",
     )
@@ -438,17 +424,13 @@ internal fun secureVivoDownloadUrl(candidate: String): String? = runCatching {
     }
 }.getOrNull()
 
-/** HEAD 跟随后的 vivo CDN 直链与真实大小 / OSS md5。 */
 internal data class ResolvedVivoAsset(
     val url: String,
     val size: Long = 0L,
     val md5: String = "",
 )
 
-/**
- * vivo 的下载地址是 302 入口，最终 CDN 是明文 http。下载器只接受 https 直链且不跟随重定向，
- * 这里跟随并把 http 升级为 https（校验 vivo 域名），同时取回真实 Content-Length 与 OSS md5。
- */
+/** vivo 下载地址是 302 入口、最终 CDN 为明文 http；这里跟随并升级为 https（校验 vivo 域名），取回真实大小与 md5 */
 internal suspend fun resolveVivoDownloadAsset(
     client: HttpClient,
     url: String,

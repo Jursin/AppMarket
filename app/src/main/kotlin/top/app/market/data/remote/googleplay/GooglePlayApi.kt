@@ -110,7 +110,6 @@ internal class GooglePlayApi(
         }
     }
 
-    /** 通过 Play 商店网页版 batchexecute 拉取公开评论；`cursor` 为上一页返回的翻页 token。 */
     suspend fun appComments(app: MarketAppInfo, page: Int = 0, cursor: String? = null): AppComments {
         val pkg = app.packageName.trim()
         if (!PackagePattern.matches(pkg)) return AppComments(emptyList(), 0L)

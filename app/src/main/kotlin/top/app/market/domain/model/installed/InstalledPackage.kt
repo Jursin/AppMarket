@@ -1,6 +1,5 @@
 ﻿package top.app.market.domain.model.installed
 
-/** A locally installed package as needed by update checking. */
 data class InstalledPackage(
     val packageName: String,
     val versionCode: Long,
@@ -12,22 +11,19 @@ data class InstalledPackage(
     val apkSource: String = "0",
     val baseApkPath: String = "",
     val targetSdkVersion: Int = 0,
-    /** OPPO UpgradeReqV2 field 7: legacy uppercase signature digest. */
+    /** OPPO UpgradeReqV2 字段 7：旧版大写签名摘要 */
     val signature: String = "",
-    /** OPPO UpgradeReqV2 field 9: lowercase certificate MD5 values. */
+    /** OPPO UpgradeReqV2 字段 9：小写证书 MD5 值 */
     val signatureList: List<String> = emptyList(),
-    /** Package installer name, or PRELOAD for a preinstalled system package. */
+    /** 包安装器名称，PRELOAD 表示预装系统应用 */
     val installOrigin: String = "",
-    /** User-visible application label, used to resolve hidden store entries by local name. */
+    /** 用户可见的应用名，用于按本地名称匹配商店中隐藏的条目 */
     val displayName: String = "",
-    /** Combined APK size in bytes, used by the installed-apps size sort. */
     val apkSizeBytes: Long = 0L,
-    /** PackageInfo.firstInstallTime, in epoch milliseconds. */
     val firstInstallTime: Long = 0L,
-    /** PackageInfo.lastUpdateTime, in epoch milliseconds. */
     val lastUpdateTime: Long = 0L,
-    /** SHA-256 of the current X.509 signing certificate. */
+    /** 当前 X.509 签名证书的 SHA-256 */
     val signerSha256: String = "",
-    /** SHA-256 signing-certificate history, including the current signer. */
+    /** 签名证书 SHA-256 历史，含当前签名者 */
     val signerSha256List: List<String> = emptyList(),
 )

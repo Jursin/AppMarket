@@ -140,7 +140,6 @@ class MainActivity : ComponentActivity(), KoinComponent {
 
     private fun String.asKeyword(): String? = trim().take(100).takeIf(String::isNotEmpty)
 
-    // 多任务下载通知的落点：market://downloads 打开「下载中的应用」页
     private fun Intent?.isDownloadsRequest(): Boolean {
         if (this?.action != Intent.ACTION_VIEW) return false
         val uri = data ?: return false
@@ -173,7 +172,6 @@ class MainActivity : ComponentActivity(), KoinComponent {
         val link = uri?.toString()?.let(MarketLinkParser::parse)
             ?: stringExtraPackageName()?.let { MarketLink(it, source = null) }
             ?: return null
-        // 小米详情沿用原链接的查询参数（含 ref 等来源统计），其余来源只按包名 / 站内 id 加载
         val encodedQuery = uri?.encodedQuery
             ?.takeIf { it.isNotBlank() && (link.source == null || link.source == AppSource.XIAOMI) }
         return ExternalDetailRequest(link, encodedQuery)

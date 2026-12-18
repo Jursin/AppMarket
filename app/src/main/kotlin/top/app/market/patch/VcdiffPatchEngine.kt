@@ -7,13 +7,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.RandomAccessFile
 
-/**
- * AppMarket's own RFC 3284 VCDIFF decoder.
- *
- * It deliberately accepts only the standard instruction table and uncompressed sections. A
- * server response using an application code table or a secondary compressor fails closed and the
- * install pipeline downloads the complete APK instead.
- */
+/** 本应用自研的 RFC 3284 VCDIFF 解码器，只接受标准指令表与未压缩段；使用应用码表或二级压缩的响应一律失败关闭，改由安装管线下载整包 */
 internal object VcdiffPatchEngine {
     fun applyFiles(patchFile: File, oldFile: File, outputFile: File) {
         if (!oldFile.isFile || !oldFile.canRead()) throw HDiffPatchException("VCDIFF base file is unreadable")
@@ -198,8 +192,6 @@ internal object VcdiffPatchEngine {
                 readAddress += sourceCount
                 remaining -= sourceCount
             } else {
-                // COPY may overlap bytes being produced by this instruction. Read only bytes that
-                // already exist, then loop so repeated strings expand with RFC 3284 semantics.
                 val targetAddress = targetStart + readAddress - sourceLength
                 val available = output.length() - targetAddress
                 if (available <= 0L) throw HDiffPatchException("VCDIFF COPY references future target data")

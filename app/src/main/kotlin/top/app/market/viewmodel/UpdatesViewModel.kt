@@ -37,7 +37,6 @@ data class UpdatesUiState(
     val updates: List<MarketAppInfo> = emptyList(),
 )
 
-/** Raw (unfiltered) update-check result. The visible [UpdatesUiState] is derived from this + prefs. */
 private data class RawUpdates(
     val loading: Boolean = false,
     val checkFailed: Boolean = false,
@@ -54,8 +53,6 @@ class UpdatesViewModel(
     private val uiPlatform: UiPlatform,
 ) : ViewModel() {
 
-    // Seeded loading=true so Compose can request notification permission before the first live check
-    // without flashing "no updates".
     private val _raw = MutableStateFlow(RawUpdates(loading = true))
 
     val downloadStates: StateFlow<Map<String, DownloadState>> = downloads.states
@@ -67,7 +64,6 @@ class UpdatesViewModel(
 
     val backgroundCheckIntervalHours: StateFlow<Int> = prefs.backgroundCheckIntervalHours
 
-    // Visible list = pure function of the raw result + preference flows; filtered off-main via flowOn.
     val uiState: StateFlow<UpdatesUiState> =
         combine(
             _raw,
@@ -85,19 +81,16 @@ class UpdatesViewModel(
     private var lastCheckAt = 0L
 
     init {
-        // 回到前台 / 进页面时重新检查
         viewModelScope.launch {
             UpdateCheckSignals.foregroundEvents.collect { refreshForegroundIfDue() }
         }
-        // 网络恢复 / 包变化等后台事件重新检查
         viewModelScope.launch {
             UpdateCheckSignals.backgroundEvents.collect { refreshBackgroundIfDue() }
         }
-        // Seed the last result for an instant warm launch — reconciled against the installed set so
-        // out-of-band updates don't flash a stale row. Only while the live check hasn't returned yet.
+        // 预热时先填入上次结果以实现瞬时启动，并按已安装集合核对，避免带外更新闪现旧行；仅当实时检查尚未返回时生效
         viewModelScope.launch {
             val selectedSource = prefs.updateSource.value
-            // The legacy cache is Xiaomi-owned. Never show it while a non-Xiaomi update source is selected.
+            // 旧缓存是小米专用；选中非小米更新来源时绝不展示
             val cached = if (selectedSource == AppSource.XIAOMI) {
                 sources.loadReconciledCachedUpdates()
             } else {
@@ -127,7 +120,7 @@ class UpdatesViewModel(
             prefs.updateSource.collect { nextSource ->
                 if (nextSource == activeSource) return@collect
                 activeSource = nextSource
-                // Source-owned IDs, refs and delta metadata cannot survive a source switch.
+                // 来源专属的 ID、引用与增量元数据无法跨来源切换保留
                 _raw.value = RawUpdates(loading = initialCheckStarted)
                 if (initialCheckStarted) runCheck()
             }
@@ -197,7 +190,7 @@ class UpdatesViewModel(
                         names = finalUpdates.take(3).map { it.displayName },
                     )
                 }
-                // The persisted cache predates source-aware rows and is Xiaomi-only.
+                // 持久化缓存早于按来源区分的记录，仅含小米数据
                 if (selectedSource == AppSource.XIAOMI) prefs.saveCachedUpdates(finalUpdates)
             } catch (_: InstalledPackagesUnavailableException) {
                 _raw.update { it.copy(loading = false, checkFailed = false, appListPermissionRequired = true) }
@@ -220,7 +213,7 @@ class UpdatesViewModel(
         apps.forEach(::startDownload)
     }
 
-    /** 标准安装下系统应用的签名常与系统自带版本不一致，会被系统拒绝；提前提示改用 Root / Shizuku。 */
+    /** 标准安装下系统应用的签名常与系统自带版本不一致，会被系统拒绝；提前提示改用 Root / Shizuku */
     private fun hintStandardSystemUpdate(apps: List<MarketAppInfo>) {
         if (apps.none { it.isSystemApp }) return
         viewModelScope.launch {
@@ -248,7 +241,6 @@ class UpdatesViewModel(
     fun installDownloaded(packageName: String) = downloads.install(packageName)
     fun cancelDownload(packageName: String) = downloads.cancel(packageName)
 
-    /** 暂停所有更新（取消即暂停，保留进度）。 */
     fun pauseAll(apps: List<MarketAppInfo>) {
         apps.forEach { downloads.cancel(it.packageName) }
     }

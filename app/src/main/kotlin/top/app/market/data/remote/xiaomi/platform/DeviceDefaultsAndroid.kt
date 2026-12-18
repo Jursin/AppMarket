@@ -113,7 +113,7 @@ internal class AndroidDeviceDefaultsDataSource(
             honorMagicSysVersion = systemProperty("ro.build.display.id").ifBlank { Build.DISPLAY },
             honorUserType = systemProperty("ro.logsystem.usertype").ifBlank { "-1" },
             honorDeviceMode = if (isHonorFamily) "1" else "2",
-            // Official TerminalInfo encodes the normal Android user as 1 and Honor parallel space as 2.
+            // 官方 TerminalInfo 把普通 Android 用户编码为 1、荣耀平行空间编码为 2
             honorIsParallelSpace = "1",
         )
     }

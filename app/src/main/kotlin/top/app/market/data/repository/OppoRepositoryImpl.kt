@@ -38,7 +38,6 @@ internal class OppoRepositoryImpl(
     override suspend fun categoryApps(categoryId: String, page: Int): SearchPage = withContext(Dispatchers.Default) {
         val id = categoryId.toLongOrNull() ?: throw MarketException(AppStrings.get(R.string.err_oppo_category_id_invalid))
         val result = api.categoryApps(id, page)
-        // 浏览分类时不展示推广位（与是否开启「去除搜索广告」无关）
         result.copy(items = result.items.filterNot(MarketAppInfo::isAd).distinctBy { it.packageName.lowercase() })
     }
 
@@ -58,9 +57,7 @@ internal class OppoRepositoryImpl(
     }
 
     override suspend fun checkUpdates(): List<MarketAppInfo> = withContext(Dispatchers.Default) {
-        // The hash only negotiates an incremental package; it is not needed to discover whether a
-        // newer version exists. Hash the selected app later in downloadUpdateMeta instead of reading
-        // every installed base APK whenever the updates page is refreshed.
+        // 哈希只用于协商增量包，发现新版本并不需要；延后到 downloadUpdateMeta 再对选中应用求哈希，避免刷新更新页时遍历所有已装 base APK
         api.checkUpdates(installedPackages.installed().withoutOldApkHashes())
     }
 

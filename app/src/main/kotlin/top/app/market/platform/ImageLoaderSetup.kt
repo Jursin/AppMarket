@@ -18,9 +18,6 @@ internal const val INSTALLED_APP_ICON_SCHEME = "android-app-icon"
 internal fun installedAppIconUri(packageName: String): String =
     "$INSTALLED_APP_ICON_SCHEME://$packageName"
 
-/**
- * Registers Coil's singleton loader with the Koin-managed data-layer HTTP client.
- */
 fun setupImageLoader(httpClient: HttpClient) {
     SingletonImageLoader.setSafe { context ->
         ImageLoader.Builder(context)
@@ -28,7 +25,6 @@ fun setupImageLoader(httpClient: HttpClient) {
                 add(KtorNetworkFetcherFactory(httpClient = { httpClient }))
                 add(InstalledAppIconFetcherFactory())
             }
-            .apply { imageDiskCache()?.let(::diskCache) }
             .build()
     }
 }

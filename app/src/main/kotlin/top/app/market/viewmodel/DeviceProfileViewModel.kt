@@ -204,7 +204,7 @@ class DeviceProfileViewModel(
     }
 
     companion object {
-        /** 有独立协议/指纹消费方的来源；豌豆荚请求不携带设备信息，故不在编辑页展示。 */
+        /** 有独立协议/指纹消费方的来源；豌豆荚请求不携带设备信息，故不在编辑页展示 */
         val EDITABLE_SOURCES = listOf(
             AppSource.XIAOMI,
             AppSource.OPPO,
@@ -221,8 +221,6 @@ class DeviceProfileViewModel(
         )
         val FIELDS = MarketProfileFields.ALL.filterNot { it in HONOR_ONLY_FIELDS }
 
-        // Only values consumed by OppoSigner/openId are editable in OPPO mode. Region/locale
-        // request values are shown separately by DeviceProfileScreen.
         val OPPO_FIELDS = listOf(
             "co",
             "device",
@@ -237,8 +235,7 @@ class DeviceProfileViewModel(
             "instanceId",
         )
 
-        // vivo's update protocol consumes these device/request values. Xiaomi/HyperOS-only
-        // version, page-resource and island fields are intentionally hidden in vivo mode.
+        // vivo 更新协议消费这些设备 / 请求值；小米 / HyperOS 专有的版本、页面资源与岛字段在 vivo 模式下有意隐藏
         val VIVO_FIELDS = listOf(
             "co",
             "la",

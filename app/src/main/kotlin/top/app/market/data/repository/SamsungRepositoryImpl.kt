@@ -59,7 +59,6 @@ internal class SamsungRepositoryImpl(
             changeLog = detail.overview.samsungValue("updateDescription"),
             category = detail.main.samsungValue("categoryName", "categoryPath"),
             ageClassification = detail.main.samsungValue("restrictedAge"),
-            // Galaxy Store does not expose a trustworthy public lifetime download count.
             downloadCount = 0L,
             registrationNum = detail.overview.samsungValue("sellerRegisterNum", "sellerNum"),
             privacyUrl = detail.overview.samsungValue("sellerPrivatePolicy"),
@@ -145,8 +144,7 @@ internal class SamsungRepositoryImpl(
             versionCode = values.samsungValue("versionCode").toLongOrNull() ?: app.versionCode,
             url = url,
             size = values.samsungValue("contentsSize", "installSize").toLongOrNull() ?: app.apkSize,
-            // Samsung delta/xdelta is not compatible with AppMarket's current patch engine.
-            // Leaving the base path empty makes the full-package-only contract explicit downstream.
+            // 三星 delta/xdelta 与本应用当前补丁引擎不兼容
             installedBaseApkPath = "",
             icon = app.icon,
             changeLog = app.changeLog,
@@ -223,7 +221,7 @@ internal class SamsungRepositoryImpl(
     }
 }
 
-/** Samsung delta/xdelta needs a different binary identity and patch engine; keep only full APK sources. */
+/** 三星 delta/xdelta 需不同的二进制身份与补丁引擎，故仅保留全量 APK 来源 */
 internal fun DownloadMeta.samsungFullPackageOnly(): DownloadMeta = copy(
     parts = parts.map { it.copy(patch = null) },
     installedBaseApkPath = "",

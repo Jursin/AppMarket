@@ -127,7 +127,6 @@ internal class RootBinderBridge(
                             }
                         }
                     } catch (_: IOException) {
-                        // Closing the root process interrupts this blocking read during normal cleanup.
                     }
                     // su 被拒绝或权限被撤销时会立刻退出；不等 15 秒超时，直接失败以便快速回退
                     if (!ready.isCompleted) {

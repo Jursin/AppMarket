@@ -16,7 +16,7 @@
     <string name="notif_island_installing" tools:ignore="PluralsCandidate">%1$d apps installing</string>
     <string name="notif_island_paused" tools:ignore="PluralsCandidate">%1$d apps download paused</string>
     <string name="update_alert_channel_name">App updates</string>
-    <string name="notif_pending_updates_title">%1$d apps have new versions</string>
+    <string name="notif_pending_updates_title" tools:ignore="PluralsCandidate">%1$d apps have new versions</string>
     <string name="name_list_separator">, </string>
     <string name="name_list_suffix">, etc.</string>
     <string name="nav_apps">Apps</string>
@@ -55,7 +55,7 @@
     <string name="show_system_apps_summary">Include system app updates in the list</string>
     <string name="background_check_interval">Background update check</string>
     <string name="background_check_never">Never</string>
-    <string name="background_check_every_hours">Every %1$d hours</string>
+    <string name="background_check_every_hours" tools:ignore="PluralsCandidate">Every %1$d hours</string>
     <string name="no_updates">All apps are up to date</string>
     <string name="update_check_failed">Update check failed</string>
     <string name="go_to_settings">Grant permission</string>
@@ -143,8 +143,6 @@
     <string name="theme_enable_blur_summary">Enable blur effect for the app</string>
     <string name="theme_predictive_back">Predictive back animation</string>
     <string name="theme_predictive_back_summary">Preview the screen before swiping back</string>
-    <string name="theme_page_scale">Interface scale</string>
-    <string name="theme_page_scale_range">80% - 110%</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_zh_tw">Chinese (Taiwan)</string>
@@ -263,11 +261,8 @@
     <string name="installer_attribution_custom_hint">e.g. com.android.vending</string>
     <string name="installer_fallback">Auto fallback</string>
     <string name="installer_fallback_none">Off</string>
-    <string name="installer_fallback_none_summary">Fail when Shizuku, Dhizuku or Root is unavailable</string>
     <string name="installer_fallback_standard">System installer</string>
-    <string name="installer_fallback_standard_summary">Fall back to the system installer when Shizuku, Dhizuku or Root is unavailable</string>
     <string name="installer_fallback_third_party">Specified app installer</string>
-    <string name="installer_fallback_third_party_summary">Fall back to %1$s when Shizuku, Dhizuku or Root is unavailable</string>
     <string name="installer_fallback_third_party_pick_title">Fallback installer app</string>
     <string name="installer_fallback_third_party_pick_hint">Select an app installer to fall back to</string>
     <string name="install_permission_title">Installation permission required</string>
@@ -499,7 +494,6 @@
     <string name="err_history_failed">History request failed</string>
     <string name="err_search_failed">Search failed</string>
     <string name="template_name">Template %1$d</string>
-    <string name="times_installed">%1$s installs</string>
     <string name="count_wan_scale">1000</string>
     <string name="count_wan_suffix">K</string>
     <string name="count_yi_scale">1000000</string>

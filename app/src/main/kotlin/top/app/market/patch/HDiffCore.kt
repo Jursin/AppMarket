@@ -1,7 +1,7 @@
 ﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.patch
 
-// SFPat21& 增量补丁应用；内层 HDIFFSF20 的 packUInt/cover/rle0 语义依据 MIT HDiffPatch。
+// SFPat21& 增量补丁应用；内层 HDIFFSF20 的 packUInt/cover/rle0 语义依据 MIT HDiffPatch
 
 import java.io.File
 import java.util.concurrent.ExecutionException
@@ -54,7 +54,7 @@ private fun distSym(dist: Int): Int {
     return i
 }
 
-/** 位流读取（字节内低位在前）；越界读 0 而非抛错，畸形数据由上层长度校验拦截。 */
+/** 位流读取（字节内低位在前）；越界读 0 而非抛错，畸形数据由上层长度校验拦截 */
 internal class BitReader(private val b: Buf, var p: Long) {
     private var winBase = Long.MIN_VALUE / 2
     private var win = 0L
@@ -87,7 +87,7 @@ internal class BitReader(private val b: Buf, var p: Long) {
     }
 }
 
-/** 位流写出；与既有字节按 OR 合并（回退重编码不清位），外部动 out 或改写 p 前必须 flush()。 */
+/** 位流写出；与既有字节按 OR 合并（回退重编码不清位），外部动 out 或改写 p 前必须 flush() */
 internal class BitWriter(val out: BufSink) {
     var p: Long = out.len.toLong() * 8
     private var acc = 0L
@@ -648,7 +648,6 @@ internal fun codec7Encode(norm: Buf, from: Int, until: Int, bw: BitWriter) {
     }
 }
 
-/** record 布局：字节区间与 norm 流偏移前缀和，供顺序全量与并行分片共用。 */
 internal class RecordLayout(recs: List<Record>, archiveSize: Int) {
     val byteStart = IntArray(recs.size)
     val byteEnd = IntArray(recs.size)
@@ -676,7 +675,6 @@ internal class RecordLayout(recs: List<Record>, archiveSize: Int) {
     fun prevEnd(k: Int): Int = if (k == 0) 0 else byteEnd[k - 1]
 }
 
-/** 归一化 record 区间 [from, until)；[until]==recs.size 时携带归档尾段。 */
 internal fun normalizeRange(archive: Buf, recs: List<Record>, layout: RecordLayout, from: Int, until: Int, out: BufSink) {
     var pos = layout.prevEnd(from)
     for (k in from until until) {
@@ -700,7 +698,6 @@ internal fun normalize(archive: Buf, recs: List<Record>, out: BufSink) {
     normalizeRange(archive, recs, RecordLayout(recs, archive.size), 0, recs.size, out)
 }
 
-/** 反归一化 record 区间 [from, until)（含各自前置 gap）；[until]==recs.size 时携带 norm 尾段。 */
 internal fun denormalizeRange(norm: Buf, recs: List<Record>, layout: RecordLayout, from: Int, until: Int, out: BufSink) {
     val bw = BitWriter(out)
     var np = layout.normOff[from].toInt()
@@ -858,7 +855,6 @@ internal fun applyInner(diff: Buf, old: Buf, coverCount: Long, out: BufSink) {
                 val a = oldPos
                 val b = oldPos + length
                 if (a !in 0..old.size || b !in a..old.size) fail("cover out of old range")
-                // 覆盖段分块经堆内应用 RLE 后落盘，Rle0 状态跨块延续
                 var cp = a.toInt()
                 val ce = b.toInt()
                 while (cp < ce) {
@@ -894,7 +890,7 @@ private data class ClassicHeader(
     val newDataDiff: ClassicSection,
 )
 
-/** HDIFF13 byte-RLE stream. Literal regions consume RLE bytes but intentionally ignore them. */
+/** HDIFF13 字节 RLE 流；字面区段会消耗但有意忽略 RLE 字节 */
 private class ClassicRle(
     private val control: Buf,
     private val code: Buf,
@@ -1012,9 +1008,7 @@ private fun parseClassicHeader(patch: Buf): ClassicHeader {
 
 private fun inflateZlib(source: Buf, output: BufSink) {
     if (source.size == 0) fail("empty HDIFF13 zlib section")
-    // HDiffPatch's "zlib" plugin stores one signed windowBits byte before the stream and uses
-    // raw deflate for the normal -9..-15 values. Accept a conventional zlib stream as well for
-    // compatibility with older/non-reference producers.
+    // HDiffPatch 的 zlib 插件在流前存一个带符号 windowBits 字节，常规 -9..-15 用 raw deflate；为兼容旧 / 非参考实现，也接受标准 zlib 流
     val windowBits = source.u8(0).toByte().toInt()
     val hasSavedWindowBits = windowBits in -15..-9 || windowBits in 9..15
     val inflater = Inflater(hasSavedWindowBits && windowBits < 0)
@@ -1137,7 +1131,6 @@ private const val NORM_READ_CHUNK = 64 * 1024
 
 object HDiffCore {
 
-    /** 全堆版本：单元测试与小数据用；生产走 [applyFiles]。 */
     fun apply(patch: ByteArray, old: ByteArray, zstd: ZstdDecoder): ByteArray {
         val out = applyBufs(Buf.wrap(patch), Buf.wrap(old), zstd) { _, size ->
             if (size > Int.MAX_VALUE) fail("buffer too large: $size")
@@ -1146,7 +1139,6 @@ object HDiffCore {
         return out.toByteArray()
     }
 
-    /** 映射文件版本：堆占用与 APK 大小无关；临时文件挂在 [outputFile] 同目录。 */
     fun applyFiles(patchFile: File, oldFile: File, outputFile: File) {
         val dir = outputFile.parentFile ?: fail("output file has no parent directory")
         MappedBufAllocator(dir, outputFile.name).use { alloc ->
@@ -1160,7 +1152,7 @@ object HDiffCore {
         }
     }
 
-    /** OPPO file-by-file patches carry standard HDIFF13 sections compressed with zlib. */
+    /** OPPO 逐文件补丁携带经 zlib 压缩的标准 HDIFF13 段 */
     fun applyClassicFiles(patchFile: File, oldFile: File, outputFile: File) {
         val dir = outputFile.parentFile ?: fail("output file has no parent directory")
         MappedBufAllocator(dir, outputFile.name).use { allocator ->
@@ -1236,7 +1228,6 @@ object HDiffCore {
         }
     }
 
-    /** 分片起点下标；切分点须无跨片共享输出字节（有 gap 或 startBit 字节对齐）。 */
     private fun partitionCuts(recs: List<Record>, layout: RecordLayout, cores: Int): List<Int> {
         val total = layout.normOff[recs.size]
         val parts = minOf(cores.toLong(), maxOf(1L, total / PARALLEL_MIN_CHUNK)).toInt()

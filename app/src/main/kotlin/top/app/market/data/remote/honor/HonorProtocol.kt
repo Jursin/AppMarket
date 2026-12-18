@@ -23,6 +23,7 @@ import top.app.market.R
 import top.app.market.data.platform.debugLog
 import top.app.market.data.platform.hmac
 import top.app.market.data.platform.sha256
+import top.app.market.data.platform.toHex
 import top.app.market.data.remote.xiaomi.int
 import top.app.market.data.remote.xiaomi.parseJsonObject
 import top.app.market.data.remote.xiaomi.str
@@ -329,20 +330,13 @@ internal object HonorSigner {
     }
 }
 
-/**
- * 官方客户端的 x-uuid、androidId、randomId 是三个彼此独立的持久化随机值。用带域分隔的哈希
- * 从本应用持久化的 instanceId 派生 androidId，既保持同样的稳定/独立形态，也不读取硬件标识。
- */
+/** 官方 x-uuid/androidId/randomId 是三个独立持久化随机值；本应用用带域分隔的哈希从 instanceId 派生 androidId，形态一致且不读硬件标识 */
 internal fun honorAndroidId(profile: MarketProfile): String =
     profile.honorAndroidId.ifBlank {
         sha256(("honor-android:" + profile.instanceId).encodeToByteArray()).toHex().take(16)
     }
 
-/**
- * Honor firmware exposes a hardware UDID to the official client. AppMarket instead derives a stable,
- * app-scoped pseudonymous value so headers and tInfo keep the same protocol shape without reading or
- * persisting a hardware identifier.
- */
+/** 官方客户端能读到硬件 UDID；本应用改为从持久化的 instanceId 派生应用内假名标识，保持头部与 tInfo 的协议形态，不读取也不持久化硬件标识 */
 internal fun honorUdid(profile: MarketProfile): String =
     profile.honorUdid.ifBlank {
         sha256(("honor-udid:" + profile.instanceId).encodeToByteArray()).toHex()
@@ -361,7 +355,7 @@ private fun honorOaid(profile: MarketProfile): String {
 private fun honorSupportGms(profile: MarketProfile): Int =
     profile.supportGms.toIntOrNull()?.takeIf { it == 0 || it == 1 } ?: 0
 
-/** Mirrors the official client's normalization of ro.build.version.magic to three components. */
+/** 对齐官方客户端把 ro.build.version.magic 归一为三段的处理 */
 internal fun honorSysVersion(profile: MarketProfile): String {
     val raw = profile.magicVersion.substringAfter('_', profile.magicVersion).trim()
     if (raw.isBlank()) return ".0.0"
@@ -373,21 +367,14 @@ internal fun honorSysVersion(profile: MarketProfile): String {
     }
 }
 
-/** The official client reads ro.logsystem.usertype and falls back to -1 when it is absent. */
+/** 官方客户端读取 ro.logsystem.usertype，缺失时回退 -1 */
 internal fun honorUserType(profile: MarketProfile): String =
     profile.honorUserType.toIntOrNull()?.toString() ?: "-1"
 
-/**
- * Official areaId is the uppercase service country. Sending the vendor code "cn" here
- * is rejected with AreaNotService.
- */
 internal fun honorAreaId(profile: MarketProfile): String =
     profile.deliveryCountry.ifBlank { profile.co.ifBlank { "CN" } }.uppercase()
 
-/**
- * Official tInfo.deliveryCountry comes from msc.sys.country / ro.hw.country, typically
- * lowercase "cn". Release strategies compare this case-sensitively with releaseRegions.
- */
+/** 官方 tInfo.deliveryCountry 来自 msc.sys.country / ro.hw.country，通常为小写 cn，发布策略对此大小写敏感 */
 internal fun honorDeliveryCountry(profile: MarketProfile): String =
     profile.deliveryCountry.ifBlank { profile.co }.lowercase()
 
@@ -419,10 +406,6 @@ private fun honorResolution(profile: MarketProfile): String =
 
 private fun randomHex(): String = buildString(32) {
     repeat(32) { append(HEX[Random.nextInt(HEX.length)]) }
-}
-
-private fun ByteArray.toHex(): String = joinToString("") { byte ->
-    (byte.toInt() and 0xff).toString(16).padStart(2, '0')
 }
 
 internal const val HONOR_CLIENT_PACKAGE = "com.hihonor.appmarket"

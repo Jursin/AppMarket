@@ -1,6 +1,5 @@
 ﻿package top.app.market.domain.model.profile
 
-/** Attributes written to the SamsungProtocol envelope. */
 data class SamsungRequestContext(
     val countryCode: String,
     val language: String,

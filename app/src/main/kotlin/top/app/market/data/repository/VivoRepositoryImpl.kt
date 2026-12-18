@@ -59,11 +59,7 @@ internal class VivoRepositoryImpl(
         native.copy(items = items)
     }
 
-    /**
-     * vivo's keyword endpoint deliberately excludes some built-in packages. The upgrade service
-     * supplies the complete device-specific package set, and /port/package supplies names/details.
-     * Both sets come from vivo; no local package prefix or package-name whitelist participates.
-     */
+    /** vivo 关键词接口有意排除部分内置包，升级服务提供完整的设备专属包集，/port/package 提供名称 / 详情；两者都来自 vivo，不掺入本地前缀或包名白名单 */
     private suspend fun searchServerCatalogue(keyword: String): List<MarketAppInfo> {
         val normalized = keyword.trim()
         if (normalized.isBlank()) return emptyList()
@@ -190,13 +186,12 @@ internal class VivoRepositoryImpl(
     override suspend fun checkUpdates(): List<MarketAppInfo> = withContext(Dispatchers.Default) {
         val installed = installedPackages.installed()
         if (installed.isEmpty()) return@withContext emptyList()
-        // optionpkg is only vivo's preferred silent-update list. It is not a complete system-app
-        // catalogue, so filtering by it prevents legitimate packages from ever reaching the API.
+        // optionpkg 只是 vivo 偏好的静默更新列表，并非完整系统应用目录；按它过滤会让合法包永远到不了接口
         val eligible = vivoUpdateCandidates(installed)
         if (eligible.isEmpty()) return@withContext emptyList()
         coroutineScope {
             val regularDeferred = async { updateApi.checkUpdates(eligible) }
-            // Do not gate the vivo server behind local package prefixes or system-app flags.
+            // 不要用本地包前缀或系统应用标志拦截 vivo 服务端数据
             val selfCandidates = eligible
             val selfDeferred = async { updateApi.checkSelfUpdates(selfCandidates) }
             val regularEntries = regularDeferred.await()
@@ -428,8 +423,6 @@ internal class VivoRepositoryImpl(
         displayName = displayName.ifBlank { packageName },
         publisherName = publisherName,
         versionName = versionName,
-        // The support version may not have a downloadable release for this profile. The native
-        // package response remains the source of version/download truth.
         versionCode = versionCode,
         icon = icon,
         apkSize = sizeKiB.takeIf { it > 0L }?.times(1024L) ?: 0L,
@@ -479,7 +472,6 @@ internal fun VivoPackageSnapshot.matchesVivoKeyword(keyword: String): Boolean {
             displayName.contains(normalized, ignoreCase = true))
 }
 
-/** vivo's optionpkg is not exhaustive; every installed package must be allowed onto the wire. */
 internal fun vivoUpdateCandidates(installed: List<InstalledPackage>): List<InstalledPackage> = installed
 
 internal fun mergeVivoUpdates(
@@ -494,10 +486,7 @@ internal fun mergeVivoUpdates(
     return merged.values.toList()
 }
 
-/**
- * Put exact server-catalogue matches first, while retaining the native record when both
- * endpoints describe the same package so vivo's promotion label is not lost.
- */
+/** 精确匹配服务端目录的放前面；两端描述同一包时保留原生记录，避免丢失 vivo 的推广标签 */
 internal fun mergeVivoSearchItems(
     native: List<MarketAppInfo>,
     serverCatalogue: List<MarketAppInfo>,
@@ -535,7 +524,7 @@ internal fun vivoHash32FromMd5(md5: String): Long? {
     return (left + right) and 0xffffffffL
 }
 
-/** Builds a directly downloadable SFPat21 patch; synthesis is performed by AppMarket's HDiffCore. */
+/** 构造可直接下载的 SFPat21 补丁，合成由 HDiffCore 完成 */
 internal fun vivoSelfPatch(
     entry: VivoSelfUpdateEntry,
     local: InstalledPackage,

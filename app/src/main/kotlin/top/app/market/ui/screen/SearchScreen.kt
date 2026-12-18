@@ -108,11 +108,10 @@ fun SearchOverlay(
             }
     }
     val enableBlur = LocalEnableBlur.current
-    // 仅用于历史项点击回填输入框：不跟随实时输入，避免防抖期间把输入框回退到旧词。
+    // 仅用于历史项点击回填输入框：不跟随实时输入，避免防抖期间把输入框回退到旧词
     var historyQuery by remember { mutableStateOf<String?>(null) }
 
-    // Infinite scroll: fire on entering the bottom zone; distinctUntilChanged stops a stale "at bottom"
-    // from re-firing after a new search.
+    // 无限滚动：进入底部区域即触发；distinctUntilChanged 避免新搜索后旧「到底」状态重复触发
     LaunchedEffect(overlayListState) {
         snapshotFlow {
             val info = overlayListState.layoutInfo
@@ -122,7 +121,6 @@ fun SearchOverlay(
             .distinctUntilChanged()
             .collect { atBottom -> if (atBottom) viewModel.loadMore() }
     }
-    // Reset scroll to top on every completed search (epoch changes even for a same-keyword re-search).
     LaunchedEffect(state.searchEpoch) {
         if (state.searchEpoch > 0) overlayListState.scrollToItem(0)
     }
@@ -214,8 +212,7 @@ private fun SearchResultsList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = contentPadding,
     ) {
-        // Compact spinner only for a re-search (results present) — a fresh search uses the centered
-        // full-screen one; the gate also prevents a stray spinner mid-Crossfade (loading true, no results).
+        // 紧凑转圈只用于重搜（已有结果）——首次搜索用居中的全屏转圈；该门控也避免 Crossfade 中（loading true、无结果）闪出杂散转圈
         if (state.loading && state.results.isNotEmpty()) item(key = "loading") { LoadingBox() }
         if (state.errorMessage.isNotEmpty()) {
             item(key = "error") {

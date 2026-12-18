@@ -26,7 +26,6 @@ data class MarketProfile(
     val instanceId: String,
     val hasGMSCore: String,
     val supportedIslandVersion: String,
-    /** Honor App Market terminal fields. */
     val hman: String = "",
     val htype: String = "",
     val spreadModelName: String = "",
@@ -41,18 +40,17 @@ data class MarketProfile(
     val dpi: String = "",
     val cpu: String = "",
     val supportGms: String = "",
-    /** 1 phone, 2 tablet, 3 foldable. */
     val terminalType: String = "1",
-    /** Honor identity fields are runtime-derived and intentionally not exposed as editable profile fields. */
+    /** 荣耀身份字段由运行时派生，有意不作为可编辑资料字段暴露 */
     val honorAndroidId: String = "",
     val honorUdid: String = "",
     val honorOaid: String = "",
-    /** ro.build.display.id, used by the official client's magicSysVersion header. */
+    /** ro.build.display.id，官方客户端用于 magicSysVersion 请求头 */
     val honorMagicSysVersion: String = "",
-    /** ro.logsystem.usertype; commercial Honor firmware normally reports 0. */
+    /** ro.logsystem.usertype，零售版荣耀固件通常为 0 */
     val honorUserType: String = "-1",
-    /** Honor uses 2 for a regular non-Honor Android runtime and 1 for Honor firmware. */
+    /** 荣耀用 2 表示普通非荣耀 Android 环境，1 表示荣耀固件 */
     val honorDeviceMode: String = "2",
-    /** Honor wire value: 1 for the normal user, 2 for parallel space. */
+    /** 荣耀协议取值：1 普通用户、2 平行空间 */
     val honorIsParallelSpace: String = "1",
 )

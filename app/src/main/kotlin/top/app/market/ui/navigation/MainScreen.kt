@@ -142,12 +142,10 @@ fun MainPage(
         }
     }
 
-    // 从后台回到前台时重查应用安装状态
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         categoryViewModel.refreshInstalledState()
     }
 
-    // Update checking (and its permission dance) only applies where app management is supported.
     LaunchedEffect(Unit) {
         if (appManagementSupported && !notificationPermissionRequested) {
             notificationPermissionRequested = true
@@ -162,7 +160,6 @@ fun MainPage(
 
     val openDetail: (MarketAppInfo) -> Unit = { app ->
         preloadManager.rememberPreview(app)
-        // 搜索页可能给出 vivo 条目，详情要打对应源的接口
         navigator.push(Route.AppDetail(app.appId, app.packageName, app.displayName, source = app.source))
     }
 
@@ -239,7 +236,6 @@ fun MainPage(
                                     .fillMaxSize()
                                     .then(if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier)
                                     // 按 morph progress 预留起始空间，避免展开面板遮挡内容；
-                                    // rail 是覆盖层，自身处理安全区。
                                     .layout { measurable, constraints ->
                                         val inset = with(density) {
                                             ((GlassNavigationRailDefaults.Margin + GlassNavigationRailDefaults.ExpandedWidth).toPx() * railState.progress)
@@ -255,8 +251,6 @@ fun MainPage(
                                         )
                                         layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(inset, 0) }
                                     }
-                                    // The rail already absorbed the start-side cutout/nav-bar insets; the end
-                                    // side has no rail, so pad it here (and mark it consumed for descendants).
                                     .consumeWindowInsets(
                                         WindowInsets.displayCutout.union(WindowInsets.navigationBars)
                                             .only(WindowInsetsSides.Start),

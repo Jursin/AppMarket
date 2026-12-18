@@ -1,6 +1,5 @@
 ﻿package top.app.market.data.remote.xiaomi.platform
 
-/** Device fingerprint fields sourced from the platform; the rest of [top.app.market.domain.model.profile.MarketProfile] uses fixed defaults. */
 data class DeviceDefaults(
     val cpuArchitecture: String,
     val device: String,
@@ -15,7 +14,7 @@ data class DeviceDefaults(
     val miuiBigVersionName: String = "V816",
     val osBigVersionCode: String = "3",
     val osBigVersionName: String = "OS3.0",
-    /** `Build.ID`，用于拼 User-Agent 的 `Build/<id>`，必须与真机一致，否则系统应用更新拉不到。 */
+    /** `Build.ID`，用于拼 User-Agent 的 `Build/<id>`，必须与真机一致，否则系统应用更新拉不到 */
     val buildId: String = "BP2A.250605.031.A3",
     val co: String = "CN",
     val lo: String = "CN",
@@ -24,47 +23,33 @@ data class DeviceDefaults(
     val densityScaleFactor: String = "2.75",
     val hasGMSCore: String = "true",
     val supportedIslandVersion: String = "3",
-    /** com.miui.hybrid 版本号，未安装为空串。 */
+    /** com.miui.hybrid 版本号，未安装为空串 */
     val hybridFrameworkVersion: String = "",
-    /** 是否小米设备。 */
     val isXiaomi: Boolean = false,
-    /** 关键指纹字段是否齐全。 */
     val isComplete: Boolean = false,
-    /** 是否 OPPO、一加或 realme 设备。 */
     val isOppoFamily: Boolean = false,
-    /** OPPO 系设备请求所需的基础指纹字段是否齐全。 */
     val isOppoComplete: Boolean = false,
-    /** 是否 vivo 或 iQOO 设备。 */
     val isVivoFamily: Boolean = false,
-    /** vivo 请求所需的基础指纹字段是否齐全。 */
     val isVivoComplete: Boolean = false,
-    /** Whether this is a Samsung Galaxy device. */
     val isSamsungFamily: Boolean = false,
-    /** Samsung ODC's basic device fields are available. */
+    /** 三星 ODC 所需的基础设备字段是否齐备 */
     val isSamsungComplete: Boolean = false,
-    /** Whether this is an Honor device. */
     val isHonorFamily: Boolean = false,
-    /** Honor App Market's basic terminal fields are available. */
     val isHonorComplete: Boolean = false,
-    /** Whether this is a Huawei device. */
     val isHuaweiFamily: Boolean = false,
-    /** Huawei AppGallery's basic device fields are available. */
     val isHuaweiComplete: Boolean = false,
-    /** MagicOS version reported by Honor firmware, when available. */
+    /** 荣耀固件上报的 MagicOS 版本（可得时） */
     val magicVersion: String = "",
-    /** Marketing name reported by Honor firmware, when available. */
+    /** 荣耀固件上报的营销名称（可得时） */
     val honorMarketingName: String = "",
-    /** Honor terminal shape: 1 phone, 2 tablet, 3 foldable. */
     val honorTerminalType: String = "1",
-    /** App-scoped Android ID; blank on non-Android platforms. */
     val honorAndroidId: String = "",
-    /** Hardware identifiers remain blank when the platform API does not grant access. */
     val honorUdid: String = "",
     val honorOaid: String = "",
     val honorMagicSysVersion: String = "",
     val honorUserType: String = "-1",
     val honorDeviceMode: String = "2",
-    /** Honor wire value: 1 for the normal user, 2 for parallel space. */
+    /** 荣耀协议取值：1 普通用户、2 平行空间 */
     val honorIsParallelSpace: String = "1",
 )
 
@@ -93,7 +78,6 @@ internal fun isHonorFamilyDevice(manufacturer: String, brand: String): Boolean =
         .map { it.trim().lowercase() }
         .any { it == "honor" }
 
-/** Platform source for the market profile's device-backed defaults. */
 internal interface DeviceDefaultsDataSource {
     fun current(): DeviceDefaults
 }

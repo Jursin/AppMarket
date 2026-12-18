@@ -497,7 +497,6 @@ internal fun PromotionDetails(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            // 背景画在内容内以随 sheet 位移；zIndex 压到把手之下，drawBehind 向上延伸盖住把手区
             .zIndex(-1f)
             .drawBehind { drawPromotionBackground(background) }
             .animateContentSize(),
@@ -507,7 +506,6 @@ internal fun PromotionDetails(
                 .fillMaxWidth()
                 .verticalScroll(sheetScrollState),
         ) {
-            // 按背景图比例撑起 sheet 高度
             Spacer(
                 Modifier
                     .fillMaxWidth()
@@ -528,7 +526,6 @@ internal fun PromotionDetails(
                     .padding(top = 56.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // 叠图文字固定白色系，不随主题（特例）
                 if (promotion.title.isNotBlank()) {
                     Text(
                         text = promotion.title,

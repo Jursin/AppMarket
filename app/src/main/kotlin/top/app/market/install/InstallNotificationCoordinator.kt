@@ -25,8 +25,6 @@ import top.app.market.domain.repository.InstallerPreferencesRepository
 import top.app.market.platform.AppStrings
 import java.util.concurrent.ConcurrentHashMap
 
-// 安装通知的唯一出口。进程级单例、生命周期长于 InstallForegroundService，
-// 以便提交安装后才到达的终态（成功 / 失败）在后台仍能通知到用户。
 @SuppressLint("MissingPermission")
 internal class InstallNotificationCoordinator(
     private val context: Context,
@@ -172,7 +170,6 @@ internal class InstallNotificationCoordinator(
         return false
     }
 
-    /** 用户在系统确认页主动取消：抑制紧随其后的失败态通知。 */
     fun onUserAborted(packageName: String) {
         userAborted.add(packageName)
     }
@@ -185,7 +182,6 @@ internal class InstallNotificationCoordinator(
                 onPhaseTransition(packageName, state)
             }
         }
-        // 已从状态表消失且不再等待系统安装结果的条目直接清理
         tracked.entries.removeAll { [packageName, task] ->
             packageName !in states && task.phase !in PendingResultPhases
         }

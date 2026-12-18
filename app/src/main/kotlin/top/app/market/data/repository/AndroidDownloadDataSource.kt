@@ -115,7 +115,6 @@ internal class AndroidDownloadDataSource(
                 val taskKey = meta.taskKey
                 val existing = tasks.all().filter { it.request.packageName == meta.packageName }
                 if (existing.any { it.phase in ActivePhases }) return@withLock null
-                // 暂停/失败的同版本任务保留原 id，复用暂存数据实现断点续传；其余记录清掉
                 val resumable = existing.lastOrNull {
                     it.taskKey == taskKey && it.phase in ResumablePhases
                 }
@@ -325,8 +324,7 @@ internal class AndroidDownloadDataSource(
         restored.await()
         val record = tasks.get(taskId) ?: return
         if (status == PackageInstaller.STATUS_SUCCESS) {
-            // Normally PACKAGE_ADDED/REPLACED wins. This is a safety net for ROMs that suppress
-            // package broadcasts: preserve the same cache-first ordering before completing.
+            // 通常以 PACKAGE_ADDED/REPLACED 为准；对压制包广播的 ROM，用此处兜底，完成前保持同样的缓存优先顺序
             if (packageChanges.onPackageChanged(record.request.packageName, installed = true)) {
                 onPackageChanged(record.request.packageName)
             }
@@ -367,12 +365,10 @@ internal class AndroidDownloadDataSource(
             staging.clear(record.id)
             removePublishedState(record)
         }
-        // This broadcast is the authoritative signal that PackageManager now sees the package.
-        // Emit it even when the install-result callback already removed our task record.
+        // 该广播是 PackageManager 已识别此包的权威信号，即使安装结果回调已移除任务记录也要发射
         mutableInstalledPackages.emit(packageName)
     }
 
-    /** commit 后主动确认：STATUS 回调与 PACKAGE_ADDED 广播都可能被 ROM 压制，丢一次就永远卡 INSTALLING。 */
     private suspend fun confirmInstall(taskId: String, effectiveMode: InstallerMode? = null) {
         val record = tasks.get(taskId) ?: return
         if (record.phase !in PendingResultPhases) return
@@ -406,7 +402,7 @@ internal class AndroidDownloadDataSource(
     private suspend fun installApplied(packageName: String): Boolean =
         runCatching { packages.freshInstalledVersionCode(packageName) }.getOrNull() != null
 
-    /** 无回执的 INSTALLING / AWAITING_USER_ACTION 收敛回可操作相位：有本地包退回 DOWNLOADED，否则判失败。 */
+    /** 无回执的 INSTALLING / AWAITING_USER_ACTION 收敛回可操作相位：有本地包退回 DOWNLOADED，否则判失败 */
     private suspend fun timeOutInstall(taskId: String, message: String) {
         val record = tasks.get(taskId) ?: return
         if (record.phase !in PendingResultPhases) return
@@ -430,7 +426,6 @@ internal class AndroidDownloadDataSource(
             }
 
             is InstallEvent.Progress -> {
-                // 本地保存包重装直接进安装态，写入会话的拷贝进度不展示
                 if (original.request.artifacts.all { it.source is InstallSource.Local }) return
                 val percent = if (event.total > 0L) {
                     ((event.completed * 100L) / event.total).coerceIn(0L, 100L).toInt()
@@ -636,7 +631,7 @@ saveToDownloads = preferences.mode() == InstallerMode.THIRD_PARTY && preferences
         )
     }
 
-    /** 基于相邻进度采样的字节增量与真实时间差估算瞬时速度，EMA 平滑后作为 B/s 上报。 */
+    /** 基于相邻进度采样的字节增量与真实时间差估算瞬时速度，EMA 平滑后作为 B/s 上报 */
     private fun computeSpeed(taskId: String, completed: Long): Long? {
         val now = System.currentTimeMillis()
         val previous = speedSamples[taskId]
@@ -688,7 +683,6 @@ saveToDownloads = preferences.mode() == InstallerMode.THIRD_PARTY && preferences
             } else {
                 original
             }
-            // 长期无进展说明回执已丢；留着会拦下用户的所有后续操作
             if (record.phase in PendingResultPhases &&
                 System.currentTimeMillis() - record.modifiedAt > STALE_INSTALL_AGE_MS
             ) {

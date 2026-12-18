@@ -41,8 +41,8 @@ import top.app.market.data.remote.xiaomi.XiaomiApi
 import top.app.market.data.remote.xiaomi.XiaomiClient
 import top.app.market.data.remote.xiaomi.XiaomiHttpClient
 import top.app.market.data.repository.AnonymousAccountRepositoryImpl
-import top.app.market.data.repository.AppchinaRepositoryImpl
 import top.app.market.data.repository.AppUpdateRepositoryImpl
+import top.app.market.data.repository.AppchinaRepositoryImpl
 import top.app.market.data.repository.Box7723RepositoryImpl
 import top.app.market.data.repository.CoolApkRepositoryImpl
 import top.app.market.data.repository.FDroidRepositoryImpl
@@ -65,8 +65,8 @@ import top.app.market.data.store.ThemePreferencesRepositoryImpl
 import top.app.market.data.store.UpdateHistoryRepositoryImpl
 import top.app.market.data.store.UpdatePreferencesRepositoryImpl
 import top.app.market.domain.repository.AccountRepository
-import top.app.market.domain.repository.AppchinaRepository
 import top.app.market.domain.repository.AppUpdateRepository
+import top.app.market.domain.repository.AppchinaRepository
 import top.app.market.domain.repository.Box7723Repository
 import top.app.market.domain.repository.CoolApkRepository
 import top.app.market.domain.repository.DownloadRepository
@@ -179,6 +179,5 @@ private val commonDataModule = module {
 }
 
 
-/** Complete data graph loaded by an application composition root. */
 val dataModules: List<Module>
     get() = listOf(commonDataModule, platformDataModule)

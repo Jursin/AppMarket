@@ -7,7 +7,6 @@ import top.app.market.domain.model.profile.ProfileSource
 import top.app.market.domain.model.profile.ProfileTemplate
 import top.app.market.domain.model.profile.SamsungRequestContext
 
-/** Persistent device profile used by market requests. */
 interface ProfileRepository {
     suspend fun load(appSource: AppSource = AppSource.XIAOMI): MarketProfile
     suspend fun save(profile: MarketProfile)

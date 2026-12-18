@@ -41,7 +41,7 @@ internal class HonorRepositoryImpl(
         }
     }
 
-    override suspend fun appDetail(appId: Long, packageName: String): AppDetail =
+    override suspend fun appDetail(packageName: String): AppDetail =
         withContext(Dispatchers.Default) {
             val installed = runCatching { installedPackages.installedPackage(packageName) }.getOrNull()
             val prepared = installed?.withBaseSha256()
@@ -86,8 +86,7 @@ internal class HonorRepositoryImpl(
             item.versionCode > 0L && item.packageName.isNotBlank() &&
                     (!item.isSystemApp || item.packageName.lowercase() in config.systemPolicies)
         }
-        // identifier is only needed when resolving the downloadable delta. An empty identity is
-        // sufficient for update discovery and avoids hashing all eligible base APKs up front.
+        // 只有解析可下载增量时才需要身份；空身份足以发现更新，避免预先对所有候选 base APK 求哈希
         val prepared = eligible.withoutOldApkHashes()
         val silentRecords = prepared.chunked(config.maxBatchSize).flatMap { batch ->
             runCatching { api.silentUpdates(batch, config.systemPolicies) }.getOrDefault(emptyList())

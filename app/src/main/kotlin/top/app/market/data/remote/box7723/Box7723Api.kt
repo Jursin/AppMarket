@@ -56,9 +56,6 @@ internal class Box7723Api(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /**
-     * 搜索 7723 应用/游戏（严格过滤掉 UP 资源）。
-     */
     suspend fun search(keyword: String, page: Int = 0): SearchPage {
         val query = keyword.trim()
         if (query.isBlank()) return SearchPage(items = emptyList(), hasMore = false)
@@ -87,7 +84,6 @@ internal class Box7723Api(
             val obj = elem.jsonObject
             val detailUrl = obj["detail_url"]?.jsonPrimitive?.contentOrNull.orEmpty()
 
-            // 严格排除 UP 资源：UP 资源为 /ups/{id}，官方应用为 /apps/{id}
             if (detailUrl.contains("/ups/")) {
                 continue
             }
@@ -126,9 +122,6 @@ internal class Box7723Api(
         )
     }
 
-    /**
-     * 获取应用详情，解析包名、版本、截圖、描述等。
-     */
     suspend fun appDetail(appId: Long): AppDetail {
         val url = "${config.detailBaseUrl}/apps/$appId"
         val response = client.get(url) {
@@ -141,7 +134,6 @@ internal class Box7723Api(
 
         val html = response.bodyAsText()
 
-        // 提取 key-value 属性
         val properties = mutableMapOf<String, String>()
         for (match in ItemPairPattern.findAll(html)) {
             val key = match.groupValues[1].cleanHtmlText()
@@ -209,9 +201,6 @@ internal class Box7723Api(
         )
     }
 
-    /**
-     * 获取 7723 官方直链下载元数据。
-     */
     suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta {
         val formUrl = "${config.searchBaseUrl}/game/down"
         val response = client.post(formUrl) {

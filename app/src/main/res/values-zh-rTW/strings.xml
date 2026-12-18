@@ -143,8 +143,6 @@
     <string name="theme_enable_blur_summary">為應用程式啟用模糊效果</string>
     <string name="theme_predictive_back">預測性返回動畫</string>
     <string name="theme_predictive_back_summary">返回滑動前提前預覽即將跳轉至的畫面</string>
-    <string name="theme_page_scale">介面縮放</string>
-    <string name="theme_page_scale_range">80% - 110%</string>
     <string name="language">語言</string>
     <string name="language_system">跟隨系統</string>
     <string name="language_zh_tw">繁體中文（台灣）</string>
@@ -263,11 +261,8 @@
     <string name="installer_attribution_custom_hint">例如 com.android.vending</string>
     <string name="installer_fallback">權限不可用時自動切換</string>
     <string name="installer_fallback_none">關閉</string>
-    <string name="installer_fallback_none_summary">Shizuku 或 Dhizuku 未連線，或 Root 權限撤銷時直接提示失敗</string>
     <string name="installer_fallback_standard">系統安裝器</string>
-    <string name="installer_fallback_standard_summary">Shizuku 或 Dhizuku 未連線，或 Root 權限撤銷時自動使用系統安裝器</string>
     <string name="installer_fallback_third_party">指定應用安裝器</string>
-    <string name="installer_fallback_third_party_summary">Shizuku 或 Dhizuku 未連線，或 Root 權限撤銷時自動呼叫 %1$s 安裝</string>
     <string name="installer_fallback_third_party_pick_title">回退應用安裝器</string>
     <string name="installer_fallback_third_party_pick_hint">選擇一個用於自動回退的安裝器應用</string>
     <string name="install_permission_title">需要安裝權限</string>
@@ -499,7 +494,6 @@
     <string name="err_history_failed">歷史記錄請求失敗</string>
     <string name="err_search_failed">搜尋失敗</string>
     <string name="template_name">範本%1$d</string>
-    <string name="times_installed">%1$s次安裝</string>
     <string name="count_wan_scale">10000</string>
     <string name="count_wan_suffix">萬</string>
     <string name="count_yi_scale">100000000</string>

@@ -74,10 +74,7 @@ internal class HonorApi(
         )
     }
 
-    /**
-     * 官方客户端进入搜索页时先调用 activation，再使用同一设备会话发搜索请求。直接跳过这个步骤
-     * 会触发 search 专属风控（6001），即使签名和搜索参数本身都正确。
-     */
+    /** 搜索前须先 activation 并在同一会话发请求，跳过会触发风控 6001（签名正确也无用） */
     private suspend fun prepareSearchSession(profile: MarketProfile): Int = searchSessionMutex.withLock {
         if (!searchActivated) {
             protocol.post(
@@ -537,7 +534,7 @@ internal class HonorApi(
         if (!isSfPatch) return null
         val url = resolveDownloadUrl(metaPath, direct, record.packageName, patchSize, purpose)
         if (url.isBlank()) return null
-        // Honor diffx is an SFPat21 container handled by AppMarket's existing HDiffCore path.
+        // 荣耀 diffx 是 SFPat21 容器，走本应用已有的 HDiffCore 管线
         return DownloadPatch(
             url = url,
             size = patchSize,
@@ -663,7 +660,7 @@ internal fun exactHonorAssociationApps(root: JsonObject, keyword: String): List<
 
 private fun String.validSha256OrEmpty(): String = trim().lowercase().takeIf(String::isHonorSha256).orEmpty()
 
-/** Exact GetApkDetailReq wire names used by the official client. */
+/** 官方客户端使用的 GetApkDetailReq 字段名（原样对齐） */
 internal fun honorDetailPayload(
     packageName: String,
     installed: InstalledPackage?,

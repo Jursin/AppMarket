@@ -16,7 +16,6 @@ import top.app.market.R
 import top.app.market.data.install.HyperOsFocusCapability.FocusMode
 import kotlin.math.roundToInt
 
-// 超级岛载荷：param_v2 JSON 与 miui.focus.pics 图片表分开写入通知 extras
 internal object MiIslandExtras {
 
     enum class Kind { DOWNLOADING, PAUSED, INSTALLING, SUCCESS, FAILED }
@@ -53,7 +52,6 @@ internal object MiIslandExtras {
         return Bundle().apply { putBundle("miui.focus.pics", pics) }
     }
 
-    // 岛浮起开关：JSON 之外系统还会读这三个 extras，缺失时更新可能被当成首次浮起
     fun islandExtras(alert: Boolean): Bundle = Bundle().apply {
         putBoolean("miui.island.firstFloat", alert)
         putBoolean("miui.enableFloat", alert)

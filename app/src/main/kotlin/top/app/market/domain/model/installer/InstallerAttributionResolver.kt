@@ -12,9 +12,6 @@ object StorePackageNames {
     const val SAMSUNG = "com.sec.android.app.samsungapps"
     const val TENCENT = "com.tencent.android.qqdownloader"
 
-    /**
-     * 根据应用来源推断对应的官方商店包名。
-     */
     fun fromAppSource(source: AppSource?): String = when (source) {
         AppSource.XIAOMI -> XIAOMI
         AppSource.VIVO -> VIVO

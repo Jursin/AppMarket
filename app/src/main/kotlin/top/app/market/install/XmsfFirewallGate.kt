@@ -16,8 +16,7 @@ import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuBinderWrapper
 import kotlin.time.Duration.Companion.milliseconds
 
-// 发通知的瞬间用 Shizuku 改防火墙规则临时断 xmsf 网，绕过其云端白名单校验，随后立即恢复。
-// deny 是 system_server 里的持久状态，进程若在恢复前被杀会一直断到重启，故落标记供启动时补救。
+// 发通知的瞬间用 Shizuku 改防火墙规则临时断 xmsf 网，绕过其云端白名单校验，随后立即恢复
 internal class XmsfFirewallGate(private val context: Context) {
 
     private val mutex = Mutex()
@@ -34,7 +33,7 @@ internal class XmsfFirewallGate(private val context: Context) {
                     Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
                 }.getOrDefault(false)
 
-    /** 启动时调用：上次运行若未能恢复规则，这里补上。恢复失败保留标记，下次启动继续重试。 */
+    /** 启动时调用：上次运行若未能恢复规则，这里补上。恢复失败保留标记，下次启动继续重试 */
     suspend fun sweepLeakedRule() {
         val leakedUid = marker.getInt(MARKER_UID, NO_UID).takeIf { it != NO_UID } ?: return
         if (!available()) {

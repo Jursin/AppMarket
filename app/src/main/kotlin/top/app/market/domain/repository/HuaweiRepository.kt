@@ -6,7 +6,6 @@ import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 
-/** Huawei AppGallery anonymous source: search, detail, package delivery, updates and recommendations. */
 interface HuaweiRepository {
     suspend fun search(keyword: String, page: Int = 0): SearchPage
     suspend fun rankedApps(games: Boolean, page: Int = 0): SearchPage

@@ -1,13 +1,11 @@
 package top.app.market.platform
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import java.util.Locale
 
-/**
- * 让无 Context 的数据层代码也能取到本地化字符串。
- * 基于 Locale.getDefault() 构建 configuration context，跟随应用内语言切换。
- */
+@SuppressLint("StaticFieldLeak")
 object AppStrings {
     private var appContext: Context? = null
     private var cachedLocale: Locale? = null

@@ -5,17 +5,13 @@ import io.ktor.http.decodeURLQueryComponent
 import top.app.market.data.platform.md5
 import top.app.market.data.platform.sha1
 import top.app.market.data.platform.sha256
+import top.app.market.data.platform.toHex
 import top.app.market.data.remote.xiaomi.epochMillis
 import top.app.market.domain.model.profile.DefaultOppoRequestContext
 import top.app.market.domain.model.profile.MarketProfile
 import top.app.market.domain.model.profile.OppoRequestContext
 
-/**
- * Header signer for the HeyTap store protocol.
- *
- * The native OcsTool shipped by the official client uses two fixed key fragments. Both the `sign`
- * and `sg` formulas are reproduced here, without copying an account token from a captured request.
- */
+/** 欢太请求头签名器：复刻官方 OcsTool 的 sign/sg 公式（两段固定密钥），不复用抓包 token */
 internal object OppoSigner {
     const val ACCEPT = "application/x2-protostuff; charset=UTF-8"
     private const val OAK = "cdb09c43063ea6bb"
@@ -36,9 +32,7 @@ internal object OppoSigner {
     ): Headers {
         val timestamp = epochMillis()
         val parsed = Url(url)
-        // java.net.URI.getPath()/getQuery(), used by the official client, return decoded values.
-        // Signing Ktor's encoded query works for ASCII requests but fails as soon as a keyword or
-        // a JSON tracking parameter contains percent escapes.
+        // 对齐官方客户端 java.net.URI.getPath()/getQuery() 的解码结果；对含百分号转义的关键词或 JSON 参数签名才不会出错
         val path = parsed.encodedPath.decodeURLQueryComponent(plusIsSpace = false)
         val query = parsed.encodedQuery.decodeURLQueryComponent(plusIsSpace = false)
         val openId = openId(profile)
@@ -46,9 +40,7 @@ internal object OppoSigner {
         val signInput = material.ocs + timestamp + openId + path + query
         val sign = sign(signInput)
         val encodedPathQuery = formUrlEncode(path + query)
-        // OcsTool.Ϳ passes the already calculated `sign` as d()'s second argument. d() then
-        // selects one of five fixed tables using an MD5 checksum and chooses MD5/SHA1 for the
-        // final digest. This is the exact native flow; no captured request token is involved.
+        // OcsTool 把算好的 sign 作为 d() 的第二个参数；d() 用 MD5 校验和选五张固定表之一，并选 MD5/SHA1 作最终摘要。此处复刻该原生流程，不涉及抓包 token
         val sgInput = (encodedPathQuery + ACCEPT + method.lowercase() + openId + timestamp).lowercase()
         val sg = secondarySign(sgInput, sign)
         val values = linkedMapOf(
@@ -80,7 +72,7 @@ internal object OppoSigner {
         val ocs: String,
     )
 
-    /** Mirrors t.ԩ() in the official client. Values are URL-encoded before being sent as headers. */
+    /** 对应官方客户端的 t.ԩ()：值作为请求头发送前先 URL 编码 */
     private fun profileMaterial(profile: MarketProfile): ProfileMaterial {
         val brand = brand(profile)
         val model = profile.model.ifBlank { "OPPO" }
@@ -110,11 +102,7 @@ internal object OppoSigner {
         else -> "oppo"
     }
 
-    /**
-     * The official client sends OpenIdHelper.buildOpenId(): /GUID/OUID/DUID. AppMarket cannot
-     * access OPPO's privileged StdID service, so it derives three stable app-scoped identifiers
-     * from the profile's persisted instance ID instead of reusing a captured or fixed identifier.
-     */
+    /** 官方客户端发送 OpenIdHelper.buildOpenId()：/GUID/OUID/DUID；本应用无法访问 OPPO 特权 StdID 服务，改为从持久化的 instanceId 派生三个应用内稳定标识 */
     internal fun openId(profile: MarketProfile): String {
         val seed = profile.instanceId.trim().ifBlank {
             listOf(
@@ -128,9 +116,9 @@ internal object OppoSigner {
             ).joinToString("\u0000")
         }
 
-        fun derive(kind: String): String = hex(
-            sha256("AppMarket/oppo-open-id/v1/$kind\u0000$seed".encodeToByteArray())
-        ).lowercase()
+        fun derive(kind: String): String = sha256(
+            "AppMarket/oppo-open-id/v1/$kind\u0000$seed".encodeToByteArray()
+        ).toHex().lowercase()
         return "/${derive("guid")}/${derive("ouid")}/${derive("duid")}"
     }
 
@@ -155,10 +143,9 @@ internal object OppoSigner {
         } else {
             sha1(secondWithLength.encodeToByteArray())
         }
-        return hex(digest)
+        return digest.toHex()
     }
 
-    /** java.net.URLEncoder.encode(value, "UTF-8") as used by OcsTool. */
     private fun formUrlEncode(value: String): String {
         val out = StringBuilder(value.length)
         value.encodeToByteArray().forEach { byte ->
@@ -182,11 +169,7 @@ internal object OppoSigner {
     private fun key2Bytes(): ByteArray =
         (OAK + SECOND_KEY.substring(18, 34) + SECOND_KEY.substring(2, 18)).encodeToByteArray()
 
-    private fun md5Hex(bytes: ByteArray): String = hex(md5(bytes))
-
-    private fun hex(bytes: ByteArray): String = bytes.joinToString("") { byte ->
-        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-    }
+    private fun md5Hex(bytes: ByteArray): String = md5(bytes).toHex()
 
     private val SECONDARY_KEYS = arrayOf(
         "cab2f5d94d4eea71",

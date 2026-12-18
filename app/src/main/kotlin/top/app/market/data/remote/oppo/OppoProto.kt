@@ -1,7 +1,6 @@
 ﻿package top.app.market.data.remote.oppo
 
 
-/** A small protobuf/protostuff reader. OPPO's store payloads use the protobuf wire format. */
 @Suppress("ArrayInDataClass")
 internal data class OppoProtoField(
     val number: Int,
@@ -68,7 +67,6 @@ internal fun parseOppoProto(bytes: ByteArray): OppoProtoMessage {
     return OppoProtoMessage(fields)
 }
 
-/** OPPO「分类」页的大类。 */
 internal data class OppoCategory(val id: Long, val name: String)
 
 internal data class OppoResource(
@@ -100,7 +98,6 @@ internal data class OppoResource(
     val isAd: Boolean,
 )
 
-/** UpgradeDtoV2 field 109 / AppPatchDto. */
 internal data class OppoPatch(
     val size: Long,
     val url: String,
@@ -108,7 +105,6 @@ internal data class OppoPatch(
     val obitVersion: Int,
 )
 
-/** DownloadFileWrapDto / DownloadFileInfoDto returned by the global v2 download endpoint. */
 internal data class OppoDownloadFile(
     val id: String,
     val splitName: String,
@@ -150,8 +146,7 @@ internal fun parseOppoDownloadFileWrap(bytes: ByteArray): OppoDownloadFileWrap {
             headerMd5 = file.string(6),
             cdnUrl = file.string(7),
             fallbackUrl = file.string(8),
-            // nSize is the long-size field used by the current client. Field 9 is retained for
-            // compatibility with older responses where APK sizes were encoded as an int.
+            // nSize 是当前客户端用的长整型大小字段，字段 9 仅供兼容旧响应（当时用 int 编码 APK 大小）
             size = file.long(10).takeIf { it > 0L } ?: file.long(9),
             essential = file.long(11) != 0L,
         )
@@ -164,10 +159,7 @@ internal fun parseOppoDownloadFileWrap(bytes: ByteArray): OppoDownloadFileWrap {
     )
 }
 
-/**
- * ResourceDto is the common superclass of OPPO search, detail and update result messages.
- * Searching recursively is intentional: the enclosing response type differs between endpoints.
- */
+/** ResourceDto 是 OPPO 搜索、详情、更新结果的公共父类。递归搜索是有意的：各接口外层响应类型不同 */
 internal fun parseOppoResources(bytes: ByteArray): List<OppoResource> {
     val result = ArrayList<OppoResource>()
     val seen = HashSet<String>()
@@ -226,8 +218,7 @@ internal fun parseOppoResources(bytes: ByteArray): List<OppoResource> {
                         message.long(23) > 0L ||
                         url.contains("ref=com.ad.", ignoreCase = true),
             )
-            // Keep an advertised and an organic copy separate. The repository filters ads first,
-            // then deduplicates, so removing a promoted placement does not also erase its organic row.
+            // 推广位与自然结果分开保留：仓库先过滤广告再去重，去掉推广位不会连带删掉自然结果
             val key = "${resource.appId}:${resource.versionId}:${resource.packageName}:${resource.versionCode}:${resource.isAd}"
             if (seen.add(key) && resource.appId > 0L && resource.versionCode > 0L) result += resource
         }
@@ -235,8 +226,7 @@ internal fun parseOppoResources(bytes: ByteArray): List<OppoResource> {
             .filter { it.wireType == 2 && it.raw != null }
             .mapNotNull { field ->
                 val child = field.raw?.let(::parseOppoProto) ?: return@mapNotNull null
-                // Class metadata and arbitrary JSON/string fields are not useful messages. A child
-                // with at least one legal field is still traversed; malformed bytes yield an empty node.
+                // 类元数据与任意 JSON / 字符串字段不承载有效消息；含至少一个合法字段的子节点仍会遍历，畸形字节得到空节点
                 child.takeIf { it.fields.isNotEmpty() }
             }
             .forEach { visit(it, promoted) }
@@ -246,14 +236,13 @@ internal fun parseOppoResources(bytes: ByteArray): List<OppoResource> {
     return result
 }
 
-/** Keeps OPPO's server order within each relevance bucket, but never buries an exact app match. */
+/** 保持 OPPO 服务端在各相关度档位内的顺序，但不埋没精确匹配的应用 */
 internal fun prioritizeOppoSearchResults(resources: List<OppoResource>, keyword: String): List<OppoResource> {
     val query = keyword.trim()
     if (query.isEmpty()) return resources
     return resources.sortedBy { it.oppoSearchRelevance(query) }
 }
 
-/** OPPO caps dlCount for very popular apps; dlDesc retains values such as "58.8 亿次安装". */
 internal fun OppoResource.resolvedDownloadCount(): Long =
     maxOf(downloadCount, parseOppoCount(downloadCountDescription))
 
@@ -273,7 +262,6 @@ internal fun parseOppoCount(raw: String): Long {
 
 private fun OppoProtoField.imageUrl(): String? = raw?.decodeToString()?.takeIf(::isOppoImageUrl)
 
-/** BaseDetailDto v4 stores ScreenshotDto(width, height, url) inside field 107's list wrapper. */
 private fun OppoProtoField.nestedHttpUrls(depth: Int = 0): List<String> {
     val bytes = raw ?: return emptyList()
     val direct = bytes.decodeToString().takeIf(::isOppoHttpUrl)

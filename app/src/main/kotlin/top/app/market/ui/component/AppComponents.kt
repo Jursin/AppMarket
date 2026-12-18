@@ -168,8 +168,7 @@ fun AppIcon(
 
 @Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
-    // Default fills width only (wrap height); pass Modifier.fillParentMaxSize() from a LazyColumn
-    // item to truly center the spinner in the viewport instead of pinning it to the top.
+    // 默认只填宽（高度 wrap）；要在 LazyColumn 条目中真正居中，需从外部传 Modifier.fillParentMaxSize()
     Box(modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
         InfiniteProgressIndicator()
     }
@@ -383,7 +382,6 @@ fun AppRow(
     }
 }
 
-/** Small muted tag shown after the app name for search-result markers (promoted / quick app). */
 @Composable
 private fun SearchTag(text: String, modifier: Modifier = Modifier) {
     Text(

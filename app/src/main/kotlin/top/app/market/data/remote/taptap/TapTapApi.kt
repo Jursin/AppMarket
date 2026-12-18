@@ -154,7 +154,7 @@ internal class TapTapApi(
         }
         val operation = AppStrings.get(R.string.op_taptap_comments)
         if (!response.status.isSuccess() && page > 0) {
-            // 超出末页时返回 400，视为没有更多。
+            // 超出末页时返回 400，视为没有更多
             return AppComments(emptyList(), 0L, hasMore = false)
         }
         requireSuccess(response, operation)
@@ -207,7 +207,7 @@ internal class TapTapApi(
             .mapNotNull { (it as? JsonObject)?.let(::parseApp) }
     }
 
-    /** 官方游戏榜单（热门 / 新品 / 热卖）；未上线条目没有包名，由解析阶段丢弃。 */
+    /** 官方游戏榜单（热门 / 新品 / 热卖）；未上线条目没有包名，由解析阶段丢弃 */
     suspend fun ranking(type: String, page: Int, pageSize: Int): Pair<List<TapTapRecommendationRecord>, Boolean> {
         val normalizedSize = pageSize.coerceAtLeast(1)
         val values = linkedMapOf(
@@ -279,7 +279,6 @@ internal class TapTapApi(
                 "id" to apkId.toString(),
                 "screen_densities" to "xxhdpi",
             ).apply {
-                // 不声明专有 TapPatch SDK：请求 Jojo 格式，由本项目的 Kotlin 引擎合并。
                 if (apkHash.matches(Regex("[a-fA-F0-9]{32}"))) put("apk_hash", apkHash.lowercase())
             },
             operation = AppStrings.get(R.string.op_taptap_apk_info),
@@ -321,7 +320,7 @@ internal class TapTapApi(
             requireSuccess(this, operation)
             throw MarketException(AppStrings.get(R.string.err_taptap_invalid_data, operation))
         }
-        if (root.bool("success") != true) {
+        if (root.bool() != true) {
             val error = root.obj("data")?.string("error_description")
                 .orEmpty()
                 .ifBlank { root.obj("data")?.string("msg").orEmpty() }
@@ -356,7 +355,7 @@ internal class TapTapApi(
             apkSize = apk?.long("size") ?: 0L,
             apkId = download?.long("apk_id") ?: 0L,
             md5 = apk?.string("md5").orEmpty().lowercase(),
-            rating = stats?.obj("rating")?.double("score") ?: 0.0,
+            rating = stats?.obj("rating")?.double() ?: 0.0,
             changeLog = plainText(app.obj("whatsnew")?.string("text")),
             description = plainText(app.obj("description")?.string("text")),
             category = app.array("tags").orEmpty()
@@ -397,7 +396,7 @@ internal fun parseTapTapComments(root: JsonObject): AppComments {
             userName = user?.string("name")
                 ?.takeIf(String::isNotBlank) ?: AppStrings.get(R.string.comment_default_user_taptap),
             content = content,
-            score = review.double("score").coerceIn(0.0, 5.0),
+            score = review.double().coerceIn(0.0, 5.0),
             avatar = user?.urlString("avatar").orEmpty()
                 .ifBlank { user?.urlString("medium_avatar").orEmpty() },
             date = formatEpochDate(timestamp),
@@ -407,7 +406,6 @@ internal fun parseTapTapComments(root: JsonObject): AppComments {
         )
     }
     val total = data.long("total").takeIf { it > 0L } ?: items.size.toLong()
-    // TapTap 的 total 恒为 0，用 next_page 判断是否还有下一页。
     val hasMore = list.isNotEmpty() && data.string("next_page").isNotBlank()
     return AppComments(items = items, totalCount = total, hasMore = hasMore)
 }
@@ -434,7 +432,7 @@ internal fun parseTapTapRecommendations(root: JsonObject): TapTapRecommendationP
             packageName = packageName,
             displayName = app.string("title").ifBlank { packageName },
             icon = app.obj("icon")?.string("url").orEmpty(),
-            rating = app.double("score"),
+            rating = app.double(),
             category = app.array("tags").orEmpty()
                 .mapNotNull { (it as? JsonObject)?.string("value")?.takeIf(String::isNotBlank) }
                 .joinToString(" / "),
@@ -468,8 +466,8 @@ private fun JsonObject.obj(name: String): JsonObject? = this[name] as? JsonObjec
 private fun JsonObject.array(name: String): JsonArray? = this[name] as? JsonArray
 private fun JsonObject.string(name: String): String = primitive(name)?.contentOrNull.orEmpty()
 private fun JsonObject.long(name: String): Long = primitive(name)?.longOrNull ?: 0L
-private fun JsonObject.double(name: String): Double = primitive(name)?.doubleOrNull ?: 0.0
-private fun JsonObject.bool(name: String): Boolean? = primitive(name)?.booleanOrNull
+private fun JsonObject.double(): Double = primitive("score")?.doubleOrNull ?: 0.0
+private fun JsonObject.bool(): Boolean? = primitive("success")?.booleanOrNull
 private fun JsonObject.primitive(name: String) = this[name]?.let {
     runCatching { it.jsonPrimitive }.getOrNull()
 }
@@ -485,7 +483,7 @@ private fun JsonObject.urlString(name: String): String {
     }
 }
 
-/** 只接受已协商且比全量更小的 Jojo 补丁；未知格式保留全量下载。 */
+/** 仅接受已协商且小于全量的 Jojo 补丁，未知格式仍走全量下载 */
 internal fun parseTapTapPatch(patch: JsonObject?, apkHash: String, fullSize: Long): DownloadPatch? {
     if (patch == null || !apkHash.matches(Regex("[a-fA-F0-9]{32}"))) return null
     if (!patch.string("hash_v2").equals(apkHash, ignoreCase = true)) return null

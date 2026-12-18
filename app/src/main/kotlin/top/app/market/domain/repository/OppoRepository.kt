@@ -6,7 +6,7 @@ import top.app.market.domain.model.market.CategoryOption
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 
-/** OPPO/HeyTap store operations. Kept separate so the common source gateway can provide fallbacks. */
+/** OPPO / 欢太商店操作，独立成层以便公共来源网关提供回退 */
 interface OppoRepository {
     suspend fun search(keyword: String, page: Int = 0): SearchPage
 

@@ -49,7 +49,7 @@ internal class Game4399Api(private val client: HttpClient) {
     suspend fun search(keyword: String, page: Int): SearchPage {
         val query = keyword.trim()
         if (query.isEmpty() || page < 0) return SearchPage(emptyList(), false)
-        // 移动站只给游戏 ID。lastId 是下一页的页号，传 page 会重复返回首页。
+        // 移动站只给游戏 ID。lastId 是下一页的页号，传 page 会重复返回首页
         val result = client.get("$MobileSite/ajax/search-index.html") {
             parameter("key", query)
             parameter("lastId", page + 1)
@@ -87,7 +87,6 @@ internal class Game4399Api(private val client: HttpClient) {
     }
 
     suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta {
-        // 搜索项无真实包名，详情 CDN 地址有时效，每次按游戏 ID 解析最新包。
         val game = fetchGame(app.appId, app.packageName)
         val part = resolveDownload(game) ?: throw MarketException(AppStrings.get(R.string.err_4399_website_only))
         return DownloadMeta(
@@ -127,7 +126,7 @@ internal class Game4399Api(private val client: HttpClient) {
             pkg.isBlank() || pkg.startsWith("4399.init.game.") || game.number("has_ppk") != 0L
         ) return null
 
-        // 盒子渠道包仅在版本与实际大小一致时采用，且不混用 MD5。
+        // 盒子渠道包仅在版本与实际大小一致时采用，且不混用 MD5
         val box = game.number("id") == 33385L && pkg == "com.m4399.gamecenter"
         return try {
             withTimeoutOrNull(5_000L.milliseconds) {
@@ -144,12 +143,11 @@ internal class Game4399Api(private val client: HttpClient) {
                 DownloadPart(name = "", type = "base", url = url, size = size, hash = hash)
             }
         } catch (_: IOException) {
-            // CDN 访问失败不影响详情浏览。
             null
         }
     }
 
-    // 部分 CDN 仅盒内可用，读前 4 字节校验 APK 头。
+    // 部分 CDN 仅盒内可用，读前 4 字节校验 APK 头
     private suspend fun isPublicApk(url: String, size: Long): Boolean = client.prepareGet(url) {
         expectSuccess = false
         header(HttpHeaders.Range, "bytes=0-3")
@@ -271,7 +269,7 @@ internal fun parse4399Comments(text: String, pageNumber: Int = 1): AppComments {
             score = (block.jsField("star").toDoubleOrNull() ?: 0.0).coerceIn(0.0, 5.0),
             avatar = avatar,
             date = formatEpochDate(timeu).ifBlank { block.jsField("time") },
-            // 'good' 是当前用户是否已赞（未登录恒为 0），'good_num' 才是点赞数。
+            // 'good' 是当前用户是否已赞（未登录恒为 0），'good_num' 才是点赞数
             likeCount = block.jsField("good_num").toLongOrNull() ?: 0L,
             versionName = version,
         )

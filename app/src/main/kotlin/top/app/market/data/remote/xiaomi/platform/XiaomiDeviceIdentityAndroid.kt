@@ -34,7 +34,7 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
             context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
         }.getOrDefault(System.currentTimeMillis())
     }
-    private val cachedXmsfVersion: String by lazy { packageVersionCode(context, "com.xiaomi.xmsf") }
+    private val cachedXmsfVersion: String by lazy { packageVersionCode(context) }
 
     private class CachedIdentity(val value: XiaomiDeviceIdentity, val expiresAt: Long)
 
@@ -43,7 +43,7 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
     @Volatile
     private var cachedIdentity: CachedIdentity? = null
 
-    /** 重建身份要绑 binder 服务并等签名回调（可达数十秒），故内存缓存 + 单飞。 */
+    /** 重建身份要绑 binder 服务并等签名回调（可达数十秒），故内存缓存 + 单飞 */
     override suspend fun identity(): XiaomiDeviceIdentity {
         fresh()?.let { return it.withCurrentServerDctx() }
         return identityMutex.withLock {
@@ -86,7 +86,7 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
         return realOaId(context).ifBlank { stableOaId(fallbackOaIdSeed()) }.also { oaIdCache = it }
     }
 
-    // 小米内置 com.android.id.impl.IdProviderImpl，反射直取真实 OAID；非小米设备无此类，走随机种子兜底。
+    // 小米内置 com.android.id.impl.IdProviderImpl，反射直取真实 OAID；非小米设备无此类，走随机种子兜底
     @SuppressLint("PrivateApi")
     private fun realOaId(context: Context): String =
         runCatching {
@@ -95,7 +95,7 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
             clazz.getMethod("getOAID", Context::class.java).invoke(impl, context) as? String
         }.getOrNull().orEmpty()
 
-    // Persisted random seed instead of ANDROID_ID, to avoid reading hardware identifiers.
+    // 持久化随机种子代替 ANDROID_ID，避免读取硬件标识
     private suspend fun fallbackOaIdSeed(): String {
         preferences.read(XiaomiIdentityPreferenceKeys.FallbackOaIdSeed)
             ?.takeIf { it.isNotBlank() }
@@ -315,7 +315,7 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
                         debug?.add("bind:${intent.`package`}:notFound")
                         continue
                     }
-                    val bound = bindServiceBlocking(appContext, intent, 5, TimeUnit.SECONDS)
+                    val bound = bindServiceBlocking(appContext, intent)
                     if (bound == null) {
                         debug?.add("bind:${intent.`package`}:failed")
                         continue
@@ -378,7 +378,7 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
                     return true
                 }
             }
-            val bound = bindServiceBlocking(context, intent, 5, TimeUnit.SECONDS)
+            val bound = bindServiceBlocking(context, intent)
             if (bound == null) {
                 debug?.add("passportSvc.bind:failed")
                 return null
@@ -399,7 +399,6 @@ internal class AndroidXiaomiDeviceIdentityDataSource(
                 } finally {
                     parcel.recycle()
                 }
-                // tz 字段允许为空：等太久不如尽快让请求走，宁缺毋滞
                 if (!resultLatch.await(SIGN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                     debug?.add("passportSvc.result:timeout")
                     return null
@@ -445,12 +444,9 @@ private class BoundService(
     val connection: android.content.ServiceConnection,
 )
 
-// Binds and blocks until connected; returns the binder plus connection (caller must unbind), or null.
 private fun bindServiceBlocking(
     context: Context,
     intent: android.content.Intent,
-    timeout: Long,
-    unit: TimeUnit,
 ): BoundService? {
     val latch = CountDownLatch(1)
     var boundBinder: IBinder? = null
@@ -488,7 +484,7 @@ private fun bindServiceBlocking(
         }
         return null
     }
-    val service = boundBinder.takeIf { latch.await(timeout, unit) }
+    val service = boundBinder.takeIf { latch.await(5, TimeUnit.SECONDS) }
     if (service != null) return BoundService(service, connection)
     try {
         context.unbindService(connection)
@@ -498,13 +494,13 @@ private fun bindServiceBlocking(
 }
 
 @Suppress("DEPRECATION")
-private fun packageVersionCode(context: Context, pkg: String): String {
+private fun packageVersionCode(context: Context): String {
     val pm = context.packageManager
     val info = runCatching {
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-            pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0))
+            pm.getPackageInfo("com.xiaomi.xmsf", PackageManager.PackageInfoFlags.of(0))
         } else {
-            pm.getPackageInfo(pkg, 0)
+            pm.getPackageInfo("com.xiaomi.xmsf", 0)
         }
     }.getOrNull() ?: return ""
     return if (android.os.Build.VERSION.SDK_INT >= 28) {

@@ -34,10 +34,6 @@ internal fun JsonElement?.int(key: String, default: Int = 0): Int =
 internal fun JsonElement?.double(key: String, default: Double = 0.0): Double =
     prim(key)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() } ?: default
 
-internal fun JsonElement?.boolLike(key: String, default: Boolean = false): Boolean =
-    prim(key)?.contentOrNull?.equals("true", ignoreCase = true)
-        ?: default
-
 internal fun JsonElement?.obj(key: String): JsonObject? =
     ((this as? JsonObject)?.get(key)) as? JsonObject
 

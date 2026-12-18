@@ -5,11 +5,7 @@ import java.io.InputStream
 import java.io.PushbackInputStream
 import java.io.RandomAccessFile
 
-/**
- * 本项目的流式 JojoDiff 解码器，用于 TapTap 未声明专有 SDK 时下发的补丁。
- * 格式参考：https://github.com/JiapengLi/mJPatch#jojodiff-patch-file-structure
- * 仅随机读取旧 APK，输出顺序写入；不把 APK 整体载入内存，不调用外部合并库。
- */
+/** 流式 JojoDiff 解码器（TapTap 补丁）；格式见 github.com/JiapengLi/mJPatch，随机读旧 APK、顺序写输出，不整包载入、不用外部库 */
 internal object JojoPatchEngine {
     fun applyFiles(patchFile: File, oldFile: File, outputFile: File) {
         try {
@@ -51,7 +47,6 @@ internal object JojoPatchEngine {
                             val command = if (byte == ESC) {
                                 requiredByte(patch)
                             } else {
-                                // JojoDiff 0.8.5+ omits MOD for the common case.
                                 patch.unread(byte)
                                 MOD
                             }

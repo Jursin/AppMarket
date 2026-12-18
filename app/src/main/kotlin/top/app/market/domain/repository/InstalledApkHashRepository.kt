@@ -1,12 +1,11 @@
 ﻿package top.app.market.domain.repository
 
-/** Computes a base APK hash used by delta update metadata. */
+/** 计算增量更新元数据所需的 base APK 哈希 */
 fun interface InstalledApkHashRepository {
     suspend fun md5(path: String): String
 
-    /** TapTap hashes sorted META-INF contents followed by the final MiB of the APK. */
     suspend fun tapTap(path: String): String = ""
 
-    /** SHA-256 is required by system-component update services before they disclose a patch. */
+    /** 系统组件更新服务要求先提供 SHA-256 才下发补丁 */
     suspend fun sha256(path: String): String = ""
 }

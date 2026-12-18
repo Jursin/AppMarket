@@ -14,10 +14,6 @@ import top.app.market.R
 import top.app.market.domain.exception.MarketException
 import top.app.market.platform.AppStrings
 
-/**
- * Lenient tree reader mirroring the previous `org.json` access patterns (`optString`/`optLong`/...),
- * so the port stays a mechanical 1:1 transform of the Xiaomi response parsing.
- */
 internal val LenientJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
 // 顶层非对象（null/[]/裸串，常见于风控响应）必须报错，否则检查更新会拿到空列表并覆盖缓存

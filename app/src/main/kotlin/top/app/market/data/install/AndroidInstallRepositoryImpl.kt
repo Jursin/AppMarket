@@ -81,7 +81,6 @@ internal class AndroidInstallRepositoryImpl(
             val staged = stagingDownloader.stage(request) { completed, total ->
                 send(InstallEvent.Progress(completed, total))
             }
-            // 第二阶段：本地数据写入安装会话；仅本地源（保存的安装包）在此阶段报进度
             val resolvedCallerPackage = resolveCallerPackageName(request)
             access = try {
                 backends.get(mode).open(resolvedCallerPackage)
@@ -306,5 +305,4 @@ private fun PackageInstaller.SessionParams.enableReplaceExisting() {
     )
 }
 
-// PackageManager.INSTALL_REPLACE_EXISTING is hidden from the public SDK.
 private const val INSTALL_REPLACE_EXISTING = 0x00000002

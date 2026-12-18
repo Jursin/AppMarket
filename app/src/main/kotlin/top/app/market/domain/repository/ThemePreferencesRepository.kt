@@ -5,7 +5,6 @@ import top.app.market.domain.model.theme.ThemeAccentColor
 import top.app.market.domain.model.theme.ThemeColorMode
 import top.app.market.domain.model.theme.ThemePaletteStyle
 
-/** Persisted appearance and navigation preferences shared by all UI targets. */
 interface ThemePreferencesRepository {
     val initialized: StateFlow<Boolean>
     val enableBlur: StateFlow<Boolean>

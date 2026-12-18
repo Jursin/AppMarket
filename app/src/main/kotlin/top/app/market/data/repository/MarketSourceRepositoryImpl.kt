@@ -36,7 +36,6 @@ import top.app.market.domain.repository.VivoRepository
 import top.app.market.domain.repository.WandoujiaRepository
 import top.app.market.platform.AppStrings
 
-/** Central source router. Capabilities are declared on [AppSource.capabilities]. */
 internal class MarketSourceRepositoryImpl(
     private val market: MarketRepository,
     private val vivo: VivoRepository,
@@ -118,7 +117,7 @@ internal class MarketSourceRepositoryImpl(
 
         AppSource.OPPO -> oppo.appDetail(appId, packageName, externalQuery)
         AppSource.SAMSUNG -> samsung.appDetail(appId, packageName, externalQuery)
-        AppSource.HONOR -> honor.appDetail(appId, packageName)
+        AppSource.HONOR -> honor.appDetail(packageName)
         AppSource.HUAWEI -> huawei.appDetail(appId, packageName)
         AppSource.TAPTAP -> tapTap.appDetail(appId, packageName)
         AppSource.BOX7723 -> box7723.appDetail(

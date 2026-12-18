@@ -19,6 +19,7 @@ import top.app.market.data.local.PreferenceChanges
 import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.local.StringPreferenceKey
 import top.app.market.data.local.preferences.HistoryPreferenceKeys
+import top.app.market.data.remote.xiaomi.epochMillis
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.update.UpdateHistoryEntry
 import top.app.market.domain.repository.UpdateHistoryRepository
@@ -86,9 +87,8 @@ internal class UpdateHistoryRepositoryImpl(
 
     override suspend fun clearInstallEntries() = serialized {
         ensureLoaded()
-        val remaining = _allEntries.value.filter { it.previousVersionName.isNotBlank() }
-        writeOrRemove(remaining)
-        publish(remaining)
+        writeOrRemove(emptyList())
+        publish(emptyList())
     }
 
     private suspend fun writeOrRemove(items: List<UpdateHistoryEntry>) {

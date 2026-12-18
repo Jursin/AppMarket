@@ -169,18 +169,16 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
     companion object {
         val Default: Set<AppSource> = setOf(WANDOUJIA)
 
-        /** 应用 / 游戏分区的内容来源默认值；其余来源无原生分区接口，会回退小米。 */
+        /** 应用 / 游戏分区的内容来源默认值；其余来源无原生分区接口，会回退小米 */
         val DefaultCategorySource: AppSource = XIAOMI
 
-        /** 提供原生分区内容的来源，仅这些值有意义。 */
+        /** 提供原生分区内容的来源，仅这些值有意义 */
         val CategorySources: List<AppSource> = listOf(XIAOMI, OPPO, HUAWEI, COOLAPK, TAPTAP)
 
-        /** 更新来源默认值；须为声明了 [SourceCapabilities.supportsUpdates] 的源。 */
         val DefaultUpdateSource: AppSource = XIAOMI
 
         fun parse(raw: String?): Set<AppSource> {
             if (raw.isNullOrBlank()) return Default
-            // 旧版本允许多选；设置页改为单选后按枚举顺序保留第一个有效来源。
             val selected = entries.firstOrNull { source ->
                 raw.split(',').any { it.trim() == source.token }
             }

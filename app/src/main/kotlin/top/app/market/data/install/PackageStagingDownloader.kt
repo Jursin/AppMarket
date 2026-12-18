@@ -10,7 +10,6 @@ import top.app.market.domain.model.install.InstallRequest
 import top.app.market.domain.model.install.InstallSource
 import java.io.File
 
-/** 把请求的全部远端 artifact 断点续传暂存到本地，返回与 artifacts 对齐的暂存文件（本地源为 null）。 */
 internal class PackageStagingDownloader(
     private val context: Context,
     private val sourceReader: ArtifactSourceReader,

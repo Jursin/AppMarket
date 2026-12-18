@@ -97,16 +97,6 @@ class HistoricalVersionsViewModel(
         }
     }
 
-    fun retry(source: AppSource, appId: Long, packageName: String) {
-        if (_uiState.value.loading || _uiState.value.loadingMore) return
-        if (_uiState.value.items.isEmpty()) {
-            loadedKey = null
-            load(source, appId, packageName)
-        } else {
-            loadMore(source, appId, packageName)
-        }
-    }
-
     fun download(version: HistoricalVersion) {
         val source = currentSource
         viewModelScope.launch {

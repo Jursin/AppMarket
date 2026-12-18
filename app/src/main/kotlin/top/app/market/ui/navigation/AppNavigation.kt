@@ -97,7 +97,6 @@ fun AppNavigation(
         onExternalDetailConsumed(link)
     }
 
-    // 外部搜索链接：先回主页面，再交由主页面切页执行
     LaunchedEffect(externalSearchKeyword) {
         val keyword = externalSearchKeyword ?: return@LaunchedEffect
         navigator.popUntil { it is Route.Main }
@@ -347,7 +346,6 @@ internal fun Navigator.openMarketLink(link: MarketLink, xiaomiQuery: String? = n
     if (current() != target) push(target)
 }
 
-/** 仅凭包名即可加载详情的来源（已用真实请求验证）。 */
 private val PackageResolvableSources = setOf(
     AppSource.XIAOMI,
     AppSource.HUAWEI,

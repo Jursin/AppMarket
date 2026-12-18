@@ -1,6 +1,6 @@
 ﻿package top.app.market.domain.model.profile
 
-/** Region values sent by the official OPPO store alongside the signed request headers. */
+/** 官方 OPPO 商店随签名头一起发送的地区字段 */
 data class OppoRequestContext(
     val userRegion: String,
     val systemLocale: String,

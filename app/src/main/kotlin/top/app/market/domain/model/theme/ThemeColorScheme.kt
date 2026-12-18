@@ -26,7 +26,6 @@ enum class ThemePaletteStyle(val key: String) {
     }
 }
 
-/** 强调色种子色，Default 表示跟随系统取色。 */
 enum class ThemeAccentColor(val key: String, val seedColor: Long?) {
     DEFAULT("default", null),
     BLUE("blue", 0xFF3482FF),

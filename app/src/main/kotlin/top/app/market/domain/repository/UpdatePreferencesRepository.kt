@@ -5,7 +5,7 @@ import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.update.IgnoredUpdate
 
-/** Update-screen preferences, ignore lists, and the cached last result. */
+/** 更新页偏好、忽略列表与最近一次结果缓存 */
 interface UpdatePreferencesRepository {
     val initialized: StateFlow<Boolean>
     val showSystemUpdates: StateFlow<Boolean>

@@ -1,6 +1,5 @@
 ﻿package top.app.market.data.remote.samsung
 
-/** Small tolerant XML reader for SamsungProtocol's list/value response shape. */
 internal data class SamsungXmlNode(
     val name: String,
     val attributes: Map<String, String>,

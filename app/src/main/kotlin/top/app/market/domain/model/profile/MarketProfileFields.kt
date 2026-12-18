@@ -1,6 +1,5 @@
 ﻿package top.app.market.domain.model.profile
 
-/** Editable fields exposed by the device-profile UI. */
 object MarketProfileFields {
     val ALL = listOf(
         "co", "la", "lo", "cpuArchitecture", "device", "model", "os", "osV2",

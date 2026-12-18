@@ -26,7 +26,7 @@ internal class WandoujiaRepositoryImpl(
     override suspend fun search(keyword: String, page: Int): SearchPage = withContext(Dispatchers.Default) {
         val result = api.search(keyword, page)
         // 豌豆荚搜索列表接口不返回公司名（seller 仅在详情接口），这里并发补详情里的公司名，
-        // 以便搜索结果第二行和应用/游戏列表一样显示公司；失败或为空时保留空串由 UI 回退包名。
+        // 以便搜索结果第二行和应用/游戏列表一样显示公司；失败或为空时保留空串由 UI 回退包名
         val missing = result.items.filter { it.publisherName.isBlank() && it.appId > 0L }
         if (missing.isEmpty()) return@withContext result
         val sellerById = coroutineScope {

@@ -86,7 +86,6 @@ internal class UpdatePreferencesRepositoryImpl(
         }
     }
 
-    /** 收集 [flow] 到状态，返回一个在首个值到达（或读取失败）时完成的信号。 */
     private fun <T> observe(name: String, flow: Flow<T>, collect: (T) -> Unit): CompletableDeferred<Unit> {
         val firstValue = CompletableDeferred<Unit>()
         scope.launch {

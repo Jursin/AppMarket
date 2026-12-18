@@ -8,7 +8,6 @@ import top.app.market.domain.model.market.HistoricalVersionPage
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 
-/** 豌豆荚匿名只读接入：搜索、详情、当前版本与历史版本下载。 */
 interface WandoujiaRepository {
     suspend fun search(keyword: String, page: Int = 0): SearchPage
     suspend fun appDetail(appId: Long): AppDetail

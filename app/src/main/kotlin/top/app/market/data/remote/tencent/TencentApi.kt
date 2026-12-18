@@ -49,7 +49,7 @@ private const val UpdateParallelism = 4
 private const val CacheLimit = 64
 private val CacheTtl = 3.minutes
 
-/** 搜索解析网页，详情与下载走 H5 apkinfo 接口，均无需登录或签名。 */
+/** 搜索解析网页，详情与下载走 H5 apkinfo 接口，均无需登录或签名 */
 internal class TencentApi(
     private val client: HttpClient,
 ) {
@@ -58,7 +58,6 @@ internal class TencentApi(
     private val phoneGuid = java.util.UUID.randomUUID().toString().replace("-", "").take(20)
     private val userGuid = java.util.UUID.randomUUID().toString()
 
-    /** 搜索页一次返回全部结果，没有分页。 */
     suspend fun search(keyword: String, page: Int): SearchPage {
         val query = keyword.trim()
         if (query.isEmpty() || page > 0) return SearchPage(emptyList(), hasMore = false)
@@ -170,7 +169,7 @@ internal class TencentApi(
         )
     }
 
-    /** 逐个查询已装应用；应用宝的版本与本机签名不一致时不推荐，避免覆盖安装失败。 */
+    /** 逐个查询已装应用；应用宝的版本与本机签名不一致时不推荐，避免覆盖安装失败 */
     suspend fun checkUpdates(installed: List<InstalledPackage>): List<MarketAppInfo> {
         val candidates = installed.filter { it.versionCode > 0 }
         val permits = Semaphore(UpdateParallelism)
@@ -190,7 +189,7 @@ internal class TencentApi(
         return downloadable && !signerConflict && info.versionCode > local.versionCode
     }
 
-    /** 详情页与下载常在几秒内连续请求同一个包，短时缓存省掉重复请求。 */
+    /** 详情页与下载常在几秒内连续请求同一个包，短时缓存省掉重复请求 */
     private suspend fun lookup(packageName: String): TencentDetail? {
         val key = packageName.trim()
         val now = Clock.System.now()

@@ -14,12 +14,7 @@ import java.util.zip.DeflaterOutputStream
 import java.util.zip.Inflater
 import java.util.zip.InflaterInputStream
 
-/**
- * Pure JVM/Android implementation of OPPO's OFbFv2_1 file-by-file patch container.
- *
- * The container turns selected APK ranges into a delta-friendly stream, applies a standard
- * HDIFF13 patch, then writes or raw-deflates selected ranges back to their final APK offsets.
- */
+/** OPPO OFbFv2_1 逐文件补丁容器的纯 JVM / Android 实现：把选定 APK 区间转为增量友好流，应用标准 HDIFF13 补丁，再写回或 raw-deflate 到最终偏移 */
 internal object OppoDeltaPatchEngine {
     fun applyFiles(patchFile: File, oldApk: File, outputApk: File) {
         val workDir = outputApk.parentFile ?: throw HDiffPatchException("output file has no parent directory")

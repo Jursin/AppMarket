@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import top.app.market.data.platform.md5
+import top.app.market.data.platform.toHex
 
 internal const val WandoujiaCaller = "secret.wdj.client"
 private const val WandoujiaSalt = "LVJd97AbRtikeYRRhi3ocdwSD"
@@ -36,6 +37,4 @@ private fun wandoujiaSignValue(value: JsonElement): String = when (value) {
 }
 
 private fun wandoujiaMd5(value: String): String =
-    md5((value + WandoujiaSalt).encodeToByteArray()).joinToString("") { byte ->
-        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-    }
+    md5((value + WandoujiaSalt).encodeToByteArray()).toHex()

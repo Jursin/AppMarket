@@ -1,7 +1,7 @@
 ﻿@file:Suppress("UNUSED", "UNUSED_PARAMETER", "UNUSED_RECEIVER", "UNUSED_PROPERTY", "UNUSED_VARIABLE", "SameParameterValue")
 package top.app.market.patch
 
-// 纯 Kotlin zstd 解压（RFC 8878 子集：仅解码、无外部字典），覆盖补丁容器所需全部特性。
+// 纯 Kotlin zstd 解压（RFC 8878 子集：仅解码、无外部字典），覆盖补丁容器所需全部特性
 
 private fun zfail(msg: String): Nothing = throw HDiffPatchException("zstd: $msg")
 
@@ -16,7 +16,7 @@ private fun le24(b: Buf, i: Int): Int = le16(b, i) or (u8(b, i + 2) shl 16)
 
 private fun le32(b: Buf, i: Int): Int = le24(b, i) or (u8(b, i + 3) shl 24)
 
-/** 反向位流：从尾部哨兵位之下向前读，先读的 bit 是值的高位；下溢补零（bitsTop 变负）。 */
+/** 反向位流：从尾部哨兵位之下向前读，先读的 bit 是值的高位；下溢补零（bitsTop 变负） */
 private class BackBits(private val b: Buf, private val from: Int, until: Int) {
     var bitsTop: Int
         private set
@@ -53,7 +53,6 @@ private class BackBits(private val b: Buf, private val from: Int, until: Int) {
         if (pos + n <= 0) return 0L
         if (pos < 0) return bitsAtSlow(pos, n)
         if (pos < winBase || pos + n > winBase + 64) {
-            // 读取递减，窗口锚在 hi 顶部，向下可复用约 7 字节
             val baseByte = maxOf(0, ((pos + n + 7) ushr 3) - 8)
             winBase = baseByte shl 3
             var v = 0L
@@ -66,7 +65,6 @@ private class BackBits(private val b: Buf, private val from: Int, until: Int) {
         return (win ushr (pos - winBase)) and ((1L shl n) - 1)
     }
 
-    /** 下溢路径（pos<0，低位补零）。 */
     private fun bitsAtSlow(pos: Int, n: Int): Long {
         val hi = pos + n
         var acc = 0L
@@ -82,7 +80,7 @@ private class BackBits(private val b: Buf, private val from: Int, until: Int) {
     }
 }
 
-/** 正向位流（FSE 表描述用），字节内低位在前，越界补零读。 */
+/** 正向位流（FSE 表描述用），字节内低位在前，越界补零读 */
 private class FwdBits(private val b: Buf, private var bytePos: Int, private val end: Int) {
     private var bit = 0
 
@@ -157,7 +155,6 @@ private class Fse(val sym: IntArray, val nb: IntArray, val base: IntArray, val a
     }
 }
 
-/** FSE 表描述（正向流，结束后字节对齐），返回表与下一个字节位置。 */
 private fun readFseTable(b: Buf, at: Int, end: Int, maxSym: Int, maxAl: Int): Pair<Fse, Int> {
     val fw = FwdBits(b, at, end)
     val al = 5 + fw.read(4)
@@ -234,7 +231,7 @@ private fun buildHuf(weights: IntArray, n: Int): Huf {
     return Huf(maxBits, symT, lenT)
 }
 
-/** Huffman 权重表：直接 4bit 编码或 FSE 双态流。 */
+/** Huffman 权重表：直接 4bit 编码或 FSE 双态流 */
 private fun readHufTable(b: Buf, at: Int, end: Int): Pair<Huf, Int> {
     val h0 = u8(b, at)
     var q = at + 1
@@ -288,7 +285,6 @@ private fun hufDecodeStream(b: Buf, from: Int, until: Int, huf: Huf, dst: ByteAr
     if (bb.bitsTop < -huf.maxBits) zfail("huffman stream overrun")
 }
 
-// 序列码表（RFC 8878 §3.1.1.3.2.1.1）
 private val LL_BITS = intArrayOf(
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     1, 1, 1, 1, 2, 2, 3, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
@@ -308,7 +304,6 @@ private val ML_BASE = intArrayOf(
     35, 37, 39, 41, 43, 47, 51, 59, 67, 83, 99, 131, 259, 515, 1027, 2051, 4099, 8195, 16387, 32771, 65539,
 )
 
-// 预定义分布（RFC 8878 §3.1.1.3.2.2.1）
 private val LL_DEFAULT = intArrayOf(
     4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1,
     2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 1, 1,
@@ -411,7 +406,6 @@ private class ZstdFrameDecoder(private val src: Buf, private val out: BufSink) {
 
     private fun decodeCompressedBlock(from: Int, end: Int) {
         var p = from
-        // 字面量段
         val t0 = u8(src, p)
         val litType = t0 and 3
         val sizeFormat = (t0 ushr 2) and 3
@@ -571,20 +565,18 @@ private class ZstdFrameDecoder(private val src: Buf, private val out: BufSink) {
             val ofCode = of.sym[ofS]
             val mlCode = ml.sym[mlS]
             val llCode = ll.sym[llS]
-            // of→ml→ll 三段数值位一次读出再切片；总位数超窗口上限的罕见情形逐个读
-            val nOf = ofCode
             val nMl = ML_BITS[mlCode]
             val nLl = LL_BITS[llCode]
             val ofExtra: Long
             val mlExtra: Int
             val llExtra: Int
-            if (nOf + nMl + nLl <= 56) {
-                val w = bb.readLong(nOf + nMl + nLl)
+            if (ofCode + nMl + nLl <= 56) {
+                val w = bb.readLong(ofCode + nMl + nLl)
                 ofExtra = w ushr (nMl + nLl)
                 mlExtra = ((w ushr nLl) and ((1L shl nMl) - 1)).toInt()
                 llExtra = (w and ((1L shl nLl) - 1)).toInt()
             } else {
-                ofExtra = bb.readLong(nOf)
+                ofExtra = bb.readLong(ofCode)
                 mlExtra = bb.read(nMl)
                 llExtra = bb.read(nLl)
             }
@@ -655,7 +647,6 @@ object ZstdPure : ZstdDecoder {
         ZstdFrameDecoder(src, out).decodeAll()
     }
 
-    /** 全堆便捷入口：测试与小数据用。 */
     fun decode(src: ByteArray, expectedSize: Int): ByteArray {
         val sink = BufSink(Buf.allocate(expectedSize))
         decode(Buf.wrap(src), sink)

@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.datetime.number
 import org.koin.compose.koinInject
@@ -93,6 +92,7 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import kotlin.math.roundToInt
 
 @Composable
 fun AppDetailScreen(
@@ -120,7 +120,6 @@ fun AppDetailScreen(
     val current = state.detail
     val currentActionKind = state.actionKind
     val currentPackageName = current?.app?.packageName
-    // 进度每变 1% 就是新值：只传 State，顶层仅订阅离散布尔，读取下沉到按钮与菜单
     val currentDownloadState = remember(currentPackageName) {
         derivedStateOf { currentPackageName?.let { downloadStates.value[it] } }
     }
@@ -155,7 +154,6 @@ fun AppDetailScreen(
     val shareApp: () -> Unit = {
 
         current?.app?.let { app ->
-            // 仅 TapTap 需要站内 id 才能还原，其余来源只带包名与来源
             val link = MarketLink(app.packageName, app.source, app.appId.takeIf { app.source == AppSource.TAPTAP } ?: 0L)
             when (uiPlatform.shareText("$collapsedTitle\n${link.toUnifiedUri()}")) {
                 ShareResult.Shared -> Unit

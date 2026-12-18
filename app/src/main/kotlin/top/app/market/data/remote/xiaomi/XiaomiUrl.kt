@@ -4,25 +4,16 @@ import io.ktor.http.decodeURLQueryComponent
 import io.ktor.http.encodeURLParameter
 import kotlin.time.Clock
 
-/** Form-encodes a single value (space -> `%20`). */
 internal fun enc(s: String): String = s.encodeURLParameter()
 
-/**
- * Builds a `k=v&k=v` query string. The signer hashes the *decoded* URL (and signs the raw field map
- * for POSTs), so the exact encoding scheme does not affect the signature — only that encode/decode
- * round-trip, which Ktor's pair does.
- */
+/** 构造 k=v&k=v 查询串。签名器哈希的是解码后的 URL（POST 则签原始字段表），因此具体编码不影响签名，只需编码/解码可逆 */
 internal fun query(params: Map<String, String>): String =
     params.entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }
 
-/** Decodes a percent-encoded URL (`+` -> space, `%XX` -> byte); used by the signer before hashing. */
+/** 解码百分号编码 URL（+ -> 空格，%XX -> 字节），签名哈希前使用 */
 internal fun urlDecode(url: String): String = url.decodeURLQueryComponent(plusIsSpace = true)
 
-/**
- * Resolves a package/patch [url] against [host], mirroring the official market: an already-absolute
- * http(s) URL is used verbatim, otherwise host and path are joined by a single '/'. Prepending host
- * unconditionally would double-prefix absolute URLs into `.../download/https://...`.
- */
+/** 按 host 解析包/补丁 url：绝对 http(s) URL 原样用，否则拼 host；无条件前置会把绝对 URL 拼成 .../download/https://... */
 internal fun resolvedUrl(host: String, url: String): String {
     if (url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)) return url
     if (host.isEmpty()) return url
@@ -32,5 +23,4 @@ internal fun resolvedUrl(host: String, url: String): String {
     return "$base/$path"
 }
 
-/** Current epoch millis (multiplatform replacement for `System.currentTimeMillis()`). */
 internal fun epochMillis(): Long = Clock.System.now().toEpochMilliseconds()

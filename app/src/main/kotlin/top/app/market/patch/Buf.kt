@@ -7,9 +7,6 @@ import java.nio.ByteBuffer
 import java.nio.MappedByteBuffer
 import java.nio.channels.FileChannel
 
-// 大缓冲统一走 ByteBuffer：堆数组或内存映射文件后备，堆占用与数据规模解耦。
-
-/** 绝对读写配合每次复制时独立的定位游标，可安全地供互不重叠的并行分片使用。 */
 class Buf(private val bb: ByteBuffer) {
     val size: Int = bb.capacity()
     fun u8(i: Int): Int = bb.get(i).toInt() and 0xFF
@@ -64,7 +61,7 @@ class Buf(private val bb: ByteBuffer) {
     }
 }
 
-/** 顺序写游标（可从 [start] 起写分片）；容量即最终尺寸（各阶段头部已声明），越界视为补丁畸形。 */
+/** 顺序写游标（可从 [start] 起写分片）；容量即最终尺寸（各阶段头部已声明），越界视为补丁畸形 */
 class BufSink(val buf: Buf, start: Int = 0) {
     var len = start
         private set
@@ -113,7 +110,7 @@ class BufSink(val buf: Buf, start: Int = 0) {
         }
     }
 
-    /** 自拷贝（zstd match）：源区可与写入区重叠；offset≥8 用 long 步进（容量留 7 字节松弛时尾部可越写，后续追加会覆盖）。 */
+    /** 自拷贝（zstd match）：源区可与写入区重叠；offset≥8 用 long 步进（容量留 7 字节松弛时尾部可越写，后续追加会覆盖） */
     fun extendFromSelf(from: Int, count: Int) {
         if (from !in 0 until len) throw HDiffPatchException("bad self-copy offset")
         ensure(len + count)
@@ -163,7 +160,7 @@ class BufSink(val buf: Buf, start: Int = 0) {
     }
 }
 
-/** 映射文件分配器：临时文件挂在 [dir] 下、以 [prefix] 区分并发任务，close 时尽力删除。 */
+/** 映射文件分配器：临时文件挂在 [dir] 下、以 [prefix] 区分并发任务，close 时尽力删除 */
 internal class MappedBufAllocator(private val dir: File, private val prefix: String) : AutoCloseable {
     private val temps = mutableListOf<File>()
 

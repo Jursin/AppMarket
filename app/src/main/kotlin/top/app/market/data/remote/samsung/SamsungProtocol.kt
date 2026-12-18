@@ -2,6 +2,7 @@
 package top.app.market.data.remote.samsung
 
 import top.app.market.data.platform.sha256
+import top.app.market.data.platform.toHex
 import top.app.market.domain.model.profile.MarketProfile
 import kotlin.time.Clock
 
@@ -15,7 +16,7 @@ internal object SamsungProtocol {
         val installationId = profile.instanceId.ifBlank { "appmarket-anonymous" }
         return Identity(
             installationId = installationId,
-            stduk = hex(sha256((installationId + "kjk3syk6wkj5").encodeToByteArray())),
+            stduk = sha256((installationId + "kjk3syk6wkj5").encodeToByteArray()).toHex(),
             extuk = installationId,
         )
     }
@@ -77,14 +78,10 @@ internal object SamsungProtocol {
     private fun transactionId(stduk: String, instant: String): String {
         val hour = instant.take(13).filter(Char::isDigit).padEnd(10, '0')
         val day = instant.drop(8).take(2).toIntOrNull()?.toString() ?: "1"
-        return day + hex(sha256((stduk + hour + "GalaxyApps").encodeToByteArray())).take(7)
+        return day + sha256((stduk + hour + "GalaxyApps").encodeToByteArray()).toHex().take(7)
     }
 
     private fun StringBuilder.attribute(name: String, value: String) {
         append(' ').append(name).append("=\"").append(SamsungXml.escape(value)).append('"')
-    }
-
-    private fun hex(value: ByteArray): String = value.joinToString("") { byte ->
-        byte.toUByte().toString(16).padStart(2, '0')
     }
 }

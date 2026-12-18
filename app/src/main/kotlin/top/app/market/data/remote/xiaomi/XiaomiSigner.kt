@@ -135,7 +135,7 @@ object XiaomiSigner {
         return builder.substring(lf + 1)
     }
 
-    /** 逐 char 反转（代理对一并拆开），官方客户端如此；[reversed] 会保留代理对，emoji 会签错。 */
+    /** 逐 char 反转（代理对一并拆开），官方客户端如此；[reversed] 会保留代理对，emoji 会签错 */
     private fun String.reversedChars(): String {
         val out = CharArray(length)
         for (index in indices) out[length - 1 - index] = this[index]

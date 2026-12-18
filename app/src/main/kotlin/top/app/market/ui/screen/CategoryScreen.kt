@@ -82,7 +82,6 @@ fun CategoryTab(
     val state = sections.of(category, selection)
     val listState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
-    // 只有用户下拉手势才显示下拉刷新指示器；切 Tab 等程序化加载只在列表内显示转圈
     var manualRefreshing by remember { mutableStateOf(false) }
     LaunchedEffect(state.loading) {
         if (!state.loading) manualRefreshing = false
@@ -155,8 +154,6 @@ fun CategoryTab(
             }
         },
         bottomContent = {
-            // 子分类取自小米分类体系；华为只有单一应用榜
-            // 游戏：TapTap 提供榜单，小米提供细分类，华为只有单一游戏榜
             when {
                 category == AppCategory.APPS && !dynamicOptions &&
                         categorySource != AppSource.HUAWEI && categorySource != AppSource.COOLAPK ->
@@ -205,7 +202,6 @@ fun CategoryTab(
             top = topPadding + PageVerticalPadding,
             bottom = bottomPadding + PageVerticalPadding,
         )
-        // 分类选项与首屏列表一起加载时保持原来的全屏转圈；已有列表的刷新留在页面内
         Crossfade(
             targetState = (state.loading && state.items.isEmpty()) ||
                     (waitingForOptions && state.errorMessage.isEmpty()),
@@ -235,7 +231,6 @@ fun CategoryTab(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = contentPadding,
                     ) {
-                        // 分类已就绪、仅切换 Tab/子分类时：列表内转圈，不触发下拉刷新
                         if (state.loading && state.items.isNotEmpty() && !manualRefreshing) {
                             item(key = "loading") { LoadingBox() }
                         }
@@ -297,7 +292,6 @@ fun CategoryTab(
     }
 }
 
-// 一行自适应宽度的玻璃分类标签，超出屏宽时横向滑动
 @Composable
 private fun <T> SelectionChips(
     items: List<T>,

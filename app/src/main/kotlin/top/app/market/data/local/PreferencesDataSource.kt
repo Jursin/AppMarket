@@ -25,7 +25,7 @@ internal interface PreferencesDataSource {
     }
 }
 
-/** One atomic update within a single preference namespace. Null removes the key. */
+/** 单个偏好命名空间内的一次原子更新，null 表示删除键 */
 data class PreferenceChanges(
     val strings: Map<StringPreferenceKey, String?> = emptyMap(),
     val booleans: Map<BooleanPreferenceKey, Boolean?> = emptyMap(),

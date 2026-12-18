@@ -24,6 +24,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import top.app.market.R
 import top.app.market.data.platform.debugLog
+import top.app.market.data.platform.toHex
 import top.app.market.data.remote.urlEncodeParameters
 import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
@@ -382,9 +383,7 @@ internal fun parseAppchinaAjaxComments(text: String): AppComments {
 }
 
 private fun randomAppchinaUuid(): String {
-    val hex = Random.nextBytes(16).joinToString("") { byte ->
-        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-    }
+    val hex = Random.nextBytes(16).toHex()
     return buildString {
         append(hex, 0, 8).append('-')
         append(hex, 8, 12).append('-')

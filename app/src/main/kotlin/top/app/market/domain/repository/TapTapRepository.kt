@@ -7,7 +7,6 @@ import top.app.market.domain.model.market.GameRanking
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 
-/** TapTap anonymous source used for search, application details, downloads and updates. */
 interface TapTapRepository {
     suspend fun search(keyword: String, page: Int = 0): SearchPage
     suspend fun appDetail(appId: Long, packageName: String): AppDetail

@@ -45,12 +45,11 @@ internal class XiaomiApi(
     private val thumb = "https://sf0.market.xiaomi.com/thumbnail/"
     private val defaultXmsfVersion = "70005022"
 
-    /** 服务端最新版本号，空串表示未取到。 */
+    /** 服务端最新版本号，空串表示未取到 */
     data class ServerVersions(val webResVersion: String, val pageConfigVersion: String)
 
-    /** 拉取 /apm/config 取最新 webResVersion/pageConfigVersion（发 0 强制返最新，只取版本号不下载）。 */
     suspend fun syncServerVersions(profile: MarketProfile): ServerVersions? {
-        // Official market obtains the encrypted dctx from /expId before using it as a base parameter.
+        // 官方市场先从 /expId 取加密 dctx 再作为基础参数使用
         refreshDctx(profile, "")
         val params = commonParams(profile).toMutableMap()
         params.putAll(
@@ -96,7 +95,7 @@ internal class XiaomiApi(
         return parseSearch(parseJsonObject(http.get(url, cookie)), removeSearchAds)
     }
 
-    /** Public web listing; unsigned and device-independent, so no profile/cookie is needed. */
+    /** 公开网页榜单，无需签名、与设备无关，故不需要资料 / cookie */
     suspend fun categoryApps(categoryId: Int, page: Int): SearchPage {
         val url = "$webCategory?${query(mapOf("page" to page.toString(), "categoryId" to categoryId.toString(), "pageSize" to "30"))}"
         return parseCategoryApps(parseJsonObject(http.get(url, "")))
@@ -312,8 +311,6 @@ internal class XiaomiApi(
         }
         val host = hosts.strAt(0).ifBlank { json.str("host", "https://fgb0.market.xiaomi.com/download/") }
         val patchVersion = json.int("bspatchVersion")
-        // Dynamic-feature records can precede the canonical base entry. Keep base/base first so
-        // the installer always maps the actual base APK to base.apk.
         val parts = canonicalizeXiaomiParts(
             downloadParts(apks, host, patchVersion, app.installedOldApkHash)
         )
@@ -711,7 +708,7 @@ internal class XiaomiApi(
             }
         }
         val items = out.distinctBy { it.packageName }
-        // Trust the server's hasMore when present; otherwise keep paging until a page comes back empty.
+        // 有 hasMore 时信任服务端，否则一直翻页直到返回空页
         return SearchPage(items, hasMore = json.bool("hasMore", items.isNotEmpty()))
     }
 
@@ -728,11 +725,8 @@ internal class XiaomiApi(
                 publisherName = o.str("publisherName"),
                 versionName = "",
                 versionCode = 0L,
-                // 该接口返回 http 明文图标，Android 默认禁止明文流量
                 icon = o.str("icon").replaceFirst("http://", "https://"),
-                // app.mi.com/categotyAllListApi 的 apkSize 单位为十进制 KB（bytes / 1000），非字节
                 apkSize = o.long("apkSize").takeIf { it > 0L }?.times(1000L) ?: 0L,
-                // 接口为 10 分制，其余来源为 5 分制
                 ratingScore = o.double("ratingScore") / 2,
                 type = o.str("level1CategoryName"),
                 category = o.str("level2CategoryName", o.str("level1CategoryName")),
@@ -799,7 +793,7 @@ internal class XiaomiApi(
         )
     }
 
-    /** 服务端 updateTime 秒 / 毫秒混用，统一归一为 epoch 毫秒；非法值返回 0。 */
+    /** 服务端 updateTime 秒 / 毫秒混用，统一归一为 epoch 毫秒；非法值返回 0 */
     private fun epochMillis(value: Long): Long = when {
         value <= 0L -> 0L
         value < 1_000_000_000_000L -> value * 1000
@@ -943,7 +937,6 @@ internal class XiaomiApi(
     private suspend fun commonParams(profile: MarketProfile): Map<String, String> =
         deviceFingerprintParams(profile) + deviceCapabilityParams()
 
-    /** 设备指纹：机型、系统、屏幕、版本号等会被服务端做真实性校验的字段。 */
     private suspend fun deviceFingerprintParams(profile: MarketProfile): Map<String, String> {
         val identity = identityProvider.identity()
         return buildMap {
@@ -987,7 +980,6 @@ internal class XiaomiApi(
         }
     }
 
-    /** 设备能力开关：客户端支持的特性，决定服务端下发哪种包体/能力位。 */
     private suspend fun deviceCapabilityParams(): Map<String, String> {
         val experimentId = currentUseExpId(DEFAULT_USE_EXP_ID)
         return buildMap {
@@ -1076,7 +1068,6 @@ internal data class AppDetailMedia(
     val videos: List<AppVideo> = emptyList(),
 )
 
-// 游戏详情的 detailTabList 可能以社区 tab 开头，应用数据在 type=detailTabAppInfo 的 tab 里。
 internal fun appInfoTabData(json: JsonObject): JsonObject? {
     val tabs = json.arr("detailTabList")
     for (index in 0 until tabs.len) {
@@ -1157,7 +1148,6 @@ internal fun parseDetailMedia(
     )
 }
 
-// Xiaomi detail responses use type 8 for app activity cards, not gallery screenshots.
 private const val DETAIL_MEDIA_TYPE_ACTIVITY = 8
 
 internal fun parseScreenshotOrientation(raw: String): ScreenshotOrientation =
@@ -1166,7 +1156,7 @@ internal fun parseScreenshotOrientation(raw: String): ScreenshotOrientation =
         else -> ScreenshotOrientation.PORTRAIT
     }
 
-/** Converts Xiaomi's search/detail compatibility flags into the shared disabled-download state. */
+/** 把小米搜索 / 详情的兼容标志转换为统一的禁用下载状态 */
 internal fun xiaomiDownloadBlockReason(value: JsonObject): String {
     val incompatible = value.int("fitness") != 0 || value.int("unfitnessType") > 0
     val disabled = value.bool("downloadDisable")
@@ -1193,7 +1183,6 @@ internal fun xiaomiDownloadBlockReason(value: JsonObject): String {
     return if (incompatible) AppStrings.get(R.string.err_xm_incompatible) else AppStrings.get(R.string.err_xm_unavailable)
 }
 
-// 游戏无 ageClassification，适龄提示在 extraData.gameAgeRating：1/2/3 → 8+/12+/16+，0 无分级。
 internal fun parseAgeClassification(appInfo: JsonObject): String =
     appInfo.str("ageClassification").ifBlank {
         when (appInfo.obj("extraData").int("gameAgeRating")) {

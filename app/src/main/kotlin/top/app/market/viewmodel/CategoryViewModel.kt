@@ -40,18 +40,16 @@ data class CategoryUiState(
     val epoch: Int = 0,
 )
 
-/** 当前选中的子分类 / 榜单 / 动态大类；各分区只读取与自己相关的那一项。 */
 @Immutable
 data class CategorySelection(
     val appSubCategory: AppSubCategory = AppSubCategory.TOOLS,
     val gameRanking: GameRanking = GameRanking.HOT,
     val gameSubCategory: GameSubCategory = GameSubCategory.ALL,
-    /** 来源动态提供的大类 id（OPPO）；选项加载完成前为 null，之后默认选第一项。 */
     val appOption: String? = null,
     val gameOption: String? = null,
 )
 
-/** 分区列表的加载键：应用按子分类、游戏按榜单（TapTap）/ 细分类（小米）/ 动态大类（OPPO）各自独立翻页与缓存。 */
+/** 分区列表的加载键：应用按子分类、游戏按榜单（TapTap）/ 细分类（小米）/ 动态大类（OPPO）各自独立翻页与缓存 */
 data class CategoryKey(
     val category: AppCategory,
     val subCategory: AppSubCategory?,
@@ -66,7 +64,6 @@ private fun sectionKey(category: AppCategory, selection: CategorySelection): Cat
         CategoryKey(category, null, selection.gameRanking, selection.gameSubCategory, selection.gameOption)
 }
 
-/** 取指定分区状态，尚未加载时为空状态。 */
 fun Map<CategoryKey, CategoryUiState>.of(category: AppCategory, selection: CategorySelection): CategoryUiState =
     this[sectionKey(category, selection)] ?: CategoryUiState()
 
@@ -82,7 +79,6 @@ class CategoryViewModel(
     private val _selection = MutableStateFlow(CategorySelection())
     val selection: StateFlow<CategorySelection> = _selection.asStateFlow()
 
-    /** 来源动态提供的分类选项；key 缺失 = 尚未加载，空列表 = 该来源没有动态选项。 */
     private val _options = MutableStateFlow<Map<AppCategory, List<CategoryOption>>>(emptyMap())
     val options: StateFlow<Map<AppCategory, List<CategoryOption>>> = _options.asStateFlow()
     private val optionJobs = mutableMapOf<AppCategory, Job>()
@@ -100,7 +96,6 @@ class CategoryViewModel(
 
     init {
         viewModelScope.launch {
-            // 来源切换后旧列表全部作废
             prefs.categorySource.collectLatest { source ->
                 if (source == activeSource) return@collectLatest
                 activeSource = source
@@ -138,11 +133,9 @@ class CategoryViewModel(
 
     private fun keyOf(category: AppCategory) = sectionKey(category, _selection.value)
 
-    /** 该来源提供动态选项（目前仅 OPPO）而本分区还没加载过选项。 */
     private fun needsOptions(category: AppCategory) =
         activeSource == AppSource.OPPO && _options.value[category] == null
 
-    /** 先取选项并默认选第一项；选择变化会让界面重新调用 [ensureLoaded] 继续加载列表。 */
     private fun loadOptions(category: AppCategory) {
         if (optionJobs[category]?.isActive == true) return
         val source = activeSource
@@ -166,7 +159,6 @@ class CategoryViewModel(
         }
     }
 
-    /** 首次进入分区时加载第一页；已有数据或正在加载则忽略。 */
     fun ensureLoaded(category: AppCategory) {
         if (needsOptions(category)) {
             loadOptions(category)
@@ -178,7 +170,7 @@ class CategoryViewModel(
         load(key, replace = true)
     }
 
-    /** 失败重试与下拉刷新共用：重载第一页，成功前保留现有列表。 */
+    /** 失败重试与下拉刷新共用：重载第一页，成功前保留现有列表 */
     fun refresh(category: AppCategory) {
         if (needsOptions(category)) {
             refreshInstalledState()
@@ -188,7 +180,7 @@ class CategoryViewModel(
         }
     }
 
-    /** 切页 / 回到前台 / 下拉刷新时绕过缓存重查所有已加载条目的安装状态，不重新请求网络列表。 */
+    /** 切页 / 回到前台 / 下拉刷新时绕过缓存重查所有已加载条目的安装状态，不重新请求网络列表 */
     fun refreshInstalledState() {
         val names = sections.value.values.flatMap { it.items }.map { it.app.packageName }.distinct()
         if (names.isEmpty()) return

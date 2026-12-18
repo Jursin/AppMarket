@@ -73,7 +73,6 @@ internal class AppchinaRepositoryImpl(
             it.packageName.equals(packageName, ignoreCase = true) && it.versionCode > 0L
         }
 
-    /** 搜索结果没有版本名与更新日志，命中更新后再读取一次详情；失败时退回搜索结果。 */
     private suspend fun enrich(app: MarketAppInfo): MarketAppInfo =
         try {
             api.appDetail(app.appId, app.packageName).app

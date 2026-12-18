@@ -59,7 +59,6 @@ internal data class VivoPackageSnapshot(
 
 private const val API = "https://main.appstore.vivo.com.cn"
 
-// apk 与截图都是相对路径，主机与 icon_url 同源
 private const val ASSET_BASE = "https://appstoreimg-ipv6.vivo.com.cn/appstore"
 private const val APP_VERSION = "2100"
 private const val PAGE_SIZE = 20
@@ -100,7 +99,6 @@ internal class VivoApi(
             updateTime = vivoUploadTimeMillis(json.str("upload_time")),
             privacyUrl = json.str("privacyPolicyUrl"),
             screenshots = parseVivoScreenshots(json),
-            // 该接口只给评分人数，没有评论正文
             commentCount = json.long("raters_count"),
             comments = emptyList(),
         )
@@ -108,8 +106,7 @@ internal class VivoApi(
 
     suspend fun downloadMeta(app: MarketAppInfo): DownloadMeta {
         val json = packageListJson(app.appId)
-        // problemLevel>=1 / problemSearchTips 表示 vivo 侧暂不提供下载,downloadApkFile 入口
-        // 会直接返回 416;在进入下载器前按服务端提示拒绝,避免用户看到晦涩的 HTTP 416。
+        // 会直接返回 416;在进入下载器前按服务端提示拒绝,避免用户看到晦涩的 HTTP 416
         if (json.long("problemLevel") >= 1L) {
             val serverMessage = json.str("problemSearchTips")
                 .ifBlank { AppStrings.get(R.string.err_vivo_no_download) }
@@ -127,7 +124,7 @@ internal class VivoApi(
             versionName = json.str("version_name", app.versionName),
             versionCode = json.long("version_code", app.versionCode),
             url = resolved.url,
-            // size 只精确到 KB，拿它当期望值会被完整性校验判成残包；HEAD 失败时保留 0。
+            // size 只精确到 KB，拿它当期望值会被完整性校验判成残包；HEAD 失败时保留 0
             size = size,
             parts = listOf(DownloadPart("", "base", resolved.url, size, fullHash)),
             icon = vivoHttpsUrl(json.str("icon_url", app.icon)),
@@ -154,11 +151,7 @@ internal class VivoApi(
         )
     }
 
-    /**
-     * vivo keeps some built-in packages out of keyword search and packageList, but its native
-     * detail endpoint resolves them by package name. A successful response is also the server-side
-     * proof required before an installed-only match may be shown.
-     */
+    /** vivo 把部分内置包排除在关键词搜索与 packageList 外，但原生详情接口能按包名解析；成功响应也是「仅按已安装匹配」可展示前的服务端凭据 */
     suspend fun packageSnapshot(packageName: String): VivoPackageSnapshot? {
         if (packageName.isBlank()) return null
         val profile = profileStore.load(AppSource.VIVO)
@@ -176,7 +169,6 @@ internal class VivoApi(
                 urlEncodeParameters(
                     mapOf(
                         "package_name" to packageName,
-                        // The native endpoint omits name/version/icon without this flag.
                         "content_complete" to "1",
                     )
                 )
@@ -186,7 +178,6 @@ internal class VivoApi(
         return parseVivoPackageSnapshot(text, packageName)
     }
 
-    /** Resolves the device-specific server catalogue through vivo's native package-name endpoint. */
     suspend fun packageSnapshots(packageNames: List<String>): List<VivoPackageSnapshot> {
         val names = packageNames.filter(String::isNotBlank).distinct()
         if (names.isEmpty()) return emptyList()
@@ -317,7 +308,6 @@ internal fun parseVivoSearch(json: JsonObject, page: Int): SearchPage {
     return SearchPage(items, hasMore = page + 1 < response.int("maxPage"))
 }
 
-/** 搜索项与详情字段名相同，两处共用。 */
 internal fun parseVivoApp(o: JsonObject): MarketAppInfo? {
     val pkg = o.str("package_name")
     if (pkg.isBlank()) return null
@@ -344,7 +334,6 @@ internal fun parseVivoApp(o: JsonObject): MarketAppInfo? {
 internal fun parseVivoScreenshots(json: JsonObject): List<AppScreenshot> {
     val list = json.arr("screenshotList") ?: return emptyList()
     val zoom = json.arr("zoomScreenshotList")
-    // screenshot_type: 0 竖屏、1 横屏
     val orientation = if (json.int("screenshot_type") == 1) {
         ScreenshotOrientation.LANDSCAPE
     } else {

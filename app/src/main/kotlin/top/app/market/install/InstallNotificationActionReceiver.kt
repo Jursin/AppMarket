@@ -17,7 +17,6 @@ import top.app.market.domain.repository.DownloadRepository
 import top.app.market.domain.repository.MarketSourceRepository
 import top.app.market.domain.repository.UpdatePreferencesRepository
 
-/** 处理进度通知/超级岛上的用户动作 */
 class InstallNotificationActionReceiver : BroadcastReceiver(), KoinComponent {
     private val downloads: DownloadRepository by inject()
     private val sources: MarketSourceRepository by inject()
@@ -54,7 +53,6 @@ class InstallNotificationActionReceiver : BroadcastReceiver(), KoinComponent {
         }
     }
 
-    // 恢复前重拉元数据，同版本任务会复用暂存数据续传
     private suspend fun resume(state: DownloadState) {
         val source = state.source
             ?: prefs.searchSources.value.firstOrNull()

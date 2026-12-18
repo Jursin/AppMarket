@@ -28,11 +28,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Enumerates installed packages via [PackageManager] for update checking. The scan is expensive
- * (hundreds of packages with heavy match flags), so its result is cached in memory and invalidated
- * by package add/remove/replace broadcasts — mirroring the official Market's `LocalAppManager`.
- */
 class AndroidInstalledPackagesRepositoryImpl(
     private val context: Context,
 ) : InstalledPackagesRepository {
@@ -49,8 +44,7 @@ class AndroidInstalledPackagesRepositoryImpl(
     private suspend fun loadInstalled(force: Boolean): List<InstalledPackage> = withContext(Dispatchers.IO) {
         ensureReceiver()
         if (!force) cache?.let { return@withContext it }
-        // Serialize the cold scan so concurrent first callers (seed reconciliation + live check) share
-        // one enumeration instead of each running confirmedScan().
+        // 串行化冷扫描，让并发的首批调用方（初次对账 + 实时检查）共用一次枚举，而非各自执行 confirmedScan()
         scanMutex.withLock {
             if (!force) cache?.let { return@withContext it }
             scanAndPublish()
@@ -60,8 +54,7 @@ class AndroidInstalledPackagesRepositoryImpl(
     private suspend fun scanAndPublish(): List<InstalledPackage> {
         val genBefore = generation.get()
         val scanned = confirmedScan()
-        // Publish then re-check the generation: drop the cache if a package change raced the scan,
-        // so the broadcast's invalidation wins over this now-stale scan.
+        // 发布后再核对代次：若包变化与扫描竞态，丢弃缓存，让广播的失效覆盖这次过期扫描
         cache = scanned
         if (generation.get() != genBefore) cache = null
         return scanned
@@ -70,9 +63,7 @@ class AndroidInstalledPackagesRepositoryImpl(
     override suspend fun installedPackage(packageName: String): InstalledPackage? = withContext(Dispatchers.IO) {
         if (packageName.isBlank()) return@withContext null
         ensureReceiver()
-        // Targeted lookups feed the download request and must reflect the package currently on
-        // disk. System-app updates do not reliably deliver package broadcasts on every MIUI build,
-        // so the full-scan cache can be stale here even though it remains useful for bulk checks.
+        // 定向查询用于构造下载请求，必须反映当前磁盘上的包；部分 MIUI 版本不可靠下发系统应用广播，故此处全扫描缓存可能过期（批量检查仍可用）
         val pm = context.packageManager
         val flags = updatePackageQueryFlags()
         val info = runCatching {
@@ -87,7 +78,7 @@ class AndroidInstalledPackagesRepositoryImpl(
         info.toInstalledPackage(pm)
     }
 
-    /** Registers a one-shot receiver that drops the cache whenever the installed set changes. */
+    /** 注册一次性接收器，已安装集合变化时清空缓存 */
     private fun ensureReceiver() {
         if (!receiverRegistered.compareAndSet(false, true)) return
         val appContext = context.applicationContext
@@ -119,9 +110,7 @@ class AndroidInstalledPackagesRepositoryImpl(
             throw InstalledPackagesUnavailableException()
         }
 
-        // MIUI can return a full list before the app-list denial takes effect. Confirm the cold
-        // scan once before publishing it into the process cache, otherwise that first race wins
-        // until the app is killed.
+        // MIUI 可能在应用列表拒绝生效前先返回完整列表；发布到进程缓存前先确认一次冷扫描，避免首次竞态一直生效到进程被杀
         delay(SCAN_CONFIRMATION_DELAY_MS.milliseconds)
         val second = scan()
         if (!isReliableScan(second)) {
@@ -243,7 +232,6 @@ class AndroidInstalledPackagesRepositoryImpl(
         return modules.joinToString(separator = "#", prefix = "1:[", postfix = "]")
     }
 
-    /** Base APK plus split APKs, matching what the installed-apps size sort compares. */
     private fun PackageInfo.apkSizeBytes(): Long {
         val paths = buildList {
             applicationInfo?.sourceDir?.takeIf { it.isNotBlank() }?.let(::add)
@@ -274,8 +262,6 @@ class AndroidInstalledPackagesRepositoryImpl(
     }.getOrDefault(emptyList())
 
     private fun legacySignatureDigest(certificate: ByteArray): String {
-        // Official OPPO clients hash the uppercase hex representation of the X.509 DER bytes,
-        // then send the result as uppercase hex (UpgradeReqV2.sign).
         val certificateHex = certificate.toHex(UPPER_HEX)
         return MessageDigest.getInstance("MD5")
             .digest(certificateHex.encodeToByteArray())
@@ -309,9 +295,7 @@ class AndroidInstalledPackagesRepositoryImpl(
     }
 
     private companion object {
-        // ApplicationInfo.FLAG_INSTALLED is @hide on some SDK stubs. It marks packages installed
-        // for the current user; MATCH_UNINSTALLED_PACKAGES also returns uninstall remnants/other
-        // user packages, which the official Market does not include in updateinfo/v2.
+        // ApplicationInfo.FLAG_INSTALLED 在部分 SDK stub 中是 @hide；表示当前用户的已安装包。MATCH_UNINSTALLED_PACKAGES 还会返回卸载残留 / 其他用户包，官方市场在 updateinfo/v2 中不含这些
         private const val FLAG_INSTALLED_FOR_USER = 1 shl 23
         private const val OPPO_PRELOAD_ORIGIN = "PRELOAD"
         private val UPPER_HEX = "0123456789ABCDEF".toCharArray()
@@ -406,7 +390,7 @@ class AndroidInstalledApkHashRepositoryImpl : InstalledApkHashRepository {
                 currentCoroutineContext().ensureActive()
                 val value = digest.digest().toLowerHex()
                 synchronized(cacheLock) {
-                    // Drop an obsolete entry for a replaced APK at the same path and algorithm.
+                    // 丢弃同路径同算法下被替换 APK 的过期条目
                     cache.keys.removeAll { it.path == key.path && it.algorithm == key.algorithm && it != key }
                     cache[key] = value
                 }

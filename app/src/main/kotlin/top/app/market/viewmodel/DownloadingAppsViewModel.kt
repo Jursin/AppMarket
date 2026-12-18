@@ -24,7 +24,7 @@ class DownloadingAppsViewModel(
     val downloadStates: StateFlow<Map<String, DownloadState>> = downloads.states
     private val pendingResumes = mutableSetOf<String>()
 
-    /** 任务记录里的下载地址可能已过期，恢复前重新拉取元数据；同版本任务会复用暂存数据续传。 */
+    /** 任务记录里的下载地址可能已过期，恢复前重新拉取元数据；同版本任务会复用暂存数据续传 */
     fun resume(state: DownloadState) {
         if (!pendingResumes.add(state.packageName)) return
         viewModelScope.launch {

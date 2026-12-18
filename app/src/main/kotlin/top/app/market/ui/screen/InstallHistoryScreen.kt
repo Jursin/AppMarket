@@ -16,7 +16,6 @@ fun InstallHistoryScreen(
     onBack: () -> Unit,
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
-    // 同一应用只保留最新一条记录（列表本身按时间倒序）
     val latestEntries = remember(entries) { entries.distinctBy { it.packageName } }
     HistoryRecordScreen(
         entries = latestEntries,

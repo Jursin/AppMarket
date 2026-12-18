@@ -125,7 +125,6 @@ fun DeviceProfileScreen(
 
     val backdrop = rememberBlurBackdrop()
 
-    // 页面切换后旧页仍组合在 pager 里，焦点会留在它的输入框上；切页时统一清掉。
     LaunchedEffect(pagerState.currentPage) {
         focusManager.clearFocus()
     }
@@ -135,7 +134,6 @@ fun DeviceProfileScreen(
         onBack = onBack,
         backdrop = backdrop,
         bottomContent = { scrollBehavior ->
-            // Top bar expanded: extra breathing room above the tabs; collapsed: flush with the bar.
             val dynamicTopPadding = remember(scrollBehavior) {
                 { PageVerticalPadding * (1f - scrollBehavior.state.collapsedFraction) }
             }

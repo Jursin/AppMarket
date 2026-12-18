@@ -4,7 +4,6 @@ import top.app.market.domain.model.installer.InstallerAttributionMode
 import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
 
-/** Persisted installer settings and availability of platform-dependent installer options. */
 interface InstallerPreferencesRepository {
     suspend fun mode(): InstallerMode
     suspend fun setMode(mode: InstallerMode)

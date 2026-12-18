@@ -80,7 +80,7 @@ fun rememberMainPagerState(
     return state
 }
 
-/** 位移与方向都在绘制阶段读，切换方向只重绘不重组。 */
+/** 位移与方向都在绘制阶段读，切换方向只重绘不重组 */
 @Composable
 internal fun TabPager(
     pageCount: Int,

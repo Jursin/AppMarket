@@ -2,6 +2,7 @@
 
 import top.app.market.data.platform.hmac
 import top.app.market.data.platform.md5
+import top.app.market.data.platform.toHex
 import kotlin.io.encoding.Base64
 
 internal data class TapTapSearchHit(
@@ -193,10 +194,6 @@ private fun List<ByteArray>.flattenBytes(): ByteArray {
         offset += part.size
     }
     return result
-}
-
-private fun ByteArray.toHex(): String = joinToString("") { byte ->
-    (byte.toInt() and 0xff).toString(16).padStart(2, '0')
 }
 
 private const val TapTapProtobufSecret = "aOqilgPqN4grnMG5VdLlhLptAU3WHorK"

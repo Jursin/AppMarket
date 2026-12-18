@@ -17,15 +17,7 @@ import top.yukonga.miuix.kmp.theme.LocalContentColor
 
 val CardCornerRadius = 20.dp
 
-/**
- * One slice of a visual card that has been split into independent lazy items: the first
- * segment carries the top corners, the last one the bottom corners, and middle segments a
- * plain background, so consecutive items read as a single [top.yukonga.miuix.kmp.basic.Card].
- * Splitting keeps composition/measure incremental per row instead of one big card item.
- *
- * Uses [squircleSurface] (not `squircleBackground`) so full-row click indication is masked
- * to the rounded corners, matching how content is clipped inside a real Card.
- */
+/** 拆分卡片的一片：首片带上圆角、末片带下圆角、中间纯背景，使连续条目读作一张卡片；用 [squircleSurface] 把涟漪裁进圆角 */
 @Composable
 fun CardSegmentContainer(
     isFirst: Boolean,

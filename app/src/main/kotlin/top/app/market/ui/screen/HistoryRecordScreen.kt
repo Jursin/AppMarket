@@ -64,10 +64,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
-/** 同一天的历史记录分组 */
 private data class HistoryDayGroup(val date: LocalDate, val entries: List<UpdateHistoryEntry>)
 
-/** 安装/更新记录共用的按天分组列表页。 */
 @Composable
 internal fun HistoryRecordScreen(
     entries: List<UpdateHistoryEntry>,

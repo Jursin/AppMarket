@@ -62,10 +62,7 @@ internal class MediaStorePackageStore(
         index.remove(id)
     }
 
-    /**
-     * 清理下载中途被杀留下的 pending 条目。只以 pending 为依据——索引读失败会静默返回空，
-     * 若按"不在索引里"删，一次索引丢失就会清空用户下载目录里的全部安装包。
-     */
+    /** 清理被杀留下的 pending 条目：只以 pending 为依据，索引失败返回空，按"不在索引里"删会误清用户文件 */
     suspend fun sweepOrphans() = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
@@ -99,7 +96,6 @@ internal class MediaStorePackageStore(
         }
     }
 
-    /** Q 以下没有 pending 概念，只能靠索引比对，因此索引为空时一律不动。 */
     private suspend fun sweepLegacyOrphans() {
         val known = index.all().flatMapTo(mutableSetOf()) { saved -> saved.artifacts.map { it.uri } }
         if (known.isEmpty()) return

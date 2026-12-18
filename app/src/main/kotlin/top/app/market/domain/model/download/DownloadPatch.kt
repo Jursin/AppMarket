@@ -6,9 +6,9 @@ data class DownloadPatch(
     val hash: String = "",
     val version: Int = 0,
     val oldApkHash: String = "0",
-    /** Patch format selected by the source (plain file, SFPat21, OPPO OFbF, ...). */
+    /** 补丁格式，由来源选定（普通文件、SFPat21、OPPO OFbF 等） */
     val protocol: String = DownloadPatchProtocol.FILE,
-    /** Headers may be URL-signed independently from the full APK request. */
+    /** 请求头可能独立签名，与整包请求分开 */
     val requestHeaders: Map<String, String> = emptyMap(),
 )
 

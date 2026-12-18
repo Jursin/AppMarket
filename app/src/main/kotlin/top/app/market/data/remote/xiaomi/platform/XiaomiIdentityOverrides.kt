@@ -5,11 +5,10 @@ import top.app.market.data.remote.xiaomi.preferences.XiaomiIdentityPreferenceKey
 
 internal class XiaomiIdentityStore(private val preferences: PreferencesDataSource) {
 
-    /** Raw hardware-backed FID. It is input to TrustZone signing and must never be sent as dctx. */
+    /** 硬件级 FID，是 TrustZone 签名的输入，绝不可作为 dctx 发送 */
     suspend fun cachedSecurityDeviceId(): String =
         preferences.read(XiaomiIdentityPreferenceKeys.SystemDeviceContext).orEmpty()
 
-    /** Encrypted device context returned by /expId (legacy DeviceContext stores the same value). */
     suspend fun cachedServerDctx(): String =
         preferences.read(XiaomiIdentityPreferenceKeys.ServerDeviceContext)?.takeIf { it.isNotBlank() }
             ?: preferences.read(XiaomiIdentityPreferenceKeys.DeviceContext).orEmpty()

@@ -3,7 +3,6 @@
 import kotlinx.coroutines.flow.StateFlow
 import top.app.market.domain.model.update.UpdateHistoryEntry
 
-/** Local installation/update history. */
 interface UpdateHistoryRepository {
     val entries: StateFlow<List<UpdateHistoryEntry>>
     val installEntries: StateFlow<List<UpdateHistoryEntry>>

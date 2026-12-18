@@ -8,11 +8,10 @@ import top.app.market.domain.model.install.InstallFailureCode
 import top.app.market.platform.AppStrings
 import java.io.File
 
-/** 断点续传暂存区：按任务 id 存放下载中的分片，文件长度即已下载字节数。 */
 internal class ArtifactStagingStore(private val context: Context) {
     private val root: File get() = File(context.filesDir, STAGING_DIRECTORY)
 
-    /** 空间不足要在下载前失败；峰值需暂存与安装会话各一份，故按两倍申请再留余量。 */
+    /** 空间不足要在下载前失败；峰值需暂存与安装会话各一份，故按两倍申请再留余量 */
     @SuppressLint("UsableSpace")
     fun ensureSpaceFor(taskId: String, requiredBytes: Long) {
         if (requiredBytes <= 0L) return

@@ -75,8 +75,7 @@ class AndroidUiPlatform(
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
             Uri.fromParts("package", context.packageName, null),
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // Some vendor ROMs do not expose the per-app unknown-sources activity.
-        // Keep the permission dialog useful by falling back to this app's settings.
+        // 部分厂商 ROM 不暴露「安装未知来源」界面，回退到本应用设置页以保持授权对话框可用
         return runCatching { context.startActivity(intent) }.isSuccess || openAppSettings()
     }
 

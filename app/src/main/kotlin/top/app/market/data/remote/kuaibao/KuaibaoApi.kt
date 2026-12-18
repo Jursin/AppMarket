@@ -103,7 +103,6 @@ internal class KuaibaoApi(
     suspend fun appDetail(appId: Long): AppDetail {
         if (appId <= 0L) throw MarketException(AppStrings.get(R.string.err_kuaibao_missing_id))
         return coroutineScope {
-            // 移动页取下载信息，PC 页补版本与日志，评论接口补评分
             val mobileDeferred = async { fetchDetailPage(appId) }
             val pcDeferred = async { runCatching { fetchPcDetailPage(appId) }.getOrDefault("") }
             val ratingDeferred = async { runCatching { fetchRating(appId) }.getOrNull() }
@@ -353,7 +352,6 @@ internal fun parseKuaibaoVersionEntries(html: String): List<KuaibaoVersionEntry>
 
 internal fun parseKuaibaoComments(text: String): AppComments {
     val root = parseKuaibaoJson(text) ?: return AppComments(emptyList(), 0L)
-    // code=100 表示成功
     if (root["code"]?.jsonPrimitive?.intOrNull != 100) return AppComments(emptyList(), 0L)
     val result = root["result"]?.jsonObject ?: return AppComments(emptyList(), 0L)
     val totalCount = result["count"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()

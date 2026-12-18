@@ -58,7 +58,6 @@ object MarketLinkParser {
 
     private fun ParsedUri.packageName(): String? {
         PackageKeys.firstNotNullOfOrNull { key -> query(key)?.asPackageName() }?.let { return it }
-        // 包名放在路径里的链接：samsungapps://ProductDetail/<pkg>、wandoujia://apps/<pkg> 等
         return pathSegments.firstNotNullOfOrNull { it.asPackageName() }
     }
 

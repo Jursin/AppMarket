@@ -167,8 +167,7 @@ internal class ProfileRepositoryImpl(
             val now = epochMillis()
             val last = preferences.read(ProfilePreferenceKeys.LastServerSync)?.toLongOrNull() ?: 0L
             val hasServerDctx = !preferences.read(XiaomiIdentityPreferenceKeys.ServerDeviceContext).isNullOrBlank()
-            // Old builds stored a raw FID as dctx. Force one migration sync until /expId supplies
-            // the encrypted server context, even when config versions were synced recently.
+            // 旧版本把裸 FID 存成 dctx；强制做一次迁移同步，直到 /expId 提供加密上下文，即使配置版本刚同步过
             if (now - last < SYNC_INTERVAL_MS && hasServerDctx) return@withLock null
             loadLocked()
         } ?: return@withContext
@@ -392,7 +391,6 @@ internal class ProfileRepositoryImpl(
         supportedIslandVersion = "3",
     )
 
-    /** Anonymous realme/HeyTap profile used when the current device is not in the OPPO family. */
     private fun oppoPresetProfile(defaults: DeviceDefaults, instanceId: String): MarketProfile = MarketProfile(
         co = "CN",
         la = defaults.language.ifBlank { "zh" },
@@ -400,7 +398,7 @@ internal class ProfileRepositoryImpl(
         cpuArchitecture = "arm64-v8a",
         device = "RMX5062",
         model = "RMX5062",
-        // OPPO's OCS header carries this firmware component, while User-Agent uses V16.1.0.
+        // OPPO OCS 头携带该固件组件，而 User-Agent 用 V16.1.0
         os = "16.0.8.301",
         osV2 = "V16.1.0",
         androidVersion = "16",
@@ -422,7 +420,6 @@ internal class ProfileRepositoryImpl(
         supportedIslandVersion = "1",
     )
 
-    /** Anonymous Galaxy S24 Ultra profile used when the host is not a Samsung device. */
     private fun samsungPresetProfile(defaults: DeviceDefaults, instanceId: String): MarketProfile = MarketProfile(
         co = "CN",
         la = defaults.language.ifBlank { "zh" },
@@ -451,7 +448,6 @@ internal class ProfileRepositoryImpl(
         supportedIslandVersion = "",
     )
 
-    /** Captured Honor Magic7 preset used when current-device mode is unavailable. */
     private fun honorPresetProfile(instanceId: String): MarketProfile = MarketProfile(
         co = "CN",
         la = "zh",
@@ -493,7 +489,6 @@ internal class ProfileRepositoryImpl(
         cpu = "arm64-v8a",
         supportGms = "0",
         terminalType = "1",
-        // Official retail devices expose ro.logsystem.usertype=1. 0 matches no package strategy.
         honorUserType = "1",
         honorDeviceMode = "1",
         honorIsParallelSpace = "1",
@@ -668,7 +663,6 @@ internal class ProfileRepositoryImpl(
     }
 }
 
-/** Stable anonymous Huawei profile used by the preset source. */
 internal fun huaweiPresetProfile(
     instanceId: String,
 ): MarketProfile = MarketProfile(
@@ -699,7 +693,7 @@ internal fun huaweiPresetProfile(
     supportedIslandVersion = "",
 )
 
-/** Default vivo phone profile; non-vivo protocol fields stay empty. */
+/** 默认 vivo 手机资料，非 vivo 协议字段留空 */
 internal fun vivoPresetProfile(
     instanceId: String,
 ): MarketProfile = MarketProfile(

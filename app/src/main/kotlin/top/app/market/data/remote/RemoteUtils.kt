@@ -7,7 +7,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.random.Random
 import kotlin.time.Instant
 
-/** 表单体 / 查询参数统一编码，供各来源协议复用。 */
+/** 表单体 / 查询参数统一编码，供各来源协议复用 */
 internal fun urlEncodeParameters(values: Map<String, String>): String =
     values.entries.joinToString("&") { (key, value) ->
         "${key.encodeURLParameter()}=${value.encodeURLParameter()}"
@@ -31,7 +31,7 @@ internal fun randomHex(bytes: Int): String = Random.nextBytes(bytes).joinToStrin
     (byte.toInt() and 0xff).toString(16).padStart(2, '0')
 }
 
-/** 解码 HTML 实体；&amp; 必须最后处理，避免把 &amp;lt; 二次解成 <。 */
+/** 解码 HTML 实体；&amp; 必须最后处理，避免把 &amp;lt; 二次解成 < */
 internal fun String.decodeHtmlEntities(): String = this
     .replace("&middot;", "·")
     .replace("&nbsp;", " ")

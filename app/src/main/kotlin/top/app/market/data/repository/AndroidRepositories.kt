@@ -22,9 +22,7 @@ class PackageRepositoryImpl(private val context: Context) : PackageRepository, P
     private val mutableChanges = MutableSharedFlow<PackageChange>(extraBufferCapacity = 16)
     override val changes: SharedFlow<PackageChange> = mutableChanges.asSharedFlow()
 
-    // Resolved from one cached bulk scan instead of a per-package query per result; invalidated by
-    // package add/remove broadcasts (mirrors the official Market's in-memory installed-apps cache).
-    // MIUI 会丢包变化广播，纯增量维护漏一次就永远陈旧，故加一道时间兜底。
+    // 由一次缓存的批量扫描解析，随安装/卸载广播失效
     @Volatile
     private var versionCache: Map<String, Long>? = null
 

@@ -57,7 +57,6 @@ internal fun parseSearchPage(html: String): List<MarketAppInfo> {
         .filter { seen.add(it.packageName.lowercase()) }
 }
 
-/** 解析 apkinfo 响应；应用宝未收录该包名时返回 null。 */
 internal fun parseDetail(packageName: String, body: String): TencentDetail? {
     val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
         ?: throw MarketException(AppStrings.get(R.string.err_tencent_detail_parse))
@@ -81,7 +80,7 @@ internal fun parseDetail(packageName: String, body: String): TencentDetail? {
         versionCode = apk.text("version_code").toLongOrNull() ?: 0L,
         icon = httpsOf(apk.text("logo256").ifBlank { apk.text("logo_big") }),
         apkSize = apk.text("size_byte").toLongOrNull() ?: 0L,
-        ratingScore = rating.score("average_rating"),
+        ratingScore = rating.score(),
         changeLog = apk.text("feature").trim(),
         openLink = DetailPageUrl + packageName,
         source = AppSource.TENCENT,
@@ -110,7 +109,6 @@ internal fun parseDetail(packageName: String, body: String): TencentDetail? {
     )
 }
 
-/** 应用宝动态卡片评论列表，每页 10 条。 */
 internal fun parseTencentDynamicComments(body: String): AppComments {
     val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
         ?: return AppComments(emptyList(), 0L, hasMore = false)
@@ -153,7 +151,7 @@ private fun searchResult(item: JsonObject): MarketAppInfo? {
         versionCode = 0L,
         icon = httpsOf(item.text("icon")),
         apkSize = item.text("apk_size").toLongOrNull() ?: 0L,
-        ratingScore = item.score("average_rating"),
+        ratingScore = item.score(),
         openLink = DetailPageUrl + pkg,
         source = AppSource.TENCENT,
         category = item.text("cate_name_new"),
@@ -162,8 +160,8 @@ private fun searchResult(item: JsonObject): MarketAppInfo? {
 
 private fun httpsOf(url: String): String = if (url.startsWith("http://")) "https://" + url.substring(7) else url
 
-private fun JsonObject?.score(key: String): Double =
-    this?.text(key)?.toDoubleOrNull()?.coerceIn(0.0, 5.0) ?: 0.0
+private fun JsonObject?.score(): Double =
+    this?.text("average_rating")?.toDoubleOrNull()?.coerceIn(0.0, 5.0) ?: 0.0
 
 private fun JsonObject.text(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
 

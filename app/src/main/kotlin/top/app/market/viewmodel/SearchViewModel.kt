@@ -28,7 +28,6 @@ import top.app.market.ui.model.SearchResultItem
 import top.app.market.ui.model.actionKind
 import top.app.market.ui.model.withInstalledVersion
 
-/** 每个来源独立翻页，各自的结尾位置可能不同。 */
 @Immutable
 data class SourcePaging(val page: Int = 0, val hasMore: Boolean = false)
 
@@ -41,18 +40,17 @@ data class SearchUiState(
     val results: List<SearchResultItem> = emptyList(),
     val history: List<String> = emptyList(),
     val selectedHistory: String? = null,
-    /** Keyword the current [results] belong to (may differ from the live input [keyword]). */
+    /** 当前 [results] 所属的关键词，可能不同于实时输入 [keyword] */
     val activeKeyword: String = "",
     val paging: Map<AppSource, SourcePaging> = emptyMap(),
     val loadingMore: Boolean = false,
-    /** Bumps on every completed search; used to invalidate an in-flight page load and reset scroll. */
     val searchEpoch: Int = 0,
     val sources: Set<AppSource> = AppSource.Default,
 ) {
     val hasMore: Boolean get() = paging.values.any { it.hasMore }
 }
 
-/** Cap pages fetched per load-more trigger so an all-duplicate tail can't spin indefinitely. */
+/** 限制每次加载更多抓取的页数，避免全重复尾部无限打转 */
 private const val MAX_PAGES_PER_LOAD = 5
 
 class SearchViewModel(
@@ -78,7 +76,6 @@ class SearchViewModel(
             updatePrefs.searchSources.collect { sources ->
                 val changed = _uiState.value.sources != sources
                 _uiState.update { it.copy(sources = sources) }
-                // 源变了旧结果就不作数，按当前关键词重搜
                 if (changed) rerunActiveSearch()
             }
         }
@@ -97,8 +94,7 @@ class SearchViewModel(
     }
 
     fun clearSearch() {
-        // Cancel the in-flight search and drop loading; else the spinner stays up and the late result
-        // repopulates the just-canceled search.
+        // 取消进行中的搜索并清除 loading，否则转圈不消失、迟到的结果会重新填充刚取消的搜索
         searchJob?.cancel()
         searchJob = null
         _uiState.update {
@@ -136,7 +132,6 @@ class SearchViewModel(
         executeSearch(keyword.trim(), recordHistory = false, keepResults = false)
     }
 
-    // 覆盖层关闭时把当前关键词写入搜索历史
     fun commitSearchHistory() {
         val keyword = _uiState.value.keyword.trim()
         if (keyword.isBlank()) return
@@ -166,7 +161,6 @@ class SearchViewModel(
             )
         }
         if (recordHistory) {
-            // 历史写入独立于 searchJob：清空搜索会取消 searchJob，不应连带丢掉刚搜过的词
             viewModelScope.launch {
                 historyStore.add(keyword)
                 reloadHistory()
@@ -195,10 +189,6 @@ class SearchViewModel(
         }
     }
 
-    /**
-     * Appends the next page(s), skipping all-duplicate pages so each trigger makes progress. Aborts if a
-     * newer search supersedes this one (tracked by [SearchUiState.activeKeyword] + [SearchUiState.searchEpoch]).
-     */
     fun loadMore() {
         val snapshot = _uiState.value
         if (snapshot.loading || snapshot.loadingMore || !snapshot.hasMore || snapshot.activeKeyword.isBlank()) return
@@ -221,7 +211,7 @@ class SearchViewModel(
                 // 失败的源保留原页码，下次触发重试
                 paging = paging + pagingOf(fetched, nextPages)
                 val incoming = orderedApps(fetched)
-                // Dedup + commit under the staleness guard: a superseded search flips it, so its page is dropped.
+                // 去重并在过期保护下提交：被后续搜索取代会翻转标志，其分页结果被丢弃
                 val before = _uiState.value
                 if (before.activeKeyword != baseKeyword || before.searchEpoch != baseEpoch) break
                 val mergedApps = mergeApps(before.results.map { it.app }, incoming)
@@ -233,7 +223,7 @@ class SearchViewModel(
                     else state.copy(results = resolved, paging = committedPaging)
                 }
             }
-            // Stop the spinner; keep hasMore on a transient failure (retry), else end pagination when no new items.
+            // 停止转圈：瞬时失败保留 hasMore 以便重试，否则无新条目时结束分页
             _uiState.update { state ->
                 when {
                     state.activeKeyword != baseKeyword || state.searchEpoch != baseEpoch -> state
@@ -247,7 +237,7 @@ class SearchViewModel(
         }
     }
 
-    /** 各源并发取指定页，单源异常收进 Result 交调用方判定。 */
+    /** 各源并发取指定页，单源异常收进 Result 交调用方判定 */
     private suspend fun fetchPages(keyword: String, pages: Map<AppSource, Int>): Map<AppSource, Result<SearchPage>> =
         coroutineScope {
             pages.map { [source, page] ->
@@ -275,7 +265,7 @@ class SearchViewModel(
     private fun firstError(fetched: Map<AppSource, Result<SearchPage>>): Throwable? =
         fetched.values.firstNotNullOfOrNull { it.exceptionOrNull() }
 
-    /** 同包名保留高版本；位置由先入者定，避免翻页补进来的条目把列表重排。 */
+    /** 同包名保留高版本；位置由先入者定，避免翻页补进来的条目把列表重排 */
     private fun mergeApps(existing: List<MarketAppInfo>, incoming: List<MarketAppInfo>): List<MarketAppInfo> {
         val byPackage = LinkedHashMap<String, MarketAppInfo>(existing.size + incoming.size)
         existing.forEach { byPackage[it.packageName] = it }
@@ -286,22 +276,19 @@ class SearchViewModel(
         return byPackage.values.toList()
     }
 
-    /** Resolves each app's install/update/open action off-main (cached PackageManager lookup). */
+    /** 在后台解析各应用的安装 / 更新 / 打开操作（缓存的 PackageManager 查询） */
     private suspend fun toItems(
         apps: List<MarketAppInfo>,
         existing: List<SearchResultItem>,
     ): List<SearchResultItem> {
         if (apps.isEmpty()) return emptyList()
         val known = existing.associateBy { it.app.packageName }
-        // 只对新增或被替换的条目重查安装状态，翻页不整表重算
         val changed = apps.filter { known[it.packageName]?.app != it }
         if (changed.isEmpty()) return apps.mapNotNull { known[it.packageName] }
         val installed = packages.installedVersionCodes(changed.map { it.packageName })
         val resolved = changed.associate { app ->
             val cachedVersionCode = installed[app.packageName] ?: 0L
-            // A stale package-list cache can make a system app that was just upgraded look older
-            // than the store result. Verify only would-be updates with a direct PackageManager
-            // lookup before exposing the update action.
+            // 陈旧的包列表缓存可能让刚升级的系统应用看起来比商店结果旧；仅在暴露更新操作前用 PackageManager 直查校验
             val installedVersionCode = if (cachedVersionCode in 1 until app.versionCode) {
                 packages.freshInstalledVersionCode(app.packageName) ?: cachedVersionCode
             } else {
@@ -313,7 +300,6 @@ class SearchViewModel(
         return apps.mapNotNull { resolved[it.packageName] ?: known[it.packageName] }
     }
 
-    /** 搜索页切回 / 回到前台时重查当前结果的安装状态 */
     fun refreshInstalledState() {
         val results = _uiState.value.results
         if (results.isEmpty()) return

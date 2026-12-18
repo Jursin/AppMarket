@@ -6,7 +6,6 @@ data class InstallArtifact(
     val size: Long = -1L,
     val checksum: String = "",
 ) {
-    /** Bytes transferred from the network or local source, which may be smaller than the final APK. */
     val transferSize: Long
         get() = (source as? InstallSource.Delta)?.patchSize ?: size
 }

@@ -18,3 +18,8 @@ fun hmac(algorithm: String, key: ByteArray, data: ByteArray): ByteArray {
     mac.init(SecretKeySpec(key, algorithm))
     return mac.doFinal(data)
 }
+
+/** 字节数组转小写十六进制字符串，各来源签名共用 */
+fun ByteArray.toHex(): String = joinToString("") { byte ->
+    (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+}

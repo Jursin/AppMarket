@@ -32,7 +32,7 @@ internal data class InstallTaskRecord(
     val modifiedAt: Long = System.currentTimeMillis(),
 )
 
-/** 安装任务记录。读走内存，写合并落盘——持久化只为跨进程存活。 */
+/** 安装任务记录。读走内存，写合并落盘——持久化只为跨进程存活 */
 internal class InstallTaskStore(
     private val preferences: PreferencesDataSource,
     private val scope: CoroutineScope,
@@ -81,7 +81,7 @@ internal class InstallTaskStore(
         }.getOrDefault(mutableListOf())
     }
 
-    /** 合并同一批状态流转的写入；调用方已持有 [mutex]。标志在取快照时清零，否则落盘期间的变更会被吞掉。 */
+    /** 合并同一批状态流转的写入；调用方已持有 [mutex]。标志在取快照时清零，否则落盘期间的变更会被吞掉 */
     private fun scheduleFlush() {
         if (flushScheduled) return
         flushScheduled = true

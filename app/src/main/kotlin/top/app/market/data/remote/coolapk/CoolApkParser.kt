@@ -31,7 +31,7 @@ internal data class CoolApkDetail(
 
 internal fun extractCoolApkErrorMessage(body: String): String? {
     val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
-    val status = root.intValue("status") ?: return null
+    val status = root.intValue() ?: return null
     if (status >= 0) return null
     return root.text("message").ifBlank { AppStrings.get(R.string.err_coolapk_api_error, status) }
 }
@@ -69,7 +69,7 @@ internal fun parseCoolApkDetail(body: String): CoolApkDetail {
 }
 
 private fun ensureSuccessStatus(root: JsonObject) {
-    val status = root.intValue("status")
+    val status = root.intValue()
     if (status != null && status < 0) {
         throw MarketException(root.text("message").ifBlank { AppStrings.get(R.string.err_coolapk_api_error, status) })
     }
@@ -134,5 +134,5 @@ internal fun coolApkHttps(url: String): String {
 private fun JsonObject.text(key: String): String =
     (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
 
-private fun JsonObject.intValue(key: String): Int? =
-    (this[key] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+private fun JsonObject.intValue(): Int? =
+    (this["status"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()

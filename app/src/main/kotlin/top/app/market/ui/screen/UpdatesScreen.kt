@@ -155,8 +155,6 @@ fun UpdatesScreen(
             else -> UpdatesContent.Empty
         }
         Box(modifier = Modifier.fillMaxSize()) {
-            // Fade between the full-screen states and the card list; keyed on the state shape so a data
-            // refresh doesn't re-fade the whole tree (cards animate individually via animateItem).
             Crossfade(
                 targetState = content,
                 modifier = Modifier
@@ -273,7 +271,6 @@ private fun UpdateAllFloatingButton(
 ) {
     val states = updates.mapNotNull { downloadStates.value[it.packageName] }
     val total = updates.size
-    // 三态：无任何下载状态=空闲；全部暂停=暂停态；其余=更新中。
     val activeStates = states.filter { it.phase != DownloadPhase.DOWNLOADED && it.phase != DownloadPhase.FAILED }
     val allPaused = activeStates.isNotEmpty() && activeStates.all { it.phase == DownloadPhase.PAUSED }
     val updating = activeStates.isNotEmpty() && !allPaused
@@ -293,7 +290,6 @@ private fun UpdateAllFloatingButton(
             }
         }.toFloat() / total
     }
-    // 暂停阶段 progress 会被下载层清零，这里记住暂停前的进度用于保留填充。
     val lastFraction = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(updating, fraction) {
         if (updating) lastFraction.floatValue = fraction
@@ -436,7 +432,6 @@ private fun UpdatesShortcutLink(
     }
 }
 
-// 也被更新历史页复用：折叠态把日志空白压平成单行
 internal val WhitespaceRegex = Regex("\\s+")
 
 @Composable
@@ -457,7 +452,6 @@ private fun UpdateItemRow(
     val collapsedChangeLog = remember(changeLog) {
         changeLog.replace(WhitespaceRegex, " ").trim()
     }
-    // 「展开」除了展开日志还负责露出忽略操作，因此折叠态始终显示，不做溢出检测
     val showMore = !expanded
     val changeLogStyle = MiuixTheme.textStyles.body2
     Column(

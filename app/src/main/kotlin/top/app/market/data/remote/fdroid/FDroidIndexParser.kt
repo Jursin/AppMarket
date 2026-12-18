@@ -15,10 +15,7 @@ import java.io.Reader
 private const val ZhLocale = "zh-CN"
 private val EnLocales = listOf("en-US", "en")
 
-/**
- * 流式解析 index-v1.json（约 70MB）：只逐个读出 `apps` / `packages` 的单个元素再交给 Json 解析，
- * 峰值内存与单个应用大小同级，不会把整份索引读成树。
- */
+/** 流式解析 index-v1.json（约 70MB）：逐个读出元素交给 Json 解析，峰值内存与单个应用同级，不整份读成树 */
 internal object FDroidIndexParser {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -49,7 +46,6 @@ internal object FDroidIndexParser {
         return FDroidIndex(apps.values.map { it.toApp() })
     }
 
-    /** 精简索引的落盘格式：每行一个应用的 JSON，读取时同样逐行解析。 */
     fun encode(app: FDroidIndexApp): String = buildJsonObject {
         put("p", app.packageName)
         put("i", app.icon)
@@ -208,7 +204,6 @@ internal object FDroidIndexParser {
         return null
     }
 
-    /** 版本按新到旧排列 */
     private fun applyVersion(draft: AppDraft, versions: JsonArray?) {
         val list = versions?.filterIsInstance<JsonObject>().orEmpty()
         draft.versions.clear()
@@ -246,14 +241,12 @@ internal object FDroidIndexParser {
 
     private fun JsonObject.str(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
 
-    // suggestedVersionCode 在索引里是字符串，versionCode 是数字，统一按内容解析
     private fun JsonObject.long(key: String): Long = (this[key] as? JsonPrimitive)?.let { it.longOrNull ?: it.content.toLongOrNull() } ?: 0L
 
     private fun JsonObject.strings(key: String): List<String> =
         (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
 }
 
-/** 只负责定位 JSON 值的边界（识别字符串与转义、括号配对），值本身交给 kotlinx.serialization 解析。 */
 internal class JsonStreamScanner(private val reader: Reader) {
     private var peeked = NONE
 
@@ -278,7 +271,6 @@ internal class JsonStreamScanner(private val reader: Reader) {
         next()
     }
 
-    /** 读取对象键，消耗其后的冒号。 */
     fun readKey(): String {
         val raw = StringBuilder()
         readValue(raw)
@@ -315,7 +307,6 @@ internal class JsonStreamScanner(private val reader: Reader) {
         }
     }
 
-    /** 读入一个完整 JSON 值；[sink] 为空时仅跳过。 */
     fun readValue(sink: StringBuilder?) {
         when (skipWs()) {
             '"'.code -> readString(sink)

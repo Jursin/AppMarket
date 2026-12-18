@@ -15,13 +15,7 @@ import top.app.market.domain.model.market.HistoricalVersionPage
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.SearchPage
 
-/**
- * Unified market entry point used by the UI.
- *
- * A source is selected once here, rather than in every screen. Implementations may fall back to
- * Xiaomi for an operation that a third-party store does not expose; the returned app keeps the
- * source that actually owns its download URL.
- */
+/** UI 使用的统一市场入口。来源只选一次，第三方商店未提供的操作可回退小米，返回的应用保留真正持有下载链接的来源 */
 interface MarketSourceRepository {
     suspend fun search(source: AppSource, keyword: String, page: Int = 0): SearchPage
 
