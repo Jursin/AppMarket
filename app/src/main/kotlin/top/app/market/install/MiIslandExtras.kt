@@ -39,12 +39,12 @@ internal object MiIslandExtras {
             putParcelable("miui.focus.pic_app_icon", icon(context, avatar, 56f))
             putParcelable("miui.focus.pic_aod_icon", icon(context, store, 56f))
             putParcelable(PIC_BIG, icon(context, store, 22f))
-            putParcelable(PIC_SMALL, icon(context, store, if (kind == Kind.INSTALLING) 22f else 14f))
+            putParcelable(PIC_SMALL, icon(context, store, if (kind == Kind.INSTALLING || kind == Kind.SUCCESS) 22f else 14f))
             if (kind == Kind.SUCCESS) {
                 putParcelable(PIC_SUCCESS, Icon.createWithResource(context, R.drawable.install_success_icon))
                 putParcelable(PIC_SUCCESS_SMALL, Icon.createWithResource(context, R.drawable.install_success_small_icon))
             }
-            if (kind != Kind.SUCCESS && kind != Kind.FAILED) {
+            if (kind != Kind.FAILED) {
                 val paused = kind == Kind.PAUSED
                 putParcelable(actionIconKey(kind), Icon.createWithResource(context, if (paused) R.drawable.action_island_resume else R.drawable.action_island_pause))
                 putParcelable(actionIconDarkKey(kind), Icon.createWithResource(context, if (paused) R.drawable.action_island_resume_dark else R.drawable.action_island_pause_dark))
@@ -71,18 +71,19 @@ internal object MiIslandExtras {
     ): String {
         val progress = percent ?: 0
         val alert = kind == Kind.SUCCESS || kind == Kind.FAILED
-        val layout = if (mode == FocusMode.OS3) {
-            os3Layout(kind, status, progress)
-        } else {
-            os2Layout(kind, status, progress)
+        val layout = when {
+            kind == Kind.SUCCESS -> successLayout(status)
+            mode == FocusMode.OS3 -> os3Layout(kind, status, progress)
+            else -> os2Layout(kind, status, progress)
         }
         val params = ParamsV2(
             islandFirstFloat = alert,
             enableFloat = alert,
             updatable = !alert,
-            timeout = if (alert || kind == Kind.PAUSED) 10 else 30,
+            timeout = if (kind == Kind.SUCCESS) 1 else if (alert || kind == Kind.PAUSED) 10 else 30,
             ticker = status,
             aodTitle = status,
+            reopen = if (alert) null else "close",
             paramIsland = layout,
             chatInfo = ChatInfo(title = chatTitle, content = chatContent),
             actions = islandActions(mode, kind, progress, actions),
@@ -90,22 +91,26 @@ internal object MiIslandExtras {
         return json.encodeToString(Params(params))
     }
 
+    private fun successLayout(status: String): IslandLayout =
+        IslandLayout(
+            islandTimeout = 10,
+            bigIslandArea = BigIslandArea(
+                imageTextInfoLeft = TextImageInfo(
+                    picInfo = ImageInfo(pic = PIC_BIG),
+                    textInfo = TextInfo(status),
+                ),
+                picInfo = ImageInfo(pic = PIC_SUCCESS),
+            ),
+            smallIslandArea = SmallIslandArea(
+                CombinePicInfo(
+                    picInfo = ImageInfo(pic = PIC_SMALL),
+                    smallPicInfo = ImageInfo(type = 5, pic = PIC_SUCCESS_SMALL),
+                ),
+            ),
+        )
+
     private fun os3Layout(kind: Kind, status: String, progress: Int): IslandLayout =
         when (kind) {
-            Kind.SUCCESS -> IslandLayout(
-                islandTimeout = 10,
-                bigIslandArea = BigIslandArea(
-                    imageTextInfoLeft = TextImageInfo(textInfo = TextInfo(status)),
-                    picInfo = ImageInfo(pic = PIC_SUCCESS),
-                ),
-                smallIslandArea = SmallIslandArea(
-                    CombinePicInfo(
-                        picInfo = ImageInfo(pic = PIC_SMALL),
-                        smallPicInfo = ImageInfo(type = 5, pic = PIC_SUCCESS_SMALL),
-                    ),
-                ),
-            )
-
             Kind.FAILED -> IslandLayout(
                 islandTimeout = 10,
                 bigIslandArea = BigIslandArea(imageTextInfoLeft = TextImageInfo(textInfo = TextInfo(status))),
@@ -178,14 +183,14 @@ internal object MiIslandExtras {
                     actionIntentType = 2,
                     actionIntent = item.intentUri,
                 )
-                TYPE_TEXT if os3 -> IslandAction(
+                TYPE_TEXT -> IslandAction(
                     type = TYPE_TEXT,
                     clickWithCollapse = true,
                     actionTitle = item.title,
                     actionTitleColor = "#FFFFFF",
                     actionTitleColorDark = "#FFFFFF",
-                    actionBgColor = "#4788FF",
-                    actionBgColorDark = "#4788FF",
+                    actionBgColor = "#3482FF",
+                    actionBgColorDark = "#3482FF",
                     actionIntentType = item.intentType,
                     actionIntent = item.intentUri,
                 )
@@ -258,7 +263,7 @@ private data class ParamsV2(
     val updatable: Boolean,
     val timeout: Int,
     val business: String = "app_download",
-    val reopen: String = "close",
+    val reopen: String? = null,
     val ticker: String,
     @SerialName("tickerPic") val tickerPic: String = "miui.focus.pic_aod_icon",
     @SerialName("tickerPicDark") val tickerPicDark: String = "miui.focus.pic_aod_icon",

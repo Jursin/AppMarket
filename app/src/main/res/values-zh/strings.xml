@@ -9,7 +9,6 @@
     <string name="notif_awaiting_confirm">等待安装确认</string>
     <string name="notif_tap_to_confirm">点按以继续安装</string>
     <string name="notif_install_success">安装完成</string>
-    <string name="notif_download_complete">下载完成</string>
     <string name="notif_install_failed">安装失败</string>
     <string name="notif_action_open">打开</string>
     <string name="notif_action_update">更新</string>

@@ -208,16 +208,6 @@ internal object InstallNotifications {
             .apply { largeIcon?.let(::setLargeIcon) }
             .build()
 
-    fun downloadComplete(context: Context, displayName: String, largeIcon: Bitmap? = null): Notification =
-        alertBuilder(context)
-            .setContentTitle(displayName)
-            .setContentText(AppStrings.get(R.string.notif_download_complete))
-            .setContentIntent(openAppIntent(context))
-            .setAutoCancel(true)
-            .setTimeoutAfter(AUTO_HIDE_MS)
-            .apply { largeIcon?.let(::setLargeIcon) }
-            .build()
-
     fun installFailed(context: Context, displayName: String, message: String, largeIcon: Bitmap? = null): Notification =
         alertBuilder(context)
             .setContentTitle(displayName)

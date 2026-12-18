@@ -261,7 +261,7 @@ internal class AndroidDownloadDataSource(
             try {
                 updateRecord(taskId) {
                     it.copy(
-                        phase = DownloadPhase.DOWNLOADING,
+                        phase = if (needsSlot) DownloadPhase.DOWNLOADING else DownloadPhase.INSTALLING,
                         errorMessage = "",
                     )
                 }
@@ -424,10 +424,14 @@ internal class AndroidDownloadDataSource(
         when (event) {
             InstallEvent.Preparing -> {
                 speedSamples.remove(taskId)
-                updateRecord(taskId) { it.copy(phase = DownloadPhase.QUEUED) }
+                updateRecord(taskId) {
+                    if (it.phase == DownloadPhase.INSTALLING) it else it.copy(phase = DownloadPhase.QUEUED)
+                }
             }
 
             is InstallEvent.Progress -> {
+                // 本地保存包重装直接进安装态，写入会话的拷贝进度不展示
+                if (original.request.artifacts.all { it.source is InstallSource.Local }) return
                 val percent = if (event.total > 0L) {
                     ((event.completed * 100L) / event.total).coerceIn(0L, 100L).toInt()
                 } else {
@@ -595,6 +599,8 @@ saveToDownloads = preferences.mode() == InstallerMode.THIRD_PARTY && preferences
                 appId = appId ?: mutableStates.value[saved.packageName]?.appId ?: 0L,
                 request = request,
                 installAfterDownload = true,
+                phase = DownloadPhase.INSTALLING,
+                progress = 100,
                 savedPackageId = savedPackageId,
             ).also {
                 tasks.put(it)

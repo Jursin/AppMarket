@@ -9,7 +9,6 @@
     <string name="notif_awaiting_confirm">Waiting for install confirmation</string>
     <string name="notif_tap_to_confirm">Tap to continue installing</string>
     <string name="notif_install_success">Installed</string>
-    <string name="notif_download_complete">Download complete</string>
     <string name="notif_install_failed">Installation failed</string>
     <string name="notif_action_open">Open</string>
     <string name="notif_action_update">Update</string>

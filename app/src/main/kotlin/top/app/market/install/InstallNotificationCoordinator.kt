@@ -182,7 +182,7 @@ internal class InstallNotificationCoordinator(
             val previous = tracked[packageName]?.phase
             tracked[packageName] = TrackedTask(state.displayName, state.phase, state.icon)
             if (previous != state.phase) {
-                onPhaseTransition(packageName, previous, state)
+                onPhaseTransition(packageName, state)
             }
         }
         // 已从状态表消失且不再等待系统安装结果的条目直接清理
@@ -197,7 +197,7 @@ internal class InstallNotificationCoordinator(
         updateOngoing(active)
     }
 
-    private suspend fun onPhaseTransition(packageName: String, previous: DownloadPhase?, state: DownloadState) {
+    private suspend fun onPhaseTransition(packageName: String, state: DownloadState) {
         when (state.phase) {
             DownloadPhase.QUEUED, DownloadPhase.DOWNLOADING, DownloadPhase.INSTALLING -> {
                 // 重试 / 新任务：清掉遗留的确认或失败通知
@@ -208,23 +208,10 @@ internal class InstallNotificationCoordinator(
 
             DownloadPhase.FAILED -> postFailure(state)
 
-            DownloadPhase.DOWNLOADED -> when {
-                state.errorMessage.isNotBlank() -> postFailure(state)
-                previous == DownloadPhase.QUEUED || previous == DownloadPhase.DOWNLOADING -> {
-                    val icon = icons.remoteIcon(state.icon)
-                    postAlert(
-                        packageName = packageName,
-                        notification = InstallNotifications.downloadComplete(context, state.displayName, icon),
-                        islandTitle = state.displayName,
-                        islandContent = AppStrings.get(R.string.notif_download_complete),
-                        islandStatus = AppStrings.get(R.string.notif_download_complete),
-                        kind = MiIslandExtras.Kind.SUCCESS,
-                        icon = icon,
-                    )
-                }
-
-                // 用户从等待确认态取消：只撤掉确认通知
-                else -> cancelAlert(packageName)
+            DownloadPhase.DOWNLOADED -> if (state.errorMessage.isNotBlank()) {
+                postFailure(state)
+            } else {
+                cancelAlert(packageName)
             }
 
             DownloadPhase.PAUSED -> cancelAlert(packageName)
@@ -396,7 +383,6 @@ internal class InstallNotificationCoordinator(
                             title = AppStrings.get(R.string.notif_action_open),
                             intentUri = launch.toUri(Intent.URI_INTENT_SCHEME),
                             type = MiIslandExtras.TYPE_TEXT,
-                            intentType = 1,
                         ),
                     )
                 } ?: emptyList()
